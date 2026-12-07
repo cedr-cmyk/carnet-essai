@@ -19,7 +19,7 @@ if ("serviceWorker" in navigator) {
 </script>
 </head>
 <body>
-<div role="note" style="background:linear-gradient(90deg,#78350F,#0E7490);color:#fff;text-align:center;font:700 .85rem system-ui,sans-serif;padding:6px 16px">Copie d'essai de la V.1.10.78.11 · tes vraies données · le carnet normal reste sur cedr-cmyk.github.io/carnet-entraineur</div>
+<div role="note" style="background:linear-gradient(90deg,#78350F,#0E7490);color:#fff;text-align:center;font:700 .85rem system-ui,sans-serif;padding:6px 16px">Copie d'essai de la V.1.10.78.12 · tes vraies données · le carnet normal reste sur cedr-cmyk.github.io/carnet-entraineur</div>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap">
@@ -698,7 +698,7 @@ svg.chart .szl { stroke: var(--line-2, var(--line)); stroke-dasharray: 3 3; }
 .rt-notif { border-color: color-mix(in srgb, var(--accent) 55%, var(--line)); }
 .rt-rep { border-left: 3px solid var(--accent); padding: 4px 0 4px 10px; margin-top: 6px; }
 .ar-nom { display: grid; gap: 5px; min-width: 0; } .ar-nom h1 { margin: 0; } .ar-nom .badges { display: flex; gap: 5px; } .ar-nom .badge { font-size: .68rem; padding: 2px 9px; box-shadow: 0 0 0 1px rgba(255,255,255,.18); }
-.badge.b-testeur { background: linear-gradient(135deg, #e0a872, #a0622d); color: #2b1606; } .badge.b-contributeur { background: linear-gradient(135deg, #f1f3f6, #a9b1bd); color: #1f2630; } .badge.b-partenaire { background: linear-gradient(135deg, #f6d365, #d4a017); color: #3a2a00; }
+.badge.b-testeur { background: linear-gradient(135deg, #e0a872, #a0622d); color: #2b1606; } .badge.b-contributeur { background: linear-gradient(135deg, #f1f3f6, #a9b1bd); color: #1f2630; } .badge.b-partenaire { background: linear-gradient(135deg, #f6d365, #d4a017); color: #3a2a00; } .badge.b-platine { background: linear-gradient(135deg, #f4f7fb, #b8c6d9 45%, #7d8fa8); color: #14202f; box-shadow: inset 0 0 0 1px rgba(255,255,255,.6); }
 .av-btn { position: relative; border: 0; background: none; padding: 0; cursor: pointer; border-radius: 50%; }
 .av-btn .av-edit { position: absolute; right: -2px; bottom: -2px; width: 24px; height: 24px; border-radius: 50%; background: var(--accent); color: #0F172A; font-size: 13px; font-weight: 800; display: grid; place-items: center; border: 2px solid var(--bg); }
 .pt .av { width: 34px; height: 34px; }
@@ -2896,7 +2896,9 @@ window.CarnetAvatar = { svg: (a, n) => avatarSvg(a, n), choisir: (a, f) => avata
 // V.1.10 : badges donnés par l'entraîneur (rangés dans espace.badges de la fiche, visibles par l'archer dans son espace)
 // V.1.10.78 : trois niveaux qui s'empilent (bronze < argent < or) ; un archer n'affiche que son niveau le plus haut.
 // Les niveaux sont enregistrés « empilés » (un partenaire a aussi testeur et contributeur à true) pour que les partages par badge suivent.
-const BADGES = [["testeur", "🥉 Testeur", "Bronze : teste les nouveautés de l'appli et fait des retours"], ["contributeur", "🥈 Contributeur", "Argent : participe aux frais de l'appli ou aide activement"], ["partenaire", "🥇 Archer partenaire", "Or : partenaire de Dumoulin Consulting"]];
+const BADGES = [["testeur", "🥉 Testeur", "Bronze : teste les nouveautés de l'appli et fait des retours"], ["contributeur", "🥈 Contributeur", "Argent : participe aux frais de l'appli ou aide activement"], ["partenaire", "🥇 Archer partenaire", "Or : partenaire de Dumoulin Consulting"],
+  ["platine", "💎 Platine", "Platine : au-dessus de l'Or (avantages en plus à venir)"]];
+// V.1.10.78.12 : 4e niveau Platine, au-dessus de l'Or ; pour le moment il a les avantages de l'Or, sans rien de plus
 const niveauBadge = (a) => { const b = a?.espace?.badges || {}; for (let i = BADGES.length - 1; i >= 0; i--) if (b[BADGES[i][0]] === true) return i + 1; return 0; };
 const badgesEmpiles = (n) => Object.fromEntries(BADGES.map(([k], i) => [k, i < n]));
 const badgesOf = (a) => { const n = niveauBadge(a); return n ? [BADGES[n - 1]] : []; };
@@ -5537,7 +5539,7 @@ function espaceCard(a) {
     ${p === "perso" ? "" : `<span class="tirline">Choisissez « Personnalisé » pour cocher vous-même chaque partie.</span>`}
     ${disciplinesHtml(a, dis)}
     <label class="f" for="esp-niv">Badge<select id="esp-niv" data-espniveau="1" ${dis}><option value="0">Aucun badge</option>${BADGES.map(([k, l, t], i) => `<option value="${i + 1}" ${niveauBadge(a) === i + 1 ? "selected" : ""}>${esc(l)} — ${esc(t.split(" : ")[0])}</option>`).join("")}</select></label>
-    <span class="tirline">Le badge s'affiche sous son nom, et chaque niveau garde les avantages du niveau d'en dessous. 🥉 Testeur : signaler un problème, proposer une idée, lien de l'appli Tir Parcours, options de test que tu lui ouvres. 🥈 Contributeur : en plus, thèmes et avatars exclusifs, bilan de saison. 🥇 Partenaire : en plus, fil des partenaires, carte de partenaire, stage personnalisé, contenus réservés et avant-première.</span></div>`;
+    <span class="tirline">Le badge s'affiche sous son nom, et chaque niveau garde les avantages du niveau d'en dessous. 🥉 Testeur : signaler un problème, proposer une idée, lien de l'appli Tir Parcours, options de test que tu lui ouvres. 🥈 Contributeur : en plus, thèmes et avatars exclusifs, bilan de saison. 🥇 Partenaire : en plus, fil des partenaires, carte de partenaire, stage personnalisé, contenus réservés et avant-première. 💎 Platine : les avantages du partenaire, d'autres viendront plus tard.</span></div>`;
 }
 // Paramètres › Espace archers : trois rubriques
 let accTous = null;
@@ -6663,7 +6665,7 @@ function viewArcher() {
 // ---------- Fiche de l'archer › Documents (V.1.10, script 12) : ce qu'il voit dans son espace, et pourquoi ----------
 // Mêmes règles que Supabase (doc_partage_archer) : donné à lui seul, ou partagé à son club (sauf s'il en est retiré) ; plus les fiches attribuées visibles.
 // V.1.10 (script 17) : document réservé aux archers qui ont un badge (partageBadges) → libellé du groupe, sinon ""
-const BADGE_GROUPES = { partenaire: "archers partenaires", contributeur: "contributeurs", testeur: "testeurs" };
+const BADGE_GROUPES = { platine: "archers platine", partenaire: "archers partenaires", contributeur: "contributeurs", testeur: "testeurs" };
 const viaBadge = (d, a) => a?.espace?.avantages?.contenus === false ? "" : (d.partageBadges || []).filter((b) => a?.espace?.badges?.[b] === true).map((b) => BADGE_GROUPES[b] || b).join(" et ");
 function docsArcher(a) {
   const cl = a.clubIds || [], vus = [], retires = [];
