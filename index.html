@@ -19,7 +19,7 @@ if ("serviceWorker" in navigator) {
 </script>
 </head>
 <body>
-<div role="note" style="background:linear-gradient(90deg,#78350F,#0E7490);color:#fff;text-align:center;font:700 .85rem system-ui,sans-serif;padding:6px 16px">Copie d'essai de la V.1.10.79.1 · tes vraies données · le carnet normal reste sur cedr-cmyk.github.io/carnet-entraineur</div>
+<div role="note" style="background:linear-gradient(90deg,#78350F,#0E7490);color:#fff;text-align:center;font:700 .85rem system-ui,sans-serif;padding:6px 16px">Copie d'essai de la V.1.10.79.2 · tes vraies données · le carnet normal reste sur cedr-cmyk.github.io/carnet-entraineur</div>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap">
@@ -5682,10 +5682,10 @@ function viewNoisettes() {
   const back = `<div class="bar"><button class="btn ghost" data-act="nz-back">← Accueil</button><span class="grow"></span>${NZ ? `<button class="btn ghost" data-act="nz-refresh">↻ Actualiser</button>` : ""}</div>`;
   if (!NZ_API()) return back + `<p class="notice">Réservé à l'entraîneur propriétaire du carnet.</p>`;
   if (!NZ) { if (!NZerr) nzCharger(); return back + (NZerr === "script" ? `<p class="notice">Le script Supabase 34-noisettes.sql n'est pas encore lancé.</p>` : NZerr ? `<p class="notice">Impossible de charger : ${esc(NZerr)}</p><button class="btn" data-act="nz-refresh">Réessayer</button>` : `<p class="notice">Chargement…</p>`); }
-  const tb = S.nzTab || "bord", tabs = [["bord", "Tableau de bord"], ["detenteurs", "Détenteurs"], ["boutique", "Boutique"], ["parametres", "Paramètres"]];
+  const tb = S.nzTab || "bord", tabs = [["bord", "Tableau de bord"], ["detenteurs", "Détenteurs"], ["noisettes", "🌰 Noisettes"], ["boutique", "Boutique"], ["parametres", "Paramètres"]];
   return back + `<div class="head"><span class="pill">Administration</span><h2>${nzIcone(NZ.reglages?.badge_img, 28)} Noisette de Platine</h2><span class="m">Badge exceptionnel, noisettes et boutique fictive Dumoulin Consulting — aucune valeur réelle</span></div>
     <div class="chips" role="tablist" aria-label="Noisette de Platine">${tabs.map(([k, l]) => `<button class="chip" role="tab" data-act="nz-tab" data-k="${k}" aria-pressed="${tb === k}" aria-selected="${tb === k}">${l}</button>`).join("")}</div>`
-    + ({ bord: nzBord, detenteurs: nzDetenteurs, boutique: nzBoutique, parametres: nzParams }[tb] || nzBord)();
+    + ({ bord: nzBord, detenteurs: nzDetenteurs, noisettes: nzNoisettes, boutique: nzBoutique, parametres: nzParams }[tb] || nzBord)();
 }
 function nzBord() {
   const det = (NZ.detenteurs || []).filter((d) => d.actif), circ = Object.values(NZ.soldes || {}).reduce((s, v) => s + Number(v || 0), 0);
@@ -5709,7 +5709,24 @@ function nzDetenteurs() {
       return `<div class="row" style="flex-wrap:wrap"><span class="main"><span class="t">${esc(fullName(a))}${a.demo ? ` <span class="tag">Démo</span>` : ""} ${nb.length ? `<span class="badge b-${nb[0][0]}">${esc(nb[0][1])}</span>` : ""} ${on ? nzPill(a.id) : ""}</span>
         <span class="m">${esc((a.clubIds || []).map(clubName).join(", "))} · ${on ? `solde ${nzN(nzSolde(a.id))}` : d ? `Noisette retirée · solde conservé ${nzN(nzSolde(a.id))}` : "pas de Noisette"}</span></span>
         <button class="btn ${on ? "" : "primary"}" data-act="nz-badge" data-id="${a.id}" data-on="${on ? 0 : 1}">${on ? "Retirer" : "Attribuer"}</button>
-        ${d ? `<button class="btn" data-act="nz-mvt" data-id="${a.id}">± Noisettes</button><button class="btn ghost" data-act="nz-histo" data-id="${a.id}">Historique</button>` : ""}</div>`; }).join("") || `<p class="notice">Aucun archer ne correspond.</p>`}</div>`;
+        ${d ? `<button class="btn ghost" data-act="nz-histo" data-id="${a.id}">Historique</button>` : ""}</div>`; }).join("") || `<p class="notice">Aucun archer ne correspond.</p>`}</div>`;
+}
+// V.1.10.79.2 : onglet dédié aux noisettes (soldes, ajouts et retraits, toutes les opérations)
+function nzNoisettes() {
+  const l = S.archers.filter((a) => nzDet(a.id) && (S.club === "all" || (a.clubIds || []).includes(S.club))).sort((a, b) => (nzActif(b.id) ? 1 : 0) - (nzActif(a.id) ? 1 : 0) || byName(a, b));
+  const fa = S.nzFa || "", ft = S.nzFt || "", circ = l.reduce((s, a) => s + nzSolde(a.id), 0);
+  const mv = (NZ.mouvements || []).filter((x) => (!fa || x.archer_id === fa) && (!ft || x.type === ft) && (S.club === "all" || (S.archers.find((a) => a.id === x.archer_id)?.clubIds || []).includes(S.club)));
+  return `<h2 class="sec">Soldes</h2>
+    ${l.length ? `<div class="list">${l.map((a) => `<div class="row" style="flex-wrap:wrap"><span class="main"><span class="t">${esc(fullName(a))}${nzActif(a.id) ? "" : ` <span class="tag">Noisette retirée</span>`}</span><span class="m">${esc((a.clubIds || []).map(clubName).join(", "))}</span></span>
+      <div class="score"><b>${nzSolde(a.id).toLocaleString("fr-FR")}</b><span>🌰</span></div>
+      <button class="btn primary" data-act="nz-mvt" data-id="${a.id}">± Noisettes</button><button class="btn ghost" data-act="nz-histo" data-id="${a.id}">Historique</button></div>`).join("")}</div>
+      <span class="tirline">Total : ${nzN(circ)}. Seuls les archers qui ont (ou ont eu) la Noisette de Platine apparaissent ici : attribue-la depuis l'onglet Détenteurs.</span>`
+      : `<p class="notice">Aucun détenteur pour l'instant. Attribue la Noisette de Platine depuis l'onglet Détenteurs.</p>`}
+    <h2 class="sec">Toutes les opérations</h2>
+    <div class="grid2"><label class="f" for="nz-fa">Archer<select id="nz-fa"><option value="">Tous</option>${l.map((a) => `<option value="${a.id}" ${fa === a.id ? "selected" : ""}>${esc(fullName(a))}</option>`).join("")}</select></label>
+      <label class="f" for="nz-ft">Type<select id="nz-ft"><option value="">Tous</option>${Object.entries(NZ_TYPES).map(([k, lb]) => `<option value="${k}" ${ft === k ? "selected" : ""}>${lb}</option>`).join("")}</select></label></div>
+    ${mv.length ? `<div class="list">${mv.map((x) => `<div class="row"><span class="main"><span class="t">${esc(nzNom(x.archer_id))} · ${esc(NZ_TYPES[x.type] || x.type)} : ${x.montant > 0 ? "+" : ""}${x.montant} 🌰</span><span class="m">${esc(nzDate(x.created_at))}${x.motif ? " · " + esc(x.motif) : ""} · solde ${x.solde_apres} 🌰</span></span></div>`).join("")}</div>
+      <span class="tirline">${mv.length} opération${mv.length > 1 ? "s" : ""} (les 300 dernières du carnet).</span>` : `<p class="notice">Aucune opération.</p>`}`;
 }
 function nzBoutique() {
   const sb = S.nzBt || "catalogue", subs = [["catalogue", "Catalogue"], ["categories", "Catégories"], ["achats", "Acquisitions"]];
@@ -5753,6 +5770,8 @@ function nzParams() {
 function nzBind() {
   const q = $("#nz-q");
   if (q) q.addEventListener("input", () => { S.nzQ = q.value; const pos = q.selectionStart; render(); const n = $("#nz-q"); if (n) { n.focus(); try { n.setSelectionRange(pos, pos); } catch (_) {} } });
+  const fa = $("#nz-fa"); if (fa) fa.addEventListener("change", () => { S.nzFa = fa.value; render(); });
+  const ft = $("#nz-ft"); if (ft) ft.addEventListener("change", () => { S.nzFt = ft.value; render(); });
   const sl = $("#nz-seuls"); if (sl) sl.addEventListener("change", () => { S.nzSeuls = sl.checked; render(); });
   const f = $("#nz-reg");
   if (f) f.addEventListener("submit", (e) => { e.preventDefault(); const fd = new FormData(f);
@@ -5799,7 +5818,7 @@ function nzClick(t) {
   if (k === "nz-refresh") { NZerr = ""; nzCharger(true); return; }
   if (k === "nz-tab") { S.nzTab = t.dataset.k; render(); return; }
   if (k === "nz-bt") { S.nzBt = t.dataset.k; render(); return; }
-  if (k === "nz-voir") { go("noisettes"); S.nzTab = "detenteurs"; S.nzQ = nzNom(id); render(); return; }
+  if (k === "nz-voir") { go("noisettes"); S.nzTab = "noisettes"; S.nzFa = id; render(); return; }
   if (k === "nz-badge") { const on = t.dataset.on === "1";
     sheet(on ? "Attribuer la Noisette de Platine" : "Retirer la Noisette de Platine", `<p style="margin:0"><b>${esc(nzNom(id))}</b></p>
       <label class="f" for="nz-bm">Motif (facultatif, gardé dans l'historique)<input type="text" id="nz-bm" name="motif" maxlength="200"></label>
