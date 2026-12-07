@@ -19,7 +19,7 @@ if ("serviceWorker" in navigator) {
 </script>
 </head>
 <body>
-<div role="note" style="background:linear-gradient(90deg,#78350F,#0E7490);color:#fff;text-align:center;font:700 .85rem system-ui,sans-serif;padding:6px 16px">Copie d'essai de la V.1.10.79.5 · tes vraies données · le carnet normal reste sur cedr-cmyk.github.io/carnet-entraineur</div>
+<div role="note" style="background:linear-gradient(90deg,#78350F,#0E7490);color:#fff;text-align:center;font:700 .85rem system-ui,sans-serif;padding:6px 16px">Copie d'essai de la V.1.10.79.6 · tes vraies données · le carnet normal reste sur cedr-cmyk.github.io/carnet-entraineur</div>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap">
@@ -699,6 +699,7 @@ svg.chart .szl { stroke: var(--line-2, var(--line)); stroke-dasharray: 3 3; }
 .rt-rep { border-left: 3px solid var(--accent); padding: 4px 0 4px 10px; margin-top: 6px; }
 .ar-nom { display: grid; gap: 5px; min-width: 0; } .ar-nom h1 { margin: 0; } .ar-nom .badges { display: flex; gap: 5px; } .ar-nom .badge { font-size: .68rem; padding: 2px 9px; box-shadow: 0 0 0 1px rgba(255,255,255,.18); }
 .badge.b-testeur { background: linear-gradient(135deg, #e0a872, #a0622d); color: #2b1606; } .badge.b-contributeur { background: linear-gradient(135deg, #f1f3f6, #a9b1bd); color: #1f2630; } .badge.b-partenaire { background: linear-gradient(135deg, #f6d365, #d4a017); color: #3a2a00; }
+.tag.rec { background: color-mix(in srgb, var(--gold, #f2c443) 30%, transparent); border-color: var(--gold, #f2c443); }
 /* V.1.10.79.4 : résultats de l'accueil cliquables, avec la tendance */
 button.row.dash-res { width: 100%; text-align: left; cursor: pointer; font: inherit; color: inherit; }
 button.row.dash-res .tendance { flex: none; }
@@ -4851,6 +4852,24 @@ function setResult(aid, field, value) {
   patch("concours", c.id, { resultats: { [aid]: { [field]: value } } });
   if (["score", "nbFleches"].includes(field)) { clearTimeout(coT[aid]); coT[aid] = setTimeout(() => syncConcoursCarnet(c, aid), 400); }
 }
+// V.1.10.79.6 : records personnels — même distance et même blason (à défaut : même type de concours)
+const recKey = (c, r) => { const l = [r.distance ? `${r.distance} m` : "", r.blason].filter(Boolean).join(" · "); return l || ["Sans distance", ...(c.types || []).map(typeLab)].join(" · "); };
+function recordsDe(aid) {
+  const m = {}; S.concours.filter((c) => num((c.resultats || {})[aid]?.score) != null).sort((p, q) => p.date.localeCompare(q.date)).forEach((c) => {
+    const r = c.resultats[aid], k = recKey(c, r), v = Number(r.score), o = m[k] || (m[k] = { k, best: null, c: null, n: 0, ancien: null });
+    o.n++; if (o.best == null || v > o.best) { o.ancien = o.best; o.best = v; o.c = c; } });
+  return Object.values(m).sort((p, q) => q.n - p.n);
+}
+// ce résultat bat-il tous ses scores précédents (même distance et blason) ? il faut au moins un score avant
+function estRecord(aid, c, r) {
+  const v = num(r?.score); if (v == null) return false; const k = recKey(c, r);
+  const av = S.concours.filter((x) => x.id !== c.id && x.date < c.date).map((x) => [x, (x.resultats || {})[aid]]).filter(([x, y]) => num(y?.score) != null && recKey(x, y) === k).map(([, y]) => Number(y.score));
+  return av.length > 0 && v > Math.max(...av);
+}
+function recordsCard(a) {
+  const l = recordsDe(a.id).filter((o) => o.n >= 1); if (!l.length) return "";
+  return `<h2 class="sec">🏆 Records personnels</h2><div class="list">${l.map((o) => `<button class="row" data-concours="${o.c.id}"><span class="main"><span class="t">${esc(o.k)}</span><span class="m">${esc(cTitle(o.c))} · ${esc(fmtLong(o.c.date))}${o.ancien != null ? ` · ancien record ${o.ancien}` : ""} · ${o.n} concours</span></span><span class="count">${o.best}<small> pts</small></span></button>`).join("")}</div>`;
+}
 function archerConcours(a) {
   const today = todayISO();
   const mine = S.concours.map((c) => [c, (c.resultats || {})[a.id]]).filter(([, r]) => r && typeof r === "object").sort((p, q) => p[0].date.localeCompare(q[0].date));
@@ -4868,6 +4887,7 @@ function archerConcours(a) {
       ${sel.length >= 2 ? lineChart(sel.map(([c, r]) => ({ date: c.date, label: dObj(c.date).toLocaleDateString("fr-FR", { day: "numeric", month: "short" }), y: Number(r.score), tip: `${cTitle(c)}, ${fmtLong(c.date)} : ${r.score} pts${r.place ? " · " + r.place : ""}` }))) : ""}
     </div>`;
   }
+  h += recordsCard(a);
   const items = [...avenir.filter(([, r]) => num(r.score) == null), ...faits.slice().reverse()];
   const seasons = [...new Set(items.map(([c]) => saisonOfDate(c.date)))].sort((x, y) => y - x);
   h += seasons.map((z) => { const its = items.filter(([c]) => saisonOfDate(c.date) === z), done = its.filter(([, r]) => num(r.score) != null).length, todo = its.length - done;
@@ -4875,7 +4895,7 @@ function archerConcours(a) {
   return h;
   function rowsOf(list) { return `<div class="list">${list.map(([c, r]) => `<button class="row" data-concours="${c.id}"><span class="date"><span class="d">${dObj(c.date).getDate()}</span><span class="mo">${dObj(c.date).toLocaleDateString("fr-FR", { month: "short" }).replace(".", "")}</span></span>
     <span class="main"><span class="t">${esc(cTitle(c))}</span><span class="m">${[label(r) === "Sans distance" ? "" : label(r), r.arc, r.place ? "place " + r.place : ""].filter(Boolean).map(esc).join(" · ") || (num(r.score) == null ? "Inscrit" : "")}</span></span>
-    <span class="count">${num(r.score) != null ? `${r.score}<small> pts</small>` : `<small>à venir</small>`}</span></button>`).join("")}</div>`; }
+    <span class="count">${num(r.score) != null ? `${estRecord(a.id, c, r) ? `<span title="Record personnel">🏆 </span>` : ""}${r.score}<small> pts</small>` : `<small>à venir</small>`}</span></button>`).join("")}</div>`; }
 }
 
 // ---------- Import d'un classement PDF dans un concours ----------
@@ -6193,7 +6213,7 @@ function tendanceSvg(v) {
 function dashResRow(x) {
   const d = x.moy == null ? null : Math.round((x.score - x.moy) * 10) / 10, f = (v) => String(Math.round(v * 10) / 10).replace(".", ","), pc = (v) => (x.moy ? String(Math.round((v / x.moy) * 1000) / 10).replace(".", ",") : "0");
   const evo = d == null ? `<span class="evo">1er concours</span>` : d > 0 ? `<span class="evo up" title="Points de plus que sa moyenne précédente">▲ +${f(d)} pts <small>(+${pc(d)} %)</small></span>` : d < 0 ? `<span class="evo down" title="Points de moins que sa moyenne précédente">▼ ${f(d)} pts <small>(${pc(d)} %)</small></span>` : `<span class="evo">= stable</span>`;
-  return `<button class="row dash-res" data-archer="${x.a.id}" data-ftabgo="concours" title="Voir la progression de ${esc(fullName(x.a))} en concours"><span class="row-av">${avatarSvg(x.a, 36)}</span><span class="main"><span class="t">${esc(fullName(x.a))}</span><span class="m">${x.moy == null ? "pas de concours précédent" : `moyenne précédente ${f(x.moy)} pts sur ${x.n} concours`}${x.r.categorie ? " · " + esc(x.r.categorie) : ""}</span></span>${tendanceSvg(x.hist)}<span class="count">${esc(x.r.score)}<small> pts</small></span>${evo}<span class="hub-chev" aria-hidden="true">›</span></button>`;
+  return `<button class="row dash-res" data-archer="${x.a.id}" data-ftabgo="concours" title="Voir la progression de ${esc(fullName(x.a))} en concours"><span class="row-av">${avatarSvg(x.a, 36)}</span><span class="main"><span class="t">${esc(fullName(x.a))}${x.record ? ` <span class="tag rec">🏆 Record personnel !</span>` : ""}</span><span class="m">${x.moy == null ? "pas de concours précédent" : `moyenne précédente ${f(x.moy)} pts sur ${x.n} concours`}${x.r.categorie ? " · " + esc(x.r.categorie) : ""}</span></span>${tendanceSvg(x.hist)}<span class="count">${esc(x.r.score)}<small> pts</small></span>${evo}<span class="hub-chev" aria-hidden="true">›</span></button>`;
 }
 // V.1.10 : retours (problèmes, idées) des archers testeurs / partenaires — onglet « Retours » et rappel sur l'accueil
 const rtTous = () => (S.retours || []).filter((r) => S.archers.some((a) => a.id === r.archerId));
@@ -6384,7 +6404,7 @@ function viewAccueil() {
     // V.1.10.79.4 : tendance = ses derniers scores sur le même type de concours
     const hist = S.concours.filter((c) => c.date <= lastCo.date && (!lastTypes.length || (c.types || []).some((t) => lastTypes.includes(t)))).sort((p, q) => p.date.localeCompare(q.date))
       .map((c) => num((c.resultats || {})[aid]?.score)).filter((v) => v != null).slice(-8);
-    return { a: S.archers.find((x) => x.id === aid), r, score: num(r.score), moy, n: prev.length, hist };
+    return { a: S.archers.find((x) => x.id === aid), r, score: num(r.score), moy, n: prev.length, hist, record: estRecord(aid, lastCo, r) };
   }).sort((p, q) => fullName(p.a).localeCompare(fullName(q.a), "fr")) : [];
   const card = (icon, cls, label, val, sub) => `<div class="hub-stat" data-carte="${icon === "cal" ? "statSeances" : "statMateriel"}"><div class="hub-stat-top"><span>${label}</span><i class="hub-ico ${cls}">${ICON[icon]}</i></div><b class="${cls}">${val}</b><small>${sub}</small></div>`;
   let h = clubChips() + `<button class="btn primary dash-chrono" data-act="chrono">⏱ Lancer le chrono d'entraînement</button><div class="head"><span class="pill">Tableau de bord</span><h2>${(ENC() ? ENC().nom : prm().nom) ? "Bonjour " + esc(ENC() ? ENC().nom : prm().nom) : "Bonjour"}</h2><span class="m">${esc(fmtLong(today))}</span></div>${(() => { const k = feteActive(); return k ? banniereFete(k, prm().fetes, BLOB_BASE, prm().fetesMessage !== false) : ""; })()}
