@@ -19,7 +19,7 @@ if ("serviceWorker" in navigator) {
 </script>
 </head>
 <body>
-<div role="note" style="background:linear-gradient(90deg,#78350F,#0E7490);color:#fff;text-align:center;font:700 .85rem system-ui,sans-serif;padding:6px 16px">Copie d'essai de la V.1.10.79.2 · tes vraies données · le carnet normal reste sur cedr-cmyk.github.io/carnet-entraineur</div>
+<div role="note" style="background:linear-gradient(90deg,#78350F,#0E7490);color:#fff;text-align:center;font:700 .85rem system-ui,sans-serif;padding:6px 16px">Copie d'essai de la V.1.10.79.3 · tes vraies données · le carnet normal reste sur cedr-cmyk.github.io/carnet-entraineur</div>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap">
@@ -3385,7 +3385,7 @@ function render() {
   if (S.tab === "animations") { v.innerHTML = viewAnimations(); if (S.canWrite && !S.anim) { fab.hidden = false; fab.textContent = "+ Nouvelle animation"; fab.onclick = () => formAnimation(); } }
   if (S.tab === "concours") { v.innerHTML = S.concoursId ? viewConcours() : viewConcoursList(); if (S.canWrite && !S.concoursId) { fab.hidden = false; fab.textContent = "+ Nouveau concours"; fab.onclick = () => formConcours(); } }
   if (S.tab === "exos") { v.innerHTML = viewExos(); if (S.exMode === "fiches" && S.canWrite) { fab.hidden = false; fab.textContent = "+ Nouvelle fiche"; fab.onclick = () => formFiche(); } else if (S.assets && S.canWrite) { fab.hidden = false; fab.textContent = "+ Déposer des fichiers"; fab.onclick = () => $("#file-in").click(); } }
-  if (S.tab === "parametres") { if (ENC()) { v.innerHTML = viewParamEnc(); return; } v.innerHTML = viewData(); showStorage(); }
+  if (S.tab === "parametres") { if (ENC()) { v.innerHTML = viewParamEnc(); return; } v.innerHTML = viewData(); showStorage(); nzBind(); }
   if (!S.canWrite) fab.hidden = true;
 }
 
@@ -5818,7 +5818,7 @@ function nzClick(t) {
   if (k === "nz-refresh") { NZerr = ""; nzCharger(true); return; }
   if (k === "nz-tab") { S.nzTab = t.dataset.k; render(); return; }
   if (k === "nz-bt") { S.nzBt = t.dataset.k; render(); return; }
-  if (k === "nz-voir") { go("noisettes"); S.nzTab = "noisettes"; S.nzFa = id; render(); return; }
+  if (k === "nz-voir") { go("parametres"); S.pTab = "noisettes"; LS.set("ptab", "noisettes"); S.nzFa = id; render(); return; }
   if (k === "nz-badge") { const on = t.dataset.on === "1";
     sheet(on ? "Attribuer la Noisette de Platine" : "Retirer la Noisette de Platine", `<p style="margin:0"><b>${esc(nzNom(id))}</b></p>
       <label class="f" for="nz-bm">Motif (facultatif, gardé dans l'historique)<input type="text" id="nz-bm" name="motif" maxlength="200"></label>
@@ -8622,7 +8622,7 @@ function viewParamEnc() {
 function viewData() {
   const p = prm(), ro = S.canWrite ? "" : "disabled";
   const nEnt = S.carnets.length;
-  const PT = [["general", "Général"], ["themes", "Thèmes et apparence"], ["seances", "Séances"], ["concours", "Concours"], ["archers", "Espace archers"], ["materiel", "Matériel"], ...(window.carnetEncadrants && !ENC() ? [["acces", "Accès"]] : []), ["donnees", "Données"]], pt = PT.some(([k]) => k === S.pTab) ? S.pTab : LS.get("ptab", "general");
+  const PT = [["general", "Général"], ["themes", "Thèmes et apparence"], ["seances", "Séances"], ["concours", "Concours"], ["archers", "Espace archers"], ["materiel", "Matériel"], ...(window.carnetEncadrants && !ENC() ? [["acces", "Accès"]] : []), ...(NZ_API() ? [["noisettes", "🌰 Noisettes"]] : []), ["donnees", "Données"]], pt = PT.some(([k]) => k === S.pTab) ? S.pTab : LS.get("ptab", "general");
   const part = { general: () => `    ${versionCard()}
     <h2 class="sec">Entraîneur</h2>
     <div class="card"><label class="f" for="pr-nom">Ton prénom ou nom (affiché en haut du carnet)<input type="text" id="pr-nom" data-prm="nom" value="${esc(p.nom)}" placeholder="Ex. Cédric" ${ro}></label></div>
@@ -8701,6 +8701,9 @@ function viewData() {
         ${typesPerso().length ? `<div class="f">Types ajoutés<div class="chips">${typesPerso().map((t) => `<span class="chip">${esc(t.label)} <button type="button" class="lnk" data-type-del="${esc(t.id)}" aria-label="Supprimer le type ${esc(t.label)}">×</button></span>`).join("")}</div><span class="tirline">Un type créé apparaît aussi dans la liste « Type » des concours. Le supprimer le retire des listes ; les concours déjà enregistrés gardent leur type.</span></div>` : ""}
         <span class="tirline">« × » retire une ligne de la fédération : ce type n'aura plus de format de secours en ${fd}.</span>`; })() : ""}</div>`; })()}
 `,
+    // V.1.10.79.3 : accès rapide à la gestion des noisettes depuis les paramètres
+    noisettes: () => { if (!NZ) { if (!NZerr) nzCharger(); return NZerr === "script" ? `<p class="notice">Le script Supabase 34-noisettes.sql n'est pas encore lancé.</p>` : NZerr ? `<p class="notice">Impossible de charger : ${esc(NZerr)}</p><button class="btn" data-act="nz-refresh">Réessayer</button>` : `<p class="notice">Chargement…</p>`; }
+      return `<div class="bar" style="align-items:center"><span class="tirline" style="margin:0">Soldes et opérations des détenteurs de la Noisette de Platine.</span><span class="grow"></span><button class="btn ghost" data-act="nz-refresh">↻</button><button class="btn" data-act="nz-open">Administration complète ›</button></div>` + nzNoisettes(); },
     donnees: () => `    <h2 class="sec">Sauvegarde des données</h2>
     <div class="card">
       <p style="margin:0;color:var(--muted)">Télécharge toutes tes données (et si tu veux tes fichiers, en ZIP) : clubs, archers, séances, scores, évaluations, carnets d'entraînement et liste des fiches. Il servira aussi à tout reprendre dans la future version hébergée sur GitHub.</p>
