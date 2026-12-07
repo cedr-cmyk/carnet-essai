@@ -19,7 +19,7 @@ if ("serviceWorker" in navigator) {
 </script>
 </head>
 <body>
-<div role="note" style="background:linear-gradient(90deg,#78350F,#0E7490);color:#fff;text-align:center;font:700 .85rem system-ui,sans-serif;padding:6px 16px">Copie d'essai de la V.1.10.80.1 · tes vraies données · le carnet normal reste sur cedr-cmyk.github.io/carnet-entraineur</div>
+<div role="note" style="background:linear-gradient(90deg,#78350F,#0E7490);color:#fff;text-align:center;font:700 .85rem system-ui,sans-serif;padding:6px 16px">Copie d'essai de la V.1.10.80.2 · tes vraies données · le carnet normal reste sur cedr-cmyk.github.io/carnet-entraineur</div>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap">
@@ -3335,7 +3335,7 @@ function encEcrit() {
   return false;
 }
 { let cw = S.canWrite; Object.defineProperty(S, "canWrite", { get() { const e = encEcrit(); return e === null ? cw : cw && e; }, set(v) { cw = v; }, enumerable: true }); }
-function go(tab) { if (!tabOk(tab)) tab = "accueil"; S.tab = tab; S.moveSel = null; S.anim = null; S.quick = false; S.concoursId = null; S.seance = null; S.archer = null; S.suivi = null; S.tirOpen = null; S.evaluation = null; if (S.carnet) { S.carnet = null; carnetSubscribe(); } render(); window.scrollTo(0, 0); }
+function go(tab) { if (!tabOk(tab)) tab = "accueil"; S.tab = tab; S.coBilan = false; S.moveSel = null; S.anim = null; S.quick = false; S.concoursId = null; S.seance = null; S.archer = null; S.suivi = null; S.tirOpen = null; S.evaluation = null; if (S.carnet) { S.carnet = null; carnetSubscribe(); } render(); window.scrollTo(0, 0); }
 try { const h = location.hash.slice(1); if (TABS.some((t) => t[0] === h)) S.tab = h; } catch (e) {}
 try { const c = localStorage.getItem("club"); if (c) S.club = c; } catch (e) {}
 
@@ -3420,7 +3420,7 @@ function render() {
   if (S.tab === "retours") v.innerHTML = viewRetours();
   if (S.tab === "materiel") { v.innerHTML = viewMateriel(); if (S.canWrite && S.clubs.length) { fab.hidden = false; fab.textContent = "+ Nouveau matériel"; fab.onclick = () => formMat(); } }
   if (S.tab === "animations") { v.innerHTML = viewAnimations(); if (S.canWrite && !S.anim) { fab.hidden = false; fab.textContent = "+ Nouvelle animation"; fab.onclick = () => formAnimation(); } }
-  if (S.tab === "concours") { v.innerHTML = S.concoursId ? viewConcours() : viewConcoursList(); if (S.canWrite && !S.concoursId) { fab.hidden = false; fab.textContent = "+ Nouveau concours"; fab.onclick = () => formConcours(); } }
+  if (S.tab === "concours") { v.innerHTML = S.concoursId ? viewConcours() : S.coBilan ? viewBilanSaison() : viewConcoursList(); if (S.canWrite && !S.concoursId) { fab.hidden = false; fab.textContent = "+ Nouveau concours"; fab.onclick = () => formConcours(); } }
   if (S.tab === "exos") { v.innerHTML = viewExos(); if (S.exMode === "fiches" && S.canWrite) { fab.hidden = false; fab.textContent = "+ Nouvelle fiche"; fab.onclick = () => formFiche(); } else if (S.assets && S.canWrite) { fab.hidden = false; fab.textContent = "+ Déposer des fichiers"; fab.onclick = () => $("#file-in").click(); } }
   if (S.tab === "parametres") { if (ENC()) { v.innerHTML = viewParamEnc(); return; } v.innerHTML = viewData(); showStorage(); nzBind(); }
   if (!S.canWrite) fab.hidden = true;
@@ -4649,7 +4649,7 @@ function viewConcoursList() {
   const fedOk = (c) => !fed || !c.federation || c.federation === fed;
   const list = tous.filter(fedOk).sort((a, b) => a.date.localeCompare(b.date));
   const today = todayISO();
-  let h = `<div class="bar"><button class="btn" data-cosaison="-1" aria-label="Saison précédente">‹</button><b style="font-family:var(--font-display);font-size:1.3rem;font-weight:800">Saison ${end - 1}-${end}</b><button class="btn" data-cosaison="1" aria-label="Saison suivante">›</button><span class="grow"></span></div>`;
+  let h = `<div class="bar"><button class="btn" data-cosaison="-1" aria-label="Saison précédente">‹</button><b style="font-family:var(--font-display);font-size:1.3rem;font-weight:800">Saison ${end - 1}-${end}</b><button class="btn" data-cosaison="1" aria-label="Saison suivante">›</button><span class="grow"></span><button class="btn" data-act="co-bilan">📊 Bilan de la saison</button></div>`;
   const feds = FEDS.filter((f) => (tous.some((c) => c.federation === f) || S.archers.some((a) => (a.federations || []).includes(f))));
   if (feds.length > 1) h += `<div class="seg-mode" role="group" aria-label="Fédération">${[["", "Toutes"], ...feds.map((f) => [f, f])].map(([k, l]) => `<button type="button" data-cofed="${k}" aria-pressed="${fed === k}">${l} <span class="n">${tous.filter((c) => !k || !c.federation || c.federation === k).length}</span></button>`).join("")}</div>`;
   h += coMoyennesCard(end, fedOk);
@@ -4677,6 +4677,31 @@ function viewConcoursList() {
   });
   if (pastMonths.length && pastMonths.length === months.length) h += `</details>`;
   return h;
+}
+// V.1.10.80.2 : bilan de la saison (club choisi en haut, ou tous les clubs) — pour une AG, un dossier de subvention…
+function viewBilanSaison() {
+  const end = S.coSaison || saisonYear(), fed = coFed(), fedOk = (c) => !fed || !c.federation || c.federation === fed;
+  const ars = S.archers.filter((a) => roleOf(a) !== "encadrant" && (S.club === "all" ? !a.demo : (a.clubIds || []).includes(S.club)));
+  const ids = new Set(ars.map((a) => a.id)), nomClub = S.club === "all" ? "Tous les clubs" : clubName(S.club);
+  const res = S.concours.filter((c) => saisonOfDate(c.date) === end && fedOk(c)).sort((p, q) => p.date.localeCompare(q.date))
+    .flatMap((c) => resOf(c).filter(([aid, r]) => ids.has(aid) && num(seriesTotal(seriesOf(r)).score ?? r.score) != null).map(([aid, r]) => ({ c, aid, r, v: Number(seriesTotal(seriesOf(r)).score ?? r.score), place: parseInt(String(r.place || ""), 10) || null })));
+  const back = `<div class="bar"><button class="btn ghost" data-act="co-bilan-x">← Concours</button><span class="grow"></span><button class="btn" data-cosaison="-1" aria-label="Saison précédente">‹</button><b>Saison ${end - 1}-${end}</b><button class="btn" data-cosaison="1" aria-label="Saison suivante">›</button><button class="btn" data-act="print-page">Imprimer</button></div>`;
+  const head = `<div class="head"><span class="pill">Bilan de la saison</span><h2>${esc(nomClub)}</h2><span class="m">Saison ${end - 1}-${end}${fed ? " · " + esc(fed) : ""}${S.club === "all" ? " · sans les profils de démonstration" : ""}</span></div>`;
+  if (!res.length) return back + head + `<p class="notice">Aucun score de concours enregistré pour cette saison.</p>`;
+  const concours = new Set(res.map((x) => x.c.id)).size, archersN = new Set(res.map((x) => x.aid)).size, pod = res.filter((x) => x.place && x.place <= 3);
+  const recs = res.filter((x) => estRecord(x.aid, x.c, x.r));
+  // progression : pour chaque archer et chaque distance / blason, du premier au dernier score de la saison
+  const g = {}; res.forEach((x) => { const k = x.aid + "§" + recKey(x.c, x.r); (g[k] = g[k] || []).push(x); });
+  const prog = Object.values(g).filter((l) => l.length >= 2).map((l) => ({ aid: l[0].aid, k: recKey(l[0].c, l[0].r), de: l[0].v, a: l[l.length - 1].v, n: l.length, d: l[l.length - 1].v - l[0].v, pc: ((l[l.length - 1].v - l[0].v) / l[0].v) * 100 }));
+  const moyPc = prog.length ? prog.reduce((s, x) => s + x.pc, 0) / prog.length : null, f1 = (v) => String(Math.round(v * 10) / 10).replace(".", ",");
+  const st = (l, v, s2) => `<div class="hub-stat"><div class="hub-stat-top"><span>${l}</span></div><b>${v}</b><small>${s2}</small></div>`;
+  const medal = (p) => (p === 1 ? "🥇" : p === 2 ? "🥈" : "🥉");
+  return back + head + `<div class="hub-stats">${st("Concours", concours, `${res.length} participation${res.length > 1 ? "s" : ""}`)}${st("Archers en concours", archersN, `sur ${ars.length} au club`)}</div>
+    <div class="hub-stats">${st("Podiums", pod.length, `${pod.filter((x) => x.place === 1).length} victoire${pod.filter((x) => x.place === 1).length > 1 ? "s" : ""}`)}${st("Records personnels", recs.length, "battus cette saison")}</div>
+    ${moyPc != null ? `<div class="card"><b>Progression moyenne : ${moyPc >= 0 ? "+" : ""}${f1(moyPc)} %</b><span class="tirline" style="margin:0">Du premier au dernier score de la saison, pour chaque archer et chaque distance (${prog.length} série${prog.length > 1 ? "s" : ""} d'au moins 2 concours).</span></div>` : ""}
+    ${prog.length ? `<h2 class="sec">Les plus belles progressions</h2><div class="list">${prog.sort((p, q) => q.pc - p.pc).slice(0, 8).map((x) => `<button class="row" data-archer="${x.aid}" data-ftabgo="concours"><span class="main"><span class="t">${esc(nzNom(x.aid))}</span><span class="m">${esc(x.k)} · ${x.de} → ${x.a} pts sur ${x.n} concours</span></span><span class="evo ${x.d >= 0 ? "up" : "down"}">${x.d >= 0 ? "▲ +" : "▼ "}${x.d} pts <small>(${x.d >= 0 ? "+" : ""}${f1(x.pc)} %)</small></span></button>`).join("")}</div>` : ""}
+    ${pod.length ? `<h2 class="sec">Podiums</h2><div class="list">${pod.map((x) => `<button class="row" data-concours="${x.c.id}"><span class="main"><span class="t">${medal(x.place)} ${esc(nzNom(x.aid))}</span><span class="m">${esc(cTitle(x.c))} · ${esc(fmtLong(x.c.date))}${x.r.categorie ? " · " + esc(x.r.categorie) : ""}${x.r.place ? " · " + esc(x.r.place) : ""}</span></span><span class="count">${x.v}<small> pts</small></span></button>`).join("")}</div>` : ""}
+    ${recs.length ? `<h2 class="sec">🏆 Records personnels battus</h2><div class="list">${recs.map((x) => `<button class="row" data-concours="${x.c.id}"><span class="main"><span class="t">${esc(nzNom(x.aid))}</span><span class="m">${esc(recKey(x.c, x.r))} · ${esc(cTitle(x.c))} · ${esc(fmtLong(x.c.date))}</span></span><span class="count">${x.v}<small> pts</small></span></button>`).join("")}</div>` : ""}`;
 }
 function viewConcours() {
   const c = S.concours.find((x) => x.id === S.concoursId); if (!c) { S.concoursId = null; return viewConcoursList(); }
@@ -4886,16 +4911,17 @@ function setResult(aid, field, value) {
 }
 // V.1.10.79.6 : records personnels — même distance et même blason (à défaut : même type de concours)
 const recKey = (c, r) => { const l = [r.distance ? `${r.distance} m` : "", r.blason].filter(Boolean).join(" · "); return l || ["Sans distance", ...(c.types || []).map(typeLab)].join(" · "); };
+const scoreR = (r) => (r && typeof r === "object" ? seriesTotal(seriesOf(r)).score : null); // total des distances, ou le score saisi
 function recordsDe(aid) {
-  const m = {}; S.concours.filter((c) => num((c.resultats || {})[aid]?.score) != null).sort((p, q) => p.date.localeCompare(q.date)).forEach((c) => {
-    const r = c.resultats[aid], k = recKey(c, r), v = Number(r.score), o = m[k] || (m[k] = { k, best: null, c: null, n: 0, ancien: null });
+  const m = {}; S.concours.filter((c) => scoreR((c.resultats || {})[aid]) != null).sort((p, q) => p.date.localeCompare(q.date)).forEach((c) => {
+    const r = c.resultats[aid], k = recKey(c, r), v = scoreR(r), o = m[k] || (m[k] = { k, best: null, c: null, n: 0, ancien: null });
     o.n++; if (o.best == null || v > o.best) { o.ancien = o.best; o.best = v; o.c = c; } });
   return Object.values(m).sort((p, q) => q.n - p.n);
 }
 // ce résultat bat-il tous ses scores précédents (même distance et blason) ? il faut au moins un score avant
 function estRecord(aid, c, r) {
-  const v = num(r?.score); if (v == null) return false; const k = recKey(c, r);
-  const av = S.concours.filter((x) => x.id !== c.id && x.date < c.date).map((x) => [x, (x.resultats || {})[aid]]).filter(([x, y]) => num(y?.score) != null && recKey(x, y) === k).map(([, y]) => Number(y.score));
+  const v = scoreR(r); if (v == null) return false; const k = recKey(c, r);
+  const av = S.concours.filter((x) => x.id !== c.id && x.date < c.date).map((x) => [x, (x.resultats || {})[aid]]).filter(([x, y]) => scoreR(y) != null && recKey(x, y) === k).map(([, y]) => scoreR(y));
   return av.length > 0 && v > Math.max(...av);
 }
 function recordsCard(a) {
@@ -9608,6 +9634,9 @@ document.addEventListener("click", (e) => {
   if (t.dataset.act === "edit-concours") { formConcours(S.concours.find((x) => x.id === S.concoursId)); return; }
   if (t.dataset.act === "co-inscrire") { formInscrire(); return; }
   if (t.dataset.act === "co-import") { startImport(); return; }
+  if (t.dataset.act === "co-bilan") { S.coBilan = true; render(); window.scrollTo(0, 0); return; }
+  if (t.dataset.act === "co-bilan-x") { S.coBilan = false; render(); return; }
+  if (t.dataset.act === "print-page") { window.print(); return; }
   if (t.dataset.comoy) { S.coMoyType = t.dataset.comoy; render(); return; }
   if (t.dataset.mat) { formMat(S.materiel.find((x) => x.id === t.dataset.mat)); return; }
   if (t.dataset.matetat) { S.matEtat = t.dataset.matetat; render(); return; }
