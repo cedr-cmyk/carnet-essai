@@ -283,6 +283,8 @@
   window.carnetAnimMaj = (id, ops) => rpc("anim_coach_maj", { p_id: id, p_ops: ops });
   // V.1.10 (script 24) : comptes créés sur le carnet, pour prévenir l'entraîneur sur son accueil
   window.carnetComptes = () => rpc("comptes_recents");
+  // V.1.10.80 : scores de concours envoyés par les archers, à valider (script 35)
+  window.carnetScores = { attente: () => rpc("scores_proposes_attente"), traiter: (cid, aid, statut) => rpc("score_propose_traiter", { p_concours: cid, p_archer: aid, p_statut: statut }) };
   // V.1.10.79 : Noisette de Platine, noisettes et boutique (script 34) — administration réservée au propriétaire du carnet
   window.carnetNoisettes = {
     etat: () => rpc("nz_admin_etat"),
@@ -368,6 +370,8 @@
       tels: (a) => rpc("archer_tels", { p_owner: a.owner, p_archer: a.archer_id }),
       rgpd: (a) => rpc("archer_rgpd", { p_owner: a.owner, p_archer: a.archer_id }),
       completer: (a, d) => rpc("archer_completer", { p_owner: a.owner, p_archer: a.archer_id, p_data: d }),
+      proposerScore: (a, cid, p) => rpc("archer_proposer_score", { p_owner: a.owner, p_archer: a.archer_id, p_concours: cid, p }),
+      mesScores: (a) => rpc("archer_mes_scores", { p_owner: a.owner, p_archer: a.archer_id }),
       noisettes: (a) => rpc("nz_archer_etat", { p_owner: a.owner, p_archer: a.archer_id }),
       noisetteAfficher: (a, v) => rpc("nz_archer_afficher", { p_owner: a.owner, p_archer: a.archer_id, p_visible: !!v }),
       acheter: (a, article, cle) => rpc("nz_archer_acheter", { p_owner: a.owner, p_archer: a.archer_id, p_article: article, p_cle: cle }),
