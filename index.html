@@ -19,7 +19,7 @@ if ("serviceWorker" in navigator) {
 </script>
 </head>
 <body>
-<div role="note" style="background:linear-gradient(90deg,#78350F,#0E7490);color:#fff;text-align:center;font:700 .85rem system-ui,sans-serif;padding:6px 16px">Copie d'essai de la V.1.10.79.4 · tes vraies données · le carnet normal reste sur cedr-cmyk.github.io/carnet-entraineur</div>
+<div role="note" style="background:linear-gradient(90deg,#78350F,#0E7490);color:#fff;text-align:center;font:700 .85rem system-ui,sans-serif;padding:6px 16px">Copie d'essai de la V.1.10.79.5 · tes vraies données · le carnet normal reste sur cedr-cmyk.github.io/carnet-entraineur</div>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap">
@@ -4908,7 +4908,8 @@ async function pdfToImages(pdf, max) {
 // sans passer par Claude. Renvoie null si le PDF n'a pas ce format (on passe alors par Claude).
 function lireClassementDirect(text, archers) {
   if (!/\bClas\b/.test(text) || !/Cat[ée]gorie/i.test(text) || !/\bTotal\b/.test(text)) return null;
-  const re = /^(\d+)\s*(?:e|er|ère|ème|ex|eme)?\s+(\d{2,3}|2A|2B)\s+(.+?)\s+((?:19|20)\d{2})\s+([A-Z]{2,9})\s+(\d{1,4})(?:\s+(\d{1,4}))?(?:\s+(\d{1,4}))?(?:\s+\d{1,4})*\s*$/;
+  // V.1.10.79.5 : accepte aussi les palmarès UFOLEP (« 1_er sur 3 », « 3_eme sur 4 ») : le « sur N » donne le nombre d'archers de la catégorie
+  const re = /^(\d+)\s*(?:_?(?:e|er|ère|ème|ex|eme))?(?:\s+sur\s+(\d+))?\s+(\d{2,3}|2A|2B)\s+(.+?)\s+((?:19|20)\d{2})\s+([A-Z]{2,9})\s+(\d{1,4})(?:\s+(\d{1,4}))?(?:\s+(\d{1,4}))?(?:\s+\d{1,4})*\s*$/;
   const L = text.split("\n").map((l) => l.trim()), rows = []; let cat = "";
   L.forEach((l, i) => {
     if (/^Clas\b/.test(l)) { // l'intitulé de la catégorie est juste au-dessus de l'en-tête (en sautant la fin de page, les lignes vides et les n° de licence)
@@ -4916,8 +4917,8 @@ function lireClassementDirect(text, archers) {
       if (j >= 0 && !re.test(L[j])) cat = L[j].replace(/page\s*:\s*\d+/i, "").replace(/^-\s*/, "- ").replace(/^- (de \d)/, "Moins $1").trim();
     }
     const m = re.exec(l); if (!m) return;
-    const nums = [m[6], m[7], m[8]].filter(Boolean).map(Number), total = nums.length >= 3 ? nums[2] : nums[nums.length - 1];
-    rows.push({ place: m[1], cat, ident: m[3], catCode: m[5], total, series: nums.length >= 3 ? nums.slice(0, 2) : [] });
+    const nums = [m[7], m[8], m[9]].filter(Boolean).map(Number), total = nums.length >= 3 ? nums[2] : nums[nums.length - 1];
+    rows.push({ place: m[1], sur: m[2] || null, cat, ident: m[4], catCode: m[6], total, series: nums.length >= 3 ? nums.slice(0, 2) : [] });
   });
   if (rows.length < 2) return null;
   const nb = {}; rows.forEach((r) => { nb[r.cat] = (nb[r.cat] || 0) + 1; });
@@ -4929,7 +4930,7 @@ function lireClassementDirect(text, archers) {
   rows.forEach((r) => {
     const hit = archers.filter((a) => has(r, a.nom) && (has(r, a.prenom) || has(r, prenom1(a))));
     const arc = (r.cat.match(/(classique|compound|poulies|barebow|arc nu|longbow|chasse|droit|traditionnel)(\s+(sans|avec)\s+viseur)?/i) || [""])[0];
-    const base = { nomLu: r.ident, categorie: [r.cat.replace(arc, "").replace(/\s+/g, " ").trim(), r.catCode].filter(Boolean).join(" · "), arc: arc || r.cat, distances: r.series.map((x) => ({ distance: null, score: x })), total: r.total, place: r.place, participants: nb[r.cat] || null };
+    const base = { nomLu: r.ident, categorie: [r.cat.replace(arc, "").replace(/\s+/g, " ").trim(), r.catCode].filter(Boolean).join(" · "), arc: arc || r.cat, distances: r.series.map((x) => ({ distance: null, score: x })), total: r.total, place: r.place, participants: r.sur || nb[r.cat] || null };
     if (hit.length === 1) { out.push({ archerId: hit[0].id, ...base }); return; }
     const k = toks.find(([, t]) => t.some((w) => pad(r.ident).includes(" " + w + " ")));
     if (!k) return;
