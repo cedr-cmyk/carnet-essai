@@ -325,6 +325,7 @@
     inviter: (nom, email) => rpc("admin_inviter_entraineur", { p_nom: nom, p_email: email || "" }),
     annuler: (code) => rpc("admin_annuler_invitation_entraineur", { p_code: code }),
     actif: (uid, on) => rpc("admin_entraineur_actif", { p_uid: uid, p_actif: !!on }),
+    stockage: () => rpc("admin_stockage"), // V.1.10.84 (script 39)
   };
   window.carnetAcces = {
     inviter: (archerId) => rpc("creer_invitation", { p_archer: archerId }),

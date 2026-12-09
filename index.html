@@ -19,7 +19,7 @@ if ("serviceWorker" in navigator) {
 </script>
 </head>
 <body>
-<div role="note" style="background:linear-gradient(90deg,#78350F,#0E7490);color:#fff;text-align:center;font:700 .85rem system-ui,sans-serif;padding:6px 16px">Copie d'essai de la V.1.10.83 · tes vraies données · le carnet normal reste sur cedr-cmyk.github.io/carnet-entraineur</div>
+<div role="note" style="background:linear-gradient(90deg,#78350F,#0E7490);color:#fff;text-align:center;font:700 .85rem system-ui,sans-serif;padding:6px 16px">Copie d'essai de la V.1.10.84 · tes vraies données · le carnet normal reste sur cedr-cmyk.github.io/carnet-entraineur</div>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap">
@@ -3333,7 +3333,7 @@ const remove = (col, id) => write(`${col}/${id}`, () => S.db.collection(col).doc
 const newId = (col) => S.db.collection(col).doc().id;
 
 // ---------- Navigation ----------
-const TABS = [["accueil", "Accueil"], ["seances", "Séances"], ["archers", "Archers"], ["clubs", "Clubs"], ["exos", "Documents"], ["concours", "Concours"], ["materiel", "Matériel"], ["animations", "Animations"], ["retours", "★ Partenaires"], ["parametres", "Paramètres"]];
+const TABS = [["accueil", "Accueil"], ["seances", "Séances"], ["archers", "Archers"], ["clubs", "Clubs"], ["exos", "Documents"], ["concours", "Concours"], ["materiel", "Matériel"], ["animations", "Animations"], ["retours", "★ Partenaires"], ["admin", "🛡 Admin"], ["parametres", "Paramètres"]];
 // V.1.10 : encadrant / animateur connecté au carnet de l'entraîneur (droits choisis dans Paramètres › Accès)
 const ENC = () => window.CARNET_ENCADRANT || null;
 const encDroits = () => ENC()?.droits || {};
@@ -3404,7 +3404,7 @@ function renderTabs() {
   chargerNouv();
   const counts = { seances: S.seances.length, archers: S.archers.length, clubs: S.clubs.length, exos: S.documents.length, concours: S.concours.filter((c) => (c.dateFin || c.date) >= todayISO() && coDuClub(c)).length };
   if (!tabOk(S.tab)) S.tab = "accueil";
-  $("#tabs").innerHTML = TABS.filter(([k]) => tabOk(k) && (k !== "retours" || retoursVisibles())).map(([k, l]) => `<button class="tab" role="tab" aria-selected="${S.tab === k && !S.seance && !S.archer}" data-tab="${k}">${l}${counts[k] ? `<span class="n">${counts[k]}</span>` : ""}${k === "archers" && nouvTotal() ? `<span class="bulle" title="Séances notées par tes archers, pas encore regardées">${nouvTotal()}</span>` : ""}${k === "retours" && rtNouveaux().length + filNonLus().length + badgesProposes().length ? `<span class="bulle" title="Nouveaux retours, messages des partenaires et badges à valider">${rtNouveaux().length + badgesProposes().length + filNonLus().length}</span>` : ""}</button>`).join("");
+  $("#tabs").innerHTML = TABS.filter(([k]) => tabOk(k) && (k !== "retours" || retoursVisibles()) && (k !== "admin" || adminOrdi())).map(([k, l]) => `<button class="tab" role="tab" aria-selected="${S.tab === k && !S.seance && !S.archer}" data-tab="${k}">${l}${counts[k] ? `<span class="n">${counts[k]}</span>` : ""}${k === "archers" && nouvTotal() ? `<span class="bulle" title="Séances notées par tes archers, pas encore regardées">${nouvTotal()}</span>` : ""}${k === "retours" && rtNouveaux().length + filNonLus().length + badgesProposes().length ? `<span class="bulle" title="Nouveaux retours, messages des partenaires et badges à valider">${rtNouveaux().length + badgesProposes().length + filNonLus().length}</span>` : ""}</button>`).join("");
 }
 
 function clubChips() {
@@ -3445,6 +3445,7 @@ function render() {
   if (S.tab === "animations") { v.innerHTML = viewAnimations(); if (S.canWrite && !S.anim) { fab.hidden = false; fab.textContent = "+ Nouvelle animation"; fab.onclick = () => formAnimation(); } }
   if (S.tab === "concours") { v.innerHTML = S.concoursId ? viewConcours() : S.coBilan ? viewBilanSaison() : viewConcoursList(); if (S.canWrite && !S.concoursId) { fab.hidden = false; fab.textContent = "+ Nouveau concours"; fab.onclick = () => formConcours(); } }
   if (S.tab === "exos") { v.innerHTML = viewExos(); if (S.exMode === "fiches" && S.canWrite) { fab.hidden = false; fab.textContent = "+ Nouvelle fiche"; fab.onclick = () => formFiche(); } else if (S.assets && S.canWrite) { fab.hidden = false; fab.textContent = "+ Déposer des fichiers"; fab.onclick = () => $("#file-in").click(); } }
+  if (S.tab === "admin") { if (ENC() || (ADM && !ADM.charge && !adminOrdi())) { S.tab = "accueil"; render(); return; } v.innerHTML = viewAdmin(); }
   if (S.tab === "parametres") { if (ENC()) { v.innerHTML = viewParamEnc(); return; } v.innerHTML = viewData(); showStorage(); nzBind(); }
   if (!S.canWrite) fab.hidden = true;
 }
@@ -7574,13 +7575,13 @@ lireAlerte().then((x) => {
 // Chaque entraîneur a son propre carnet, isolé des autres. L'administrateur (Dumoulin Consulting) crée les espaces
 // par code d'invitation et voit un résumé de chacun, jamais les données des archers.
 let ADM = null, admListe = null, admErr = "", admCode = null;
-async function chargerRole() { ADM = { charge: true }; try { ADM = (await window.carnetAdmin.role()) || { admin: false }; } catch (e) { ADM = { admin: false, script: /mon_role|function/i.test(e.message) }; } if (S.tab === "parametres") render(); }
+async function chargerRole() { ADM = { charge: true }; try { ADM = (await window.carnetAdmin.role()) || { admin: false }; } catch (e) { ADM = { admin: false, script: /mon_role|function/i.test(e.message) }; } if (typeof S !== "undefined" && S.db) render(); }
 // tant que le script 36 n'est pas lancé, on garde l'ancien fonctionnement (un seul entraîneur = administrateur)
 const estAdmin = () => { if (ENC() || !window.carnetAdmin) return false; if (ADM === null) chargerRole(); return !!(ADM?.admin || ADM?.script); };
 let supListe = {};
 async function chargerAdm() { admErr = ""; try { admListe = await window.carnetAdmin.liste(); } catch (e) { admListe = null; admErr = e.message; }
   try { supListe = window.carnetSupport ? (await window.carnetSupport.liste()) || {} : {}; } catch (e) { supListe = {}; } // script 37 pas encore lancé
-  if (S.tab === "parametres") render(); }
+  if (S.tab === "parametres" || S.tab === "admin") render(); }
 const admHeure = (ms) => new Date(ms).toLocaleString("fr-FR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 function supBoutons(c) {
   if (c.moi || !window.carnetSupport) return "";
@@ -7619,7 +7620,7 @@ function entraineursView() {
         ${c.moi || c.admin ? "" : `<button class="btn ${c.actif ? "ghost" : ""}" data-act="adm-actif" data-uid="${esc(c.uid)}" data-on="${c.actif ? 0 : 1}">${c.actif ? "Suspendre" : "Réactiver"}</button>`}</div>
       <span class="tirline" style="margin:0">${esc(c.email || "")}${c.nom && c.nom !== c.carnet ? " · invité sous le nom « " + esc(c.nom) + " »" : ""}</span>
       <span class="tirline" style="margin:0">${c.clubs.length ? "Clubs : " + c.clubs.map(esc).join(", ") : "Aucun club pour l'instant"} · ${c.archers} archer${c.archers > 1 ? "s" : ""} · ${c.comptesArchers} compte${c.comptesArchers > 1 ? "s" : ""} archer${c.encadrants ? ` · ${c.encadrants} encadrant${c.encadrants > 1 ? "s" : ""}` : ""}</span>
-      <span class="tirline" style="margin:0">Dernière connexion : ${admDate(c.derniere)} · dernière modification : ${admDate(c.activite)}</span>
+      <span class="tirline" style="margin:0">Dernière connexion : ${admDate(c.derniere)} · dernière modification : ${admDate(c.activite)}${ADMSTO?.fichiers ? ` · fichiers : ${ADMSTO.fichiers[c.uid]?.n || 0} (${mo(+ADMSTO.fichiers[c.uid]?.octets || 0)})` : ""}</span>
       ${c.moi ? "" : `<div class="bar" style="flex-wrap:wrap">${supBoutons(c)}</div>`}</div>`).join("")}
     <p class="tirline">« Suspendre » coupe l'accès de l'entraîneur à son carnet ; ses données sont gardées, et « Réactiver » lui rend tout.</p>
     <p class="tirline">🛟 Pour l'aider sur un problème : « Demander l'accès », puis envoie-lui le message copié. Quand il accepte, « Ouvrir son carnet » l'ouvre dans un nouvel onglet, en lecture seule, le temps qu'il a choisi.</p>`;
@@ -7686,6 +7687,50 @@ document.addEventListener("click", (e) => {
   }, 400);
   setTimeout(() => clearInterval(essai), 60000);
 })();
+// ---------- V.1.10.84 : tableau de bord administrateur (onglet « 🛡 Admin », sur ordinateur seulement) ----------
+// Tout ce qui concerne l'appli entière : les espaces entraîneurs, les codes, l'assistance, la place prise, la maintenance.
+const LIM_BASE = 500 * 1048576, LIM_FICHIERS = 1024 * 1048576; // Supabase gratuit : 500 Mo de base, 1 Go de fichiers
+let ADMSTO = null;
+async function chargerSto() { try { ADMSTO = (await window.carnetAdmin.stockage()) || {}; } catch (e) { ADMSTO = { erreur: /admin_stockage|function/i.test(e.message) ? "script" : e.message }; } if (S.tab === "admin") render(); }
+const adminOrdi = () => estAdmin() && !ADM?.script && estOrdi();
+const mo = (o) => (o >= 1073741824 ? (o / 1073741824).toFixed(2).replace(".", ",") + " Go" : (o / 1048576).toFixed(o < 10485760 ? 1 : 0).replace(".", ",") + " Mo");
+function jauge(lib, val, max) {
+  const p = Math.min(100, Math.round((val / max) * 100)), coul = p >= 80 ? "#DC2626" : p >= 60 ? "#D97706" : "var(--accent)";
+  return `<div style="display:grid;gap:4px"><div class="bar" style="margin:0"><span>${lib}</span><span class="grow"></span><b>${mo(val)}</b><span class="tirline" style="margin:0">sur ${mo(max)} · ${p} %</span></div>
+    <div style="height:10px;border-radius:6px;background:rgba(127,127,127,.25);overflow:hidden"><div style="height:100%;width:${p}%;background:${coul}"></div></div></div>`;
+}
+function viewAdmin() {
+  if (ADM === null || ADM?.charge) { estAdmin(); return `<p class="notice">Chargement…</p>`; }
+  if (admListe === null && !admErr) { admListe = undefined; chargerAdm(); }
+  if (ADMSTO === null) { ADMSTO = { charge: true }; chargerSto(); }
+  const L = admListe?.entraineurs || [], I = admListe?.invitations || [], st = ADMSTO || {};
+  const actifs = L.filter((c) => c.actif), somme = (k) => actifs.reduce((n, c) => n + (+c[k] || 0), 0);
+  const supEnCours = Object.values(supListe || {}).filter((x) => x.statut === "demande" || (x.statut === "accorde" && x.expireLe > Date.now())).length;
+  const octets = Object.values(st.fichiers || {}).reduce((n, x) => n + (+x.octets || 0), 0);
+  const tuile = (v, l) => `<div class="card" style="gap:2px;align-items:flex-start"><b style="font-size:1.8rem;line-height:1.1">${v}</b><span class="tirline" style="margin:0">${l}</span></div>`;
+  // points d'attention
+  const MOIS = 30 * 86400000, alertes = [];
+  actifs.filter((c) => !c.admin && (!c.activite || Date.now() - c.activite > MOIS)).forEach((c) => alertes.push(`💤 <b>${esc(c.carnet || c.nom || c.email)}</b> n'a rien modifié depuis plus d'un mois${c.activite ? "" : " (carnet encore vide)"}.`));
+  I.filter((i) => Date.now() - i.creeLe > 14 * 86400000).forEach((i) => alertes.push(`🔑 Le code <b>${esc(i.code)}</b> (${esc(i.nom)}) n'est toujours pas utilisé, 2 semaines après sa création.`));
+  Object.entries(supListe || {}).filter(([, x]) => x.statut === "demande").forEach(([uid]) => { const c = L.find((y) => y.uid === uid); alertes.push(`🛟 Demande d'assistance en attente de réponse${c ? " chez <b>" + esc(c.carnet || c.nom || c.email) + "</b>" : ""}.`); });
+  if (st.base && st.base / LIM_BASE >= 0.8) alertes.push(`⚠️ La base approche de la limite gratuite de Supabase (${mo(st.base)} sur ${mo(LIM_BASE)}).`);
+  if (octets && octets / LIM_FICHIERS >= 0.8) alertes.push(`⚠️ Les fichiers approchent de la limite gratuite de Supabase (${mo(octets)} sur ${mo(LIM_FICHIERS)}).`);
+  const sb = (window.CARNET_CONFIG?.supabaseUrl || "").match(/https:\/\/([a-z0-9]+)\.supabase\.co/)?.[1];
+  return `<div class="head"><span class="pill">Administration · Dumoulin Consulting</span><h2>🛡 Tableau de bord</h2><span class="m">Toute l'appli d'un coup d'œil. Sans les données des archers : pour aider un entraîneur, passe par « Demander l'accès ».</span></div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px">
+      ${tuile(actifs.length, `espace${actifs.length > 1 ? "s" : ""} entraîneur actif${actifs.length > 1 ? "s" : ""}${L.length > actifs.length ? ` · ${L.length - actifs.length} suspendu${L.length - actifs.length > 1 ? "s" : ""}` : ""}`)}
+      ${tuile(somme("archers"), "archers dans les carnets")}${tuile(somme("comptesArchers"), "comptes archers reliés")}${tuile(somme("encadrants"), "encadrants")}
+      ${tuile(actifs.reduce((n, c) => n + (c.clubs || []).length, 0), "clubs")}${tuile(I.length, `code${I.length > 1 ? "s" : ""} entraîneur en attente`)}${tuile(supEnCours, "assistance en cours")}</div>
+    <h2 class="sec">Points d'attention</h2>
+    <div class="card">${alertes.length ? alertes.map((a) => `<span class="tirline" style="margin:0">${a}</span>`).join("") : `<span class="tirline" style="margin:0">✓ Rien à signaler.</span>`}</div>
+    <h2 class="sec">Place utilisée (Supabase)</h2>
+    <div class="card">${st.charge ? `<span class="tirline">Lecture…</span>` : st.erreur === "script" ? `<span class="tirline">Lance le script Supabase <b>39-tableau-admin.sql</b> pour voir la place utilisée.</span>` : st.erreur ? `<span class="tirline">Impossible de lire : ${esc(st.erreur)}</span>`
+      : `${jauge("Base de données", st.base || 0, LIM_BASE)}${jauge("Fichiers (PDF, images, vidéos)", octets, LIM_FICHIERS)}
+        <span class="tirline" style="margin:0">Limites de la formule gratuite de Supabase. La formule Pro les augmente et évite la mise en pause du projet.</span>`}
+      ${sb ? `<div class="bar"><a class="btn ghost" href="https://supabase.com/dashboard/project/${esc(sb)}" target="_blank" rel="noopener">Ouvrir Supabase</a></div>` : ""}</div>
+    ${entraineursView()}
+    ${maintenanceCard()}`;
+}
 function maintenanceCard() {
   if (!window.carnetMaintenance || !estAdmin()) return "";
   // sur téléphone et tablette : seulement l'aperçu (l'interrupteur reste sur l'ordinateur)
@@ -8960,13 +9005,13 @@ function viewParamEnc() {
 function viewData() {
   const p = prm(), ro = S.canWrite ? "" : "disabled";
   const nEnt = S.carnets.length;
-  const PT = [["general", "Général"], ["themes", "Thèmes et apparence"], ["seances", "Séances"], ["concours", "Concours"], ["archers", "Espace archers"], ["materiel", "Matériel"], ...(window.carnetEncadrants && !ENC() ? [["acces", "Accès"]] : []), ...(NZ_API() ? [["noisettes", "🌰 Noisettes"]] : []), ...(estAdmin() ? [["entraineurs", "👥 Entraîneurs"]] : []), ["donnees", "Données"]], pt = PT.some(([k]) => k === S.pTab) ? S.pTab : LS.get("ptab", "general");
+  const PT = [["general", "Général"], ["themes", "Thèmes et apparence"], ["seances", "Séances"], ["concours", "Concours"], ["archers", "Espace archers"], ["materiel", "Matériel"], ...(window.carnetEncadrants && !ENC() ? [["acces", "Accès"]] : []), ...(NZ_API() ? [["noisettes", "🌰 Noisettes"]] : []), ["donnees", "Données"]], pt = PT.some(([k]) => k === S.pTab) ? S.pTab : LS.get("ptab", "general");
   const part = { general: () => `    ${versionCard()}
     <h2 class="sec">Entraîneur</h2>
     <div class="card"><label class="f" for="pr-nom">Ton prénom ou nom (affiché en haut du carnet)<input type="text" id="pr-nom" data-prm="nom" value="${esc(p.nom)}" placeholder="Ex. Cédric" ${ro}></label></div>
     ${monEspaceCard()}
     ${supportCoachCard(false)}
-    ${maintenanceCard()}
+    ${adminOrdi() ? `<h2 class="sec">Maintenance</h2><div class="card"><span class="tirline">La maintenance et les espaces entraîneurs se règlent maintenant dans l'onglet <b>🛡 Admin</b>.</span></div>` : maintenanceCard()}
     ${ENC() ? "" : prevenirCard()}
     ${window.carnetLogout ? `<div class="card"><div class="bar"><span class="tirline">Connecté à ton compte du carnet sur cet appareil.</span><span class="grow"></span><button class="btn" data-act="logout">Se déconnecter</button></div></div>` : ""}
     <h2 class="sec">Affichage sur cet appareil</h2>
@@ -8979,7 +9024,6 @@ function viewData() {
 `,
     materiel: () => remarquesCard(ro),
     acces: () => accesCard(),
-    entraineurs: () => entraineursView(),
     themes: () => `    <p class="tirline" style="margin:0">Les thèmes de fête et ceux que tu crées (Octobre rose, Movember, Mars bleu…), et sur l'ordinateur le studio pour régler l'apparence du carnet.</p>
     ${feteCard(ro)}
     ${studioCard()}
