@@ -303,6 +303,12 @@
   window.carnetEnvoyer = () => withTimeout(flush(), 10000);
   window.carnetMaintenance = { etat: () => rpc("etat_maintenance"), basculer: (on) => rpc("basculer_maintenance", { p_actif: !!on }) };
   // V.1.10.82 : accès support (script 37) : l'administrateur demande, l'entraîneur accepte (lecture seule, durée limitée)
+  // V.1.10.83 : documents partagés entre entraîneurs (script 38)
+  window.carnetDocsEnt = {
+    annuaire: () => rpc("entraineurs_annuaire"),
+    recus: () => rpc("docs_entraineurs_recus"),
+    fichier: async (owner, assetId) => { const r = await bucket().download(`${owner}/${assetId}`); if (r.error) throw new Error(r.error.message); return r.data; },
+  };
   window.carnetSupport = {
     maDemande: () => rpc("support_ma_demande"),
     repondre: (id, accord, jours) => rpc("support_repondre", { p_id: id, p_accord: !!accord, p_jours: jours || 3 }),

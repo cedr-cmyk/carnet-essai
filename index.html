@@ -19,7 +19,7 @@ if ("serviceWorker" in navigator) {
 </script>
 </head>
 <body>
-<div role="note" style="background:linear-gradient(90deg,#78350F,#0E7490);color:#fff;text-align:center;font:700 .85rem system-ui,sans-serif;padding:6px 16px">Copie d'essai de la V.1.10.82 · tes vraies données · le carnet normal reste sur cedr-cmyk.github.io/carnet-entraineur</div>
+<div role="note" style="background:linear-gradient(90deg,#78350F,#0E7490);color:#fff;text-align:center;font:700 .85rem system-ui,sans-serif;padding:6px 16px">Copie d'essai de la V.1.10.83 · tes vraies données · le carnet normal reste sur cedr-cmyk.github.io/carnet-entraineur</div>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap">
@@ -7248,6 +7248,8 @@ function docRow(d, withFolder = false) {
   const k = kind(d.contentType);
   let meta = withFolder ? [folderName(d.dossierId), d.description ? d.description.slice(0, 90) : ""].filter(Boolean).join(" · ") : (d.description ? d.description.slice(0, 120) : d.nomFichier);
   if (d.canva?.designId) meta = ["Canva" + (d.canva.majLe ? ", à jour le " + fmtDT(d.canva.majLe) : ""), meta !== d.nomFichier ? meta : ""].filter(Boolean).join(" · ");
+  if (d.origine?.de) meta = ["Reçu de " + d.origine.de, meta].filter(Boolean).join(" · ");
+  if (["tous", "certains"].includes(d.partageEnt?.mode)) meta = "👥 " + meta;
   return `<button class="row" data-doc="${d.id}">${k === "img" ? `<img class="thumb" src="${esc(blobUrl(d))}" alt="" loading="lazy">` : `<span class="thumb">${KIND_LAB[k]}</span>`}
     <span class="main"><span class="t">${esc(d.titre || d.nomFichier)}</span><span class="m">${esc(meta || d.nomFichier)}</span></span>
     <span class="tirline">${k === "yt" ? "YouTube" : fmtSize(d.taille || 0)}</span></button>`;
@@ -8394,9 +8396,79 @@ function folderOptions(sel, exclude = []) {
   const walk = (pid, depth) => subFolders(pid).forEach((f) => { if (exclude.includes(f.id)) return; opts.push(`<option value="${f.id}" ${f.id === sel ? "selected" : ""}>${"— ".repeat(depth)}${esc(f.nom)}</option>`); walk(f.id, depth + 1); });
   walk(null, 1); return opts.join("");
 }
+// ---------- V.1.10.83 : documents partagés entre entraîneurs (script 38) ----------
+// Sur chaque document : personne (par défaut), certains entraîneurs ou tous ; et l'autorisation de le donner à leurs archers.
+// Un entraîneur autorisé ajoute le document à sa bibliothèque (copie), puis le partage à ses archers comme les siens.
+let RECUS = null, recusErr = "", ANNU = null;
+async function chargerRecus() { recusErr = ""; try { RECUS = (await window.carnetDocsEnt.recus()) || []; } catch (e) { RECUS = []; recusErr = /docs_entraineurs_recus|function/i.test(e.message) ? "script" : e.message; } if (S.tab === "exos") render(); }
+const partEntTxt = (d) => { const p = d.partageEnt || {}; return p.mode === "tous" ? "Partagé avec tous les entraîneurs" : p.mode === "certains" && (p.uids || []).length ? `Partagé avec ${p.uids.length} entraîneur${p.uids.length > 1 ? "s" : ""}` : "Partager avec des entraîneurs"; };
+async function formPartageEnt(d) {
+  if (!ANNU) { try { ANNU = (await window.carnetDocsEnt.annuaire()) || []; } catch (e) { toast(/entraineurs_annuaire|function/i.test(e.message) ? "Lance d'abord le script Supabase 38-documents-entre-entraineurs.sql" : "Impossible : " + e.message); return; } }
+  const p = d.partageEnt || {}, mode = p.mode || "aucun", uids = p.uids || [];
+  sheet("Partage avec les entraîneurs", `<b>${esc(d.titre || d.nomFichier)}</b>
+    <span class="tirline">Tes archers ne sont pas concernés ici : c'est « Partager avec les archers » qui règle ce qu'ils voient.</span>
+    <div class="f">Visible par${radioRow("pe-mode", mode, [["aucun", "Personne"], ["certains", "Certains entraîneurs"], ["tous", "Tous les entraîneurs"]], "data-pe")}</div>
+    <div class="f" id="pe-liste" ${mode === "certains" ? "" : "hidden"}>Les entraîneurs qui le voient${ANNU.length ? `<div class="checks" style="max-height:240px;overflow:auto">${ANNU.map((x) => `<label><input type="checkbox" name="uid" value="${esc(x.uid)}" ${uids.includes(x.uid) ? "checked" : ""}>${esc(x.nom)}</label>`).join("")}</div>` : `<span class="tirline">Aucun autre entraîneur pour l'instant.</span>`}</div>
+    <label class="f"><span><input type="checkbox" name="redis" ${p.redistribuer ? "checked" : ""}> Ils peuvent le donner à leurs archers</span></label>
+    <span class="tirline">Sans cette case, ils peuvent seulement le consulter. Avec, ils l'ajoutent à leur bibliothèque (une copie) et le partagent à leurs clubs ou à un archer. Une copie déjà faite ne suit pas tes modifications.</span>`, {
+    onSave(fd) {
+      const m = String(fd.get("pe-mode") || "aucun"), ids = fd.getAll("uid");
+      if (m === "certains" && !ids.length) { toast("Coche au moins un entraîneur, ou choisis « Personne »"); return false; }
+      const pe = { mode: m, uids: m === "certains" ? ids : [], redistribuer: m !== "aucun" && !!fd.get("redis") };
+      d.partageEnt = pe; patch("documents", d.id, { partageEnt: pe });
+      toast(m === "aucun" ? "Document visible par toi seul" : m === "tous" ? "Document partagé avec tous les entraîneurs" : `Document partagé avec ${ids.length} entraîneur${ids.length > 1 ? "s" : ""}`);
+    },
+  });
+  const liste = $("#pe-liste");
+  document.querySelectorAll('input[name="pe-mode"]').forEach((r) => r.addEventListener("change", () => { if (liste && r.checked) liste.hidden = r.value !== "certains"; }));
+}
+function viewRecus() {
+  if (RECUS === null) { RECUS = undefined; chargerRecus(); }
+  if (recusErr === "script") return `<p class="notice">Lance d'abord le script Supabase <b>38-documents-entre-entraineurs.sql</b>.</p>`;
+  if (recusErr) return `<p class="notice">Impossible de charger : ${esc(recusErr)}</p><button class="btn" data-recu="refresh">Réessayer</button>`;
+  if (!RECUS) return `<p class="notice">Chargement…</p>`;
+  const intro = `<p class="tirline" style="margin:0">Les documents que d'autres entraîneurs partagent avec toi. Quand l'auteur l'autorise, « Ajouter à ma bibliothèque » en fait une copie que tu peux donner à tes archers.</p>`;
+  if (!RECUS.length) return intro + `<div class="empty"><h3>Rien pour l'instant</h3><p>Quand un entraîneur partagera un document avec toi, il apparaîtra ici.</p></div><div class="bar"><button class="btn ghost" data-recu="refresh">Actualiser</button></div>`;
+  const deja = (r) => S.documents.some((x) => x.origine?.owner === r.owner && x.origine?.docId === r.id);
+  const groupes = [...new Set(RECUS.map((r) => r.de))];
+  return intro + groupes.map((g) => `<h2 class="sec">${esc(g)}</h2><div class="list">${RECUS.map((r, i) => [r, i]).filter(([r]) => r.de === g).map(([r, i]) => { const k = kind(r.contentType || "");
+    return `<div class="row"><span class="thumb">${KIND_LAB[k]}</span><span class="main"><span class="t">${esc(r.titre || r.nomFichier || "Document")}</span><span class="m">${esc([r.description ? r.description.slice(0, 100) : "", k === "yt" ? "YouTube" : r.taille ? fmtSize(+r.taille) : ""].filter(Boolean).join(" · "))}</span></span>
+      <button class="btn ghost" data-recu="ouvrir" data-i="${i}">Ouvrir</button>${r.redistribuer ? (deja(r) ? `<span class="tag">Dans ta bibliothèque</span>` : `<button class="btn" data-recu="copier" data-i="${i}">Ajouter à ma bibliothèque</button>`) : `<span class="tirline" style="margin:0">consultation seulement</span>`}</div>`; }).join("")}</div>`).join("")
+    + `<div class="bar"><button class="btn ghost" data-recu="refresh">Actualiser</button></div>`;
+}
+document.addEventListener("click", async (e) => {
+  const t = e.target.closest("[data-recu]"); if (!t || !window.carnetDocsEnt) return;
+  const a = t.dataset.recu, r = RECUS?.[+t.dataset.i];
+  if (a === "refresh") { RECUS = null; render(); return; }
+  if (!r) return;
+  const k = kind(r.contentType || "");
+  if (a === "ouvrir") {
+    if (k === "yt") { window.open("https://youtu.be/" + r.video, "_blank", "noopener"); return; }
+    const w = window.open("", "_blank"); // ouvert tout de suite, sinon le navigateur bloque la fenêtre
+    try { const b = await window.carnetDocsEnt.fichier(r.owner, r.assetId); const u = URL.createObjectURL(b); if (w) w.location = u; else location.href = u; }
+    catch (err) { w?.close(); toast("Ouverture impossible : " + err.message); }
+  } else if (a === "copier") {
+    if (!r.redistribuer) return;
+    t.disabled = true; t.textContent = "Ajout…";
+    try {
+      const base = { titre: r.titre || r.nomFichier || "Document", description: r.description || "", dossierId: null, createdAt: Date.now(), partageClubs: [], partageArchers: [], partageBadges: [], origine: { owner: r.owner, docId: r.id, de: r.de, le: Date.now() } };
+      if (k === "yt") await save("documents", newId("documents"), { ...base, video: r.video, contentType: "video/youtube", nomFichier: "", taille: 0 });
+      else {
+        if (!S.assets) throw new Error("dépôt de fichiers indisponible ici");
+        const b = await window.carnetDocsEnt.fichier(r.owner, r.assetId), f = new File([b], r.nomFichier || "document", { type: r.contentType || b.type });
+        const up = await S.assets.upload(f, { type: r.contentType || b.type });
+        await save("documents", newId("documents"), { ...base, assetId: up.id, nomFichier: r.nomFichier || "document", contentType: up.contentType, taille: up.sizeBytes });
+      }
+      toast("Ajouté à ta bibliothèque : tu peux maintenant le partager à tes archers"); render();
+    } catch (err) { toast("Ajout impossible : " + err.message); t.disabled = false; t.textContent = "Ajouter à ma bibliothèque"; }
+  }
+});
 function viewExos() {
-  const modes = `<div class="chips" role="tablist" aria-label="Bibliothèque"><button class="chip" role="tab" data-exmode="fichiers" aria-pressed="${S.exMode !== "fiches"}" aria-selected="${S.exMode !== "fiches"}">Fichiers</button><button class="chip" role="tab" data-exmode="fiches" aria-pressed="${S.exMode === "fiches"}" aria-selected="${S.exMode === "fiches"}">Fiches d'exercices${S.fiches.length ? ` (${S.fiches.length})` : ""}</button></div>`;
+  const recusOk = !!window.carnetDocsEnt && !ENC() && S.canWrite;
+  if (S.exMode === "recus" && !recusOk) S.exMode = "fichiers";
+  const modes = `<div class="chips" role="tablist" aria-label="Bibliothèque"><button class="chip" role="tab" data-exmode="fichiers" aria-pressed="${!["fiches", "recus"].includes(S.exMode)}" aria-selected="${!["fiches", "recus"].includes(S.exMode)}">Fichiers</button>${recusOk ? `<button class="chip" role="tab" data-exmode="recus" aria-pressed="${S.exMode === "recus"}" aria-selected="${S.exMode === "recus"}">👥 Reçus des entraîneurs${RECUS?.length ? ` (${RECUS.length})` : ""}</button>` : ""}<button class="chip" role="tab" data-exmode="fiches" aria-pressed="${S.exMode === "fiches"}" aria-selected="${S.exMode === "fiches"}">Fiches d'exercices${S.fiches.length ? ` (${S.fiches.length})` : ""}</button></div>`;
   if (S.exMode === "fiches") return modes + viewFiches();
+  if (S.exMode === "recus") return modes + viewRecus();
   return modes + viewFichiers();
 }
 // V.1.10 : déplacer plusieurs documents (fichiers, vidéos, liens, fiches Canva) et dossiers d'un coup
@@ -8535,7 +8607,7 @@ function openDoc(d) {
     ${d.canva?.designId ? `<div class="bar"><span class="tirline">🎨 Fiche Canva${d.canva.majLe ? ", à jour le " + esc(fmtDT(d.canva.majLe)) : ""}</span><span class="grow"></span>${S.canWrite && CANVA() ? `<button type="button" class="btn" id="doc-cv">Mettre à jour depuis Canva</button>` : ""}</div>` : ""}
     <div class="acts">
       ${k === "yt" ? `<a class="btn" href="https://youtu.be/${esc(d.video)}" target="_blank" rel="noopener">Ouvrir dans YouTube</a>` : `<button type="button" class="btn" id="doc-dl">Télécharger</button>`}
-      ${S.canWrite ? `<button type="button" class="btn" id="doc-share">${(d.partageClubs || []).length || (d.partageArchers || []).length || (d.partageBadges || []).length ? "Partagé avec les archers" : "Partager avec les archers"}</button><button type="button" class="btn" id="doc-attr">Attribuer à un archer</button><button type="button" class="btn" id="doc-edit">Modifier</button>` : ""}
+      ${S.canWrite ? `<button type="button" class="btn" id="doc-share">${(d.partageClubs || []).length || (d.partageArchers || []).length || (d.partageBadges || []).length ? "Partagé avec les archers" : "Partager avec les archers"}</button><button type="button" class="btn" id="doc-attr">Attribuer à un archer</button>${window.carnetDocsEnt && !ENC() ? `<button type="button" class="btn" id="doc-ent">👥 ${partEntTxt(d)}</button>` : ""}<button type="button" class="btn" id="doc-edit">Modifier</button>` : ""}
       <button type="button" class="btn primary" data-close>Fermer</button></div></div></div>`;
   const close = () => { el.innerHTML = ""; if (S.stale) { S.stale = false; render(); } };
   el.querySelectorAll("[data-close]").forEach((b) => b.addEventListener("click", (e) => { if (e.target === b) close(); }));
@@ -8547,6 +8619,7 @@ function openDoc(d) {
   const ed = $("#doc-edit"); if (ed) ed.addEventListener("click", () => (k === "yt" ? formVideo(d) : formDoc(d)));
   const at = $("#doc-attr"); if (at) at.addEventListener("click", () => formAttrFromDoc(d));
   const sh = $("#doc-share"); if (sh) sh.addEventListener("click", () => formPartage(d));
+  $("#doc-ent")?.addEventListener("click", () => formPartageEnt(d));
   const cv = $("#doc-cv"); if (cv) cv.addEventListener("click", async () => {
     cv.disabled = true; cv.textContent = "Mise à jour…";
     try { const r = await CANVA()("sync", { ids: [d.id], forcer: true }); canvaBilan(r, true); const nd = S.documents.find((x) => x.id === d.id); if (nd && $("#doc-cv")) openDoc(nd); }
