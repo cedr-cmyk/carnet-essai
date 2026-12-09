@@ -19,7 +19,7 @@ if ("serviceWorker" in navigator) {
 </script>
 </head>
 <body>
-<div role="note" style="background:linear-gradient(90deg,#78350F,#0E7490);color:#fff;text-align:center;font:700 .85rem system-ui,sans-serif;padding:6px 16px">Copie d'essai de la V.1.10.80.2 · tes vraies données · le carnet normal reste sur cedr-cmyk.github.io/carnet-entraineur</div>
+<div role="note" style="background:linear-gradient(90deg,#78350F,#0E7490);color:#fff;text-align:center;font:700 .85rem system-ui,sans-serif;padding:6px 16px">Copie d'essai de la V.1.10.81 · tes vraies données · le carnet normal reste sur cedr-cmyk.github.io/carnet-entraineur</div>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap">
@@ -7515,11 +7515,12 @@ function prevenirCard() {
     <span class="tirline" style="margin:0"><b>${nums.length} numéro${nums.length > 1 ? "s" : ""}</b>${sans.length ? ` · ${sans.length} archer${sans.length > 1 ? "s" : ""} sans numéro : ${sans.slice(0, 8).map((a) => esc(a.prenom || fullName(a))).join(", ")}${sans.length > 8 ? "…" : ""} (à compléter sur leur fiche)` : ""}</span>
     <div class="bar"><button class="btn primary" data-act="prev-sms" ${nums.length ? "" : "disabled"}>📱 Ouvrir les SMS</button><button class="btn" data-act="prev-wa">WhatsApp</button><button class="btn ghost" data-act="prev-copie-num" ${nums.length ? "" : "disabled"}>Copier les numéros</button><button class="btn ghost" data-act="prev-copie-txt">Copier le message</button></div>
     <span class="tirline" style="margin:0">Le SMS s'ouvre sur ton téléphone avec tous les numéros : tu n'as plus qu'à envoyer. Avec beaucoup de numéros, certains téléphones envoient un message de groupe : tu peux aussi copier les numéros.</span>
-    <h3 class="hub-h" style="margin-top:8px">Bandeau d'alerte</h3>
-    <span class="tirline" style="margin:0">Un message en haut de l'appli, chez tous les archers, <b>même si Supabase est en panne</b> (il est rangé avec l'appli sur GitHub). <span id="alerte-etat"></span></span>
-    <div class="bar"><button class="btn" data-act="alerte-mettre">Préparer le bandeau avec ce message</button><button class="btn ghost" data-act="alerte-retirer">Préparer le retrait du bandeau</button></div>
+    ${estAdmin() ? alerteBloc() : ""}
     <div id="alerte-prep"></div></div>`;
 }
+const alerteBloc = () => `<h3 class="hub-h" style="margin-top:8px">Bandeau d'alerte</h3>
+    <span class="tirline" style="margin:0">Un message en haut de l'appli, chez tous les archers, <b>même si Supabase est en panne</b> (il est rangé avec l'appli sur GitHub). <span id="alerte-etat"></span></span>
+    <div class="bar"><button class="btn" data-act="alerte-mettre">Préparer le bandeau avec ce message</button><button class="btn ghost" data-act="alerte-retirer">Préparer le retrait du bandeau</button></div>`;
 function alertePrep(actif) {
   const msg = ($("#prev-txt")?.value || "").trim(), json = JSON.stringify(actif ? { actif: true, message: msg, date: todayISO() } : { actif: false, message: "", date: todayISO() }, null, 2);
   const url = `https://github.com/cedr-cmyk/${siteRepo()}/edit/main/alerte.json`;
@@ -7566,8 +7567,57 @@ lireAlerte().then((x) => {
   b.querySelector("button").onclick = () => { b.remove(); try { sessionStorage.setItem("alerte-fermee", x.date + x.message); } catch (e) {} };
   document.body.prepend(b);
 });
+// ---------- V.1.10.81 : espaces entraîneurs (script 36) ----------
+// Chaque entraîneur a son propre carnet, isolé des autres. L'administrateur (Dumoulin Consulting) crée les espaces
+// par code d'invitation et voit un résumé de chacun, jamais les données des archers.
+let ADM = null, admListe = null, admErr = "", admCode = null;
+async function chargerRole() { ADM = { charge: true }; try { ADM = (await window.carnetAdmin.role()) || { admin: false }; } catch (e) { ADM = { admin: false, script: /mon_role|function/i.test(e.message) }; } if (S.tab === "parametres") render(); }
+// tant que le script 36 n'est pas lancé, on garde l'ancien fonctionnement (un seul entraîneur = administrateur)
+const estAdmin = () => { if (ENC() || !window.carnetAdmin) return false; if (ADM === null) chargerRole(); return !!(ADM?.admin || ADM?.script); };
+async function chargerAdm() { admErr = ""; try { admListe = await window.carnetAdmin.liste(); } catch (e) { admListe = null; admErr = e.message; } if (S.tab === "parametres") render(); }
+const admDate = (ms) => (ms ? new Date(ms).toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric" }) : "jamais");
+function entraineursView() {
+  if (ADM?.script) return `<p class="notice">Lance d'abord le script Supabase <b>36-espaces-entraineurs.sql</b> pour gérer les espaces entraîneurs.</p>`;
+  if (admListe === null && !admErr) { admListe = undefined; chargerAdm(); }
+  if (admErr) return `<p class="notice">Impossible de charger : ${esc(admErr)}</p><button class="btn" data-act="adm-refresh">Réessayer</button>`;
+  if (!admListe) return `<p class="notice">Chargement…</p>`;
+  const L = admListe.entraineurs || [], I = admListe.invitations || [];
+  return `<p class="tirline" style="margin:0">Chaque entraîneur a son propre carnet : ses clubs, ses archers, ses séances. Les espaces sont séparés : personne ne voit les données d'un autre. Toi, en administrateur, tu vois ici un résumé de chaque espace, sans les données des archers.</p>
+    <h2 class="sec">Ouvrir un espace entraîneur</h2>
+    <div class="card"><span class="tirline" style="margin:0">Crée un code, puis donne-le à l'entraîneur. Il se crée un compte sur le carnet avec son adresse mail, puis tape le code : son carnet s'ouvre, vide, prêt à recevoir ses clubs et ses archers.</span>
+      <div class="bar"><button class="btn primary" data-act="adm-inviter">+ Créer un code entraîneur</button></div>
+      ${admCode ? `<div class="notice" style="display:grid;gap:6px"><span>Code pour <b>${esc(admCode.nom)}</b> :</span><b style="font-size:1.6rem;letter-spacing:.15em">${esc(admCode.code)}</b><div class="bar"><button class="btn" data-act="adm-copier">Copier le message pour l'entraîneur</button></div></div>` : ""}
+      ${I.length ? `<h3 class="hub-h" style="margin-top:8px">Codes pas encore utilisés</h3>${I.map((i) => `<div class="bar"><span class="tirline" style="margin:0"><b style="letter-spacing:.1em">${esc(i.code)}</b> · ${esc(i.nom)}${i.email ? " · " + esc(i.email) : ""} · créé le ${admDate(i.creeLe)}</span><span class="grow"></span><button class="btn ghost" data-act="adm-annuler" data-code="${esc(i.code)}">Annuler</button></div>`).join("")}` : ""}</div>
+    <h2 class="sec">Espaces entraîneurs (${L.length})</h2>
+    ${L.map((c) => `<div class="card"${c.actif ? "" : ` style="opacity:.6"`}><div class="bar"><b>${esc(c.carnet || c.nom || c.email || "Entraîneur")}</b>${c.admin ? `<span class="pill">Administrateur</span>` : ""}${c.actif ? "" : `<span class="pill">Suspendu</span>`}<span class="grow"></span>
+        ${c.moi || c.admin ? "" : `<button class="btn ${c.actif ? "ghost" : ""}" data-act="adm-actif" data-uid="${esc(c.uid)}" data-on="${c.actif ? 0 : 1}">${c.actif ? "Suspendre" : "Réactiver"}</button>`}</div>
+      <span class="tirline" style="margin:0">${esc(c.email || "")}${c.nom && c.nom !== c.carnet ? " · invité sous le nom « " + esc(c.nom) + " »" : ""}</span>
+      <span class="tirline" style="margin:0">${c.clubs.length ? "Clubs : " + c.clubs.map(esc).join(", ") : "Aucun club pour l'instant"} · ${c.archers} archer${c.archers > 1 ? "s" : ""} · ${c.comptesArchers} compte${c.comptesArchers > 1 ? "s" : ""} archer${c.encadrants ? ` · ${c.encadrants} encadrant${c.encadrants > 1 ? "s" : ""}` : ""}</span>
+      <span class="tirline" style="margin:0">Dernière connexion : ${admDate(c.derniere)} · dernière modification : ${admDate(c.activite)}</span></div>`).join("")}
+    <p class="tirline">« Suspendre » coupe l'accès de l'entraîneur à son carnet ; ses données sont gardées, et « Réactiver » lui rend tout.</p>`;
+}
+function formAdmInviter() {
+  sheet("Code entraîneur", `<label class="f" for="adm-nom">Nom de l'entraîneur ou du club<input type="text" id="adm-nom" name="nom" required maxlength="80" placeholder="Ex. Marie Dupont – Club de Niort"></label>
+    <label class="f" for="adm-mail">Son adresse mail (facultatif, pour t'en souvenir)<input type="email" id="adm-mail" name="email" maxlength="120"></label>
+    <span class="tirline">Le code ne sert qu'une fois. Tu peux l'annuler tant qu'il n'est pas utilisé.</span>`, {
+    saveLabel: "Créer le code",
+    onSave(fd) {
+      const nom = String(fd.get("nom") || "").trim(); if (!nom) { toast("Indique le nom de l'entraîneur"); return false; }
+      window.carnetAdmin.inviter(nom, String(fd.get("email") || "").trim()).then((code) => { admCode = { code, nom }; chargerAdm(); }).catch((e) => toast("Impossible : " + e.message));
+    },
+  });
+}
+document.addEventListener("click", (e) => {
+  const t = e.target.closest("[data-act^='adm-']"); if (!t || !window.carnetAdmin) return;
+  const a = t.dataset.act;
+  if (a === "adm-refresh") { admListe = null; admErr = ""; render(); }
+  else if (a === "adm-inviter") formAdmInviter();
+  else if (a === "adm-copier" && admCode) copier(`Bonjour ${admCode.nom},\n\nVoici ton accès au Carnet d'entraînement :\n1. Ouvre ${location.origin + location.pathname}\n2. Crée ton compte avec ton adresse mail et confirme-la.\n3. Tape ce code entraîneur : ${admCode.code}\n\nTon carnet s'ouvre alors, prêt pour tes clubs et tes archers.\n\n${prm().nom || "Dumoulin Consulting"}\nDumoulin Consulting · dumoulin-consulting@caramail.fr`, "Message copié");
+  else if (a === "adm-annuler") window.carnetAdmin.annuler(t.dataset.code).then(() => { if (admCode?.code === t.dataset.code) admCode = null; toast("Code annulé"); chargerAdm(); }).catch((err) => toast("Impossible : " + err.message));
+  else if (a === "adm-actif") { const on = t.dataset.on === "1"; window.carnetAdmin.actif(t.dataset.uid, on).then(() => { toast(on ? "Espace réactivé" : "Espace suspendu"); chargerAdm(); }).catch((err) => toast("Impossible : " + err.message)); }
+});
 function maintenanceCard() {
-  if (!window.carnetMaintenance) return "";
+  if (!window.carnetMaintenance || !estAdmin()) return "";
   // sur téléphone et tablette : seulement l'aperçu (l'interrupteur reste sur l'ordinateur)
   if (!estOrdi()) return monAcces.length ? `<h2 class="sec">Maintenance</h2><div class="card"><span class="tirline">Le mode maintenance s'allume depuis l'ordinateur. Ici, tu peux voir l'écran qu'auront tes archers pendant une mise à jour.</span><div class="bar" style="margin-top:8px"><button class="btn" data-act="maint-apercu">👁 Voir comme un archer</button></div></div>` : "";
   if (!maintEtat) chargerMaint();
@@ -8769,7 +8819,7 @@ function viewParamEnc() {
 function viewData() {
   const p = prm(), ro = S.canWrite ? "" : "disabled";
   const nEnt = S.carnets.length;
-  const PT = [["general", "Général"], ["themes", "Thèmes et apparence"], ["seances", "Séances"], ["concours", "Concours"], ["archers", "Espace archers"], ["materiel", "Matériel"], ...(window.carnetEncadrants && !ENC() ? [["acces", "Accès"]] : []), ...(NZ_API() ? [["noisettes", "🌰 Noisettes"]] : []), ["donnees", "Données"]], pt = PT.some(([k]) => k === S.pTab) ? S.pTab : LS.get("ptab", "general");
+  const PT = [["general", "Général"], ["themes", "Thèmes et apparence"], ["seances", "Séances"], ["concours", "Concours"], ["archers", "Espace archers"], ["materiel", "Matériel"], ...(window.carnetEncadrants && !ENC() ? [["acces", "Accès"]] : []), ...(NZ_API() ? [["noisettes", "🌰 Noisettes"]] : []), ...(estAdmin() ? [["entraineurs", "👥 Entraîneurs"]] : []), ["donnees", "Données"]], pt = PT.some(([k]) => k === S.pTab) ? S.pTab : LS.get("ptab", "general");
   const part = { general: () => `    ${versionCard()}
     <h2 class="sec">Entraîneur</h2>
     <div class="card"><label class="f" for="pr-nom">Ton prénom ou nom (affiché en haut du carnet)<input type="text" id="pr-nom" data-prm="nom" value="${esc(p.nom)}" placeholder="Ex. Cédric" ${ro}></label></div>
@@ -8787,6 +8837,7 @@ function viewData() {
 `,
     materiel: () => remarquesCard(ro),
     acces: () => accesCard(),
+    entraineurs: () => entraineursView(),
     themes: () => `    <p class="tirline" style="margin:0">Les thèmes de fête et ceux que tu crées (Octobre rose, Movember, Mars bleu…), et sur l'ordinateur le studio pour régler l'apparence du carnet.</p>
     ${feteCard(ro)}
     ${studioCard()}

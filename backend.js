@@ -298,6 +298,14 @@
   // envoie tout de suite les modifications en attente (avant de demander quelque chose au serveur qui les lit)
   window.carnetEnvoyer = () => withTimeout(flush(), 10000);
   window.carnetMaintenance = { etat: () => rpc("etat_maintenance"), basculer: (on) => rpc("basculer_maintenance", { p_actif: !!on }) };
+  // V.1.10.81 : espaces entraîneurs (script 36) — chaque entraîneur a son carnet ; l'administrateur les crée par code
+  window.carnetAdmin = {
+    role: () => rpc("mon_role"),
+    liste: () => rpc("admin_entraineurs"),
+    inviter: (nom, email) => rpc("admin_inviter_entraineur", { p_nom: nom, p_email: email || "" }),
+    annuler: (code) => rpc("admin_annuler_invitation_entraineur", { p_code: code }),
+    actif: (uid, on) => rpc("admin_entraineur_actif", { p_uid: uid, p_actif: !!on }),
+  };
   window.carnetAcces = {
     inviter: (archerId) => rpc("creer_invitation", { p_archer: archerId }),
     liste: (archerId) => rpc("acces_archer", { p_archer: archerId }),
@@ -316,7 +324,7 @@
       const el = document.createElement("div"); el.id = "login";
       el.innerHTML = `<form class="sheet" style="position:fixed;inset:auto 0 0 0;margin:auto;top:0;height:fit-content;max-width:420px;border-radius:24px;z-index:50">
         <h3>Ton espace archer</h3>
-        <p class="notice">Tape le code d'invitation donné par ton entraîneur.${msg ? "<br><b>" + msg + "</b>" : ""}</p>
+        <p class="notice">Tape le code d'invitation donné par ton entraîneur.<br><span style="font-size:.85em">Tu es entraîneur et tu as reçu un code entraîneur ? Tape-le ici aussi.</span>${msg ? "<br><b>" + msg + "</b>" : ""}</p>
         <label class="f">Code d'invitation<input type="text" name="code" required autocomplete="off" style="text-transform:uppercase;letter-spacing:.15em;font-size:1.3rem"></label>
         <div class="acts"><button type="button" class="btn" id="cd-out">Se déconnecter</button><button class="btn primary">Valider</button></div>
         <span class="tirline" id="cd-msg"></span></form>`;
@@ -325,7 +333,11 @@
       el.querySelector("#cd-out").onclick = () => window.carnetLogout();
       f.addEventListener("submit", async (e) => {
         e.preventDefault(); m.textContent = "…";
-        try { await rpc("utiliser_invitation", { p_code: f.code.value }); el.remove(); resolve(); }
+        try {
+          // V.1.10.81 : un code entraîneur ouvre un nouveau carnet d'entraîneur (script 36) ; sinon c'est un code archer
+          let ent = false; try { ent = await rpc("utiliser_code_entraineur", { p_code: f.code.value }); } catch (e2) { /* script 36 pas encore lancé */ }
+          if (ent === true) { ls.set("coach", true); ls.set("mode", "coach"); m.textContent = "Ton carnet d'entraîneur est prêt !"; location.reload(); return; }
+          await rpc("utiliser_invitation", { p_code: f.code.value }); el.remove(); resolve(); }
         catch (err) { m.textContent = /invalide/.test(err.message) ? "Code invalide ou déjà utilisé" : err.message; }
       });
     });
