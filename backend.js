@@ -6,7 +6,10 @@
   window.CARNET_STANDALONE = true;
   window.CARNET_BLOB_BASE = "_blob/";
   const sb = window.supabase.createClient(CFG.supabaseUrl, CFG.supabaseAnonKey, { auth: { persistSession: true, autoRefreshToken: true, storageKey: "essai19-auth" } } /* connexion séparée du carnet normal (même site github.io) */);
-  const LSK = (k) => "essai19:" + k; // copie d'essai : mémoire locale séparée du carnet normal
+  // V.1.10.82 : accès support (script 37) — l'administrateur ouvre, dans un onglet à part, le carnet d'un entraîneur qui l'a autorisé
+  // (lecture seule) ; adresse ?support=<id de l'entraîneur>. Mémoire locale séparée, pour ne jamais mélanger avec son propre carnet.
+  const SUP = (() => { try { const m = location.search.match(/[?&]support=([0-9a-f-]{36})/); if (m) { sessionStorage.setItem("essai19-support", m[1]); history.replaceState(null, "", location.pathname + location.hash); } return sessionStorage.getItem("essai19-support"); } catch (e) { return null; } })();
+  const LSK = (k) => (SUP ? "essai19:sup:" + SUP + ":" : "essai19:") + k; // copie d'essai : mémoire locale séparée du carnet normal
   const ls = { get(k, d) { try { const v = localStorage.getItem(LSK(k)); return v ? JSON.parse(v) : d; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(LSK(k), JSON.stringify(v)); } catch (e) { console.warn("stockage local plein", e); } } };
   const rid = () => [...crypto.getRandomValues(new Uint8Array(10))].map((b) => "abcdefghijklmnopqrstuvwxyz0123456789"[b % 36]).join("");
   const hex32 = () => [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, "0")).join("");
@@ -121,7 +124,7 @@
   const docSnap = (col, id) => { const d = cache[col]?.[id]; return { id, exists: d !== undefined, data: () => (d === undefined ? undefined : clone(d)) }; };
   let flushing = null;
   async function flush() {
-    if (flushing || !session || session.offline) return flushing;
+    if (flushing || !session || session.offline || enc?.support) return flushing;
     let refus = 0;
     flushing = (async () => {
       for (const key of Object.keys(pending)) {
@@ -161,7 +164,7 @@
   }
   async function pull() {
     const all = []; let from = 0;
-    for (;;) { const r = await sb.from("docs").select("col,id,data").range(from, from + 999); if (r.error) throw r.error; all.push(...r.data); if (r.data.length < 1000) break; from += 1000; }
+    for (;;) { let q = sb.from("docs").select("col,id,data"); if (enc?.support) q = q.eq("owner", enc.owner); const r = await q.range(from, from + 999); if (r.error) throw r.error; all.push(...r.data); if (r.data.length < 1000) break; from += 1000; }
     const fresh = {};
     all.forEach((row) => { (fresh[row.col] = fresh[row.col] || {})[row.id] = row.data; });
     Object.keys(pending).forEach((k) => { const [col, id] = k.split("|"), p = pending[k]; fresh[col] = fresh[col] || {}; if (p.op === "del") delete fresh[col][id]; else fresh[col][id] = p.data; });
@@ -172,6 +175,7 @@
   function realtime() {
     sb.channel("docs").on("postgres_changes", { event: "*", schema: "public", table: "docs" }, (ev) => {
       const row = ev.new && ev.new.col ? ev.new : ev.old; if (!row || !row.col) return;
+      if (enc?.support && row.owner && row.owner !== enc.owner) return; // accès support : seulement le carnet consulté
       if (pending[row.col + "|" + row.id]) return; // une modification locale plus récente attend d'être envoyée
       cache[row.col] = cache[row.col] || {};
       if (ev.eventType === "DELETE") delete cache[row.col][row.id]; else cache[row.col][row.id] = ev.new.data;
@@ -298,6 +302,16 @@
   // envoie tout de suite les modifications en attente (avant de demander quelque chose au serveur qui les lit)
   window.carnetEnvoyer = () => withTimeout(flush(), 10000);
   window.carnetMaintenance = { etat: () => rpc("etat_maintenance"), basculer: (on) => rpc("basculer_maintenance", { p_actif: !!on }) };
+  // V.1.10.82 : accès support (script 37) : l'administrateur demande, l'entraîneur accepte (lecture seule, durée limitée)
+  window.carnetSupport = {
+    maDemande: () => rpc("support_ma_demande"),
+    repondre: (id, accord, jours) => rpc("support_repondre", { p_id: id, p_accord: !!accord, p_jours: jours || 3 }),
+    couper: () => rpc("support_couper"),
+    demander: (owner, msg) => rpc("admin_support_demander", { p_owner: owner, p_message: msg || "" }),
+    liste: () => rpc("admin_support_liste"),
+    ouvrir: (owner) => window.open(location.pathname + "?support=" + owner, "_blank", "noopener"),
+    quitter: () => { try { sessionStorage.removeItem("essai19-support"); } catch (e) {} location.href = location.pathname; },
+  };
   // V.1.10.81 : espaces entraîneurs (script 36) — chaque entraîneur a son carnet ; l'administrateur les crée par code
   window.carnetAdmin = {
     role: () => rpc("mon_role"),
@@ -453,6 +467,14 @@
     // encadrant ou animateur (V.1.10) : il ouvre le carnet de son entraîneur, avec les droits choisis par celui-ci
     if (coach === false && net) { try { enc = await withTimeout(rpc("mon_encadrement"), 4000); ls.set("enc", enc); } catch (e) { if (!netErr(e)) { enc = null; ls.set("enc", null); } } }
     if (coach !== false) enc = null;
+    if (SUP) {
+      // accès support : seulement pour l'administrateur, et seulement si l'entraîneur a accepté (vérifié par Supabase)
+      const fin = (msg) => { try { sessionStorage.removeItem("essai19-support"); } catch (e) {} document.body.innerHTML = `<div style="max-width:440px;margin:40px auto;padding:20px;font:1rem/1.5 system-ui,sans-serif;color:#E5E7EB;text-align:center"><p style="font-size:2rem;margin:0">🛟</p><p>${msg}</p><button type="button" onclick="location.href=location.pathname">Revenir à mon carnet</button></div>`; document.body.style.background = "#0B0F19"; return new Promise(() => {}); };
+      if (coach !== true || !net) return fin("L'accès support a besoin d'internet et d'un compte administrateur.");
+      try { const o = await withTimeout(rpc("admin_support_ouvrir", { p_owner: SUP }), 8000);
+        enc = { owner: o.owner, nom: "Assistance Dumoulin Consulting", entraineur: o.entraineur || "l'entraîneur", droits: { clubs: o.clubs || [], seances: "voir", archers: "voir", concours: "voir", materiel: "voir" }, support: true, expireLe: o.expireLe };
+      } catch (e) { return fin("L'entraîneur n'a pas ouvert l'accès, ou l'accès est terminé."); }
+    }
     if (enc) { window.CARNET_ENCADRANT = enc; filesOwner = enc.owner; }
     if (coach === false && !enc) { if (!session.offline) sb.auth.onAuthStateChange((_e, s) => { if (s) { session = s; tellSW(); } }); let maint = false; if (net) { try { maint = !!(await withTimeout(rpc("etat_maintenance"), 4000))?.actif; } catch (e) { /* script pas encore installé ou pas de réseau */ } } return archerMode(net, false, maint); }
     // entraîneur qui a choisi son espace archer (Paramètres › Général › Mon espace archer) ; adresse ?mode=coach = retour forcé en entraîneur

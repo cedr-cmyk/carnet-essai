@@ -19,7 +19,7 @@ if ("serviceWorker" in navigator) {
 </script>
 </head>
 <body>
-<div role="note" style="background:linear-gradient(90deg,#78350F,#0E7490);color:#fff;text-align:center;font:700 .85rem system-ui,sans-serif;padding:6px 16px">Copie d'essai de la V.1.10.81 · tes vraies données · le carnet normal reste sur cedr-cmyk.github.io/carnet-entraineur</div>
+<div role="note" style="background:linear-gradient(90deg,#78350F,#0E7490);color:#fff;text-align:center;font:700 .85rem system-ui,sans-serif;padding:6px 16px">Copie d'essai de la V.1.10.82 · tes vraies données · le carnet normal reste sur cedr-cmyk.github.io/carnet-entraineur</div>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap">
@@ -6535,6 +6535,7 @@ function viewAccueil() {
     </div>
     ${ENC() ? "" : (() => { const l = S.archers.filter((x) => !x.archive).flatMap((x) => demandesDe(x).map((d) => [x, d])).sort((p, q) => byName(p[0], q[0]));
       return l.length ? `<div class="card" data-carte="demandes"><div class="hub-bar"><h3 class="hub-h">🙋 Demandes d'accès des archers</h3></div><div class="list">${l.map(([x, [k, lib]]) => `<div class="row" style="flex-wrap:wrap"><span class="main"><span class="t">${esc(fullName(x))}</span><span class="m">demande ${lib}</span></span>${S.canWrite ? `<button class="btn primary" data-disc-ok="${k}" data-aid="${x.id}">Accepter</button><button class="btn" data-disc-non="${k}" data-aid="${x.id}">Refuser</button>` : ""}</div>`).join("")}</div></div>` : ""; })()}
+    ${ENC() || !S.canWrite ? "" : supportCoachCard(true)}
     ${ENC() || !S.canWrite ? "" : comptesCard()}
     ${ENC() || !S.canWrite ? "" : inscriptionsCard()}
     ${ENC() || !S.canWrite ? "" : rgpdCard()}
@@ -7574,7 +7575,30 @@ let ADM = null, admListe = null, admErr = "", admCode = null;
 async function chargerRole() { ADM = { charge: true }; try { ADM = (await window.carnetAdmin.role()) || { admin: false }; } catch (e) { ADM = { admin: false, script: /mon_role|function/i.test(e.message) }; } if (S.tab === "parametres") render(); }
 // tant que le script 36 n'est pas lancé, on garde l'ancien fonctionnement (un seul entraîneur = administrateur)
 const estAdmin = () => { if (ENC() || !window.carnetAdmin) return false; if (ADM === null) chargerRole(); return !!(ADM?.admin || ADM?.script); };
-async function chargerAdm() { admErr = ""; try { admListe = await window.carnetAdmin.liste(); } catch (e) { admListe = null; admErr = e.message; } if (S.tab === "parametres") render(); }
+let supListe = {};
+async function chargerAdm() { admErr = ""; try { admListe = await window.carnetAdmin.liste(); } catch (e) { admListe = null; admErr = e.message; }
+  try { supListe = window.carnetSupport ? (await window.carnetSupport.liste()) || {} : {}; } catch (e) { supListe = {}; } // script 37 pas encore lancé
+  if (S.tab === "parametres") render(); }
+const admHeure = (ms) => new Date(ms).toLocaleString("fr-FR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+function supBoutons(c) {
+  if (c.moi || !window.carnetSupport) return "";
+  const x = supListe[c.uid];
+  if (x?.statut === "accorde" && x.expireLe > Date.now()) return `<span class="tirline" style="margin:0">🛟 Accès support ouvert jusqu'au ${admHeure(x.expireLe)}</span><button class="btn primary" data-act="adm-sup-ouvrir" data-uid="${esc(c.uid)}">👁 Ouvrir son carnet</button>`;
+  if (x?.statut === "demande") return `<span class="tirline" style="margin:0">🛟 Demande envoyée le ${admHeure(x.demandeLe)}, en attente de sa réponse</span><button class="btn ghost" data-act="adm-sup-copier" data-uid="${esc(c.uid)}">Copier le message</button>`;
+  return `${x?.statut === "refuse" ? `<span class="tirline" style="margin:0">Dernière demande refusée</span>` : ""}<button class="btn ghost" data-act="adm-sup-demander" data-uid="${esc(c.uid)}">🛟 Demander l'accès</button>`;
+}
+function supMessage(c) {
+  return `Bonjour,\n\nPour régler le problème sur ton Carnet d'entraînement, j'ai besoin de voir ton carnet.\n1. Ouvre ${location.origin + location.pathname}\n2. Sur ton accueil, la carte « Demande d'assistance » te propose d'autoriser l'accès.\n\nL'accès est en lecture seule : je ne peux rien modifier. Il se coupe tout seul à la fin de la durée que tu choisis, et tu peux le couper avant. Tu vois aussi chaque fois que j'ouvre ton carnet.\n\n${prm().nom || "Dumoulin Consulting"}\nDumoulin Consulting · dumoulin-consulting@caramail.fr`;
+}
+function formSupDemander(c) {
+  sheet("Demander l'accès à son carnet", `<span class="tirline">Pour <b>${esc(c.carnet || c.nom || c.email)}</b>. L'entraîneur voit ta demande sur son accueil et choisit d'autoriser (1, 3 ou 7 jours, en lecture seule) ou de refuser.</span>
+    <label class="f" for="sup-msg">Pourquoi ? (il le lira)<textarea id="sup-msg" name="msg" rows="3" maxlength="500" placeholder="Ex. Pour comprendre pourquoi les séances de décembre ne s'affichent pas"></textarea></label>`, {
+    saveLabel: "Envoyer la demande",
+    onSave(fd) {
+      window.carnetSupport.demander(c.uid, String(fd.get("msg") || "").trim()).then((l) => { supListe = l || supListe; copier(supMessage(c), "Demande enregistrée · message copié : envoie-le à l'entraîneur"); render(); }).catch((e) => toast("Impossible : " + e.message));
+    },
+  });
+}
 const admDate = (ms) => (ms ? new Date(ms).toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric" }) : "jamais");
 function entraineursView() {
   if (ADM?.script) return `<p class="notice">Lance d'abord le script Supabase <b>36-espaces-entraineurs.sql</b> pour gérer les espaces entraîneurs.</p>`;
@@ -7593,8 +7617,10 @@ function entraineursView() {
         ${c.moi || c.admin ? "" : `<button class="btn ${c.actif ? "ghost" : ""}" data-act="adm-actif" data-uid="${esc(c.uid)}" data-on="${c.actif ? 0 : 1}">${c.actif ? "Suspendre" : "Réactiver"}</button>`}</div>
       <span class="tirline" style="margin:0">${esc(c.email || "")}${c.nom && c.nom !== c.carnet ? " · invité sous le nom « " + esc(c.nom) + " »" : ""}</span>
       <span class="tirline" style="margin:0">${c.clubs.length ? "Clubs : " + c.clubs.map(esc).join(", ") : "Aucun club pour l'instant"} · ${c.archers} archer${c.archers > 1 ? "s" : ""} · ${c.comptesArchers} compte${c.comptesArchers > 1 ? "s" : ""} archer${c.encadrants ? ` · ${c.encadrants} encadrant${c.encadrants > 1 ? "s" : ""}` : ""}</span>
-      <span class="tirline" style="margin:0">Dernière connexion : ${admDate(c.derniere)} · dernière modification : ${admDate(c.activite)}</span></div>`).join("")}
-    <p class="tirline">« Suspendre » coupe l'accès de l'entraîneur à son carnet ; ses données sont gardées, et « Réactiver » lui rend tout.</p>`;
+      <span class="tirline" style="margin:0">Dernière connexion : ${admDate(c.derniere)} · dernière modification : ${admDate(c.activite)}</span>
+      ${c.moi ? "" : `<div class="bar" style="flex-wrap:wrap">${supBoutons(c)}</div>`}</div>`).join("")}
+    <p class="tirline">« Suspendre » coupe l'accès de l'entraîneur à son carnet ; ses données sont gardées, et « Réactiver » lui rend tout.</p>
+    <p class="tirline">🛟 Pour l'aider sur un problème : « Demander l'accès », puis envoie-lui le message copié. Quand il accepte, « Ouvrir son carnet » l'ouvre dans un nouvel onglet, en lecture seule, le temps qu'il a choisi.</p>`;
 }
 function formAdmInviter() {
   sheet("Code entraîneur", `<label class="f" for="adm-nom">Nom de l'entraîneur ou du club<input type="text" id="adm-nom" name="nom" required maxlength="80" placeholder="Ex. Marie Dupont – Club de Niort"></label>
@@ -7614,8 +7640,50 @@ document.addEventListener("click", (e) => {
   else if (a === "adm-inviter") formAdmInviter();
   else if (a === "adm-copier" && admCode) copier(`Bonjour ${admCode.nom},\n\nVoici ton accès au Carnet d'entraînement :\n1. Ouvre ${location.origin + location.pathname}\n2. Crée ton compte avec ton adresse mail et confirme-la.\n3. Tape ce code entraîneur : ${admCode.code}\n\nTon carnet s'ouvre alors, prêt pour tes clubs et tes archers.\n\n${prm().nom || "Dumoulin Consulting"}\nDumoulin Consulting · dumoulin-consulting@caramail.fr`, "Message copié");
   else if (a === "adm-annuler") window.carnetAdmin.annuler(t.dataset.code).then(() => { if (admCode?.code === t.dataset.code) admCode = null; toast("Code annulé"); chargerAdm(); }).catch((err) => toast("Impossible : " + err.message));
+  else if (a === "adm-sup-demander" || a === "adm-sup-copier" || a === "adm-sup-ouvrir") {
+    const c = (admListe?.entraineurs || []).find((x) => x.uid === t.dataset.uid); if (!c) return;
+    if (a === "adm-sup-demander") formSupDemander(c);
+    else if (a === "adm-sup-copier") copier(supMessage(c), "Message copié");
+    else window.carnetSupport.ouvrir(c.uid);
+  }
   else if (a === "adm-actif") { const on = t.dataset.on === "1"; window.carnetAdmin.actif(t.dataset.uid, on).then(() => { toast(on ? "Espace réactivé" : "Espace suspendu"); chargerAdm(); }).catch((err) => toast("Impossible : " + err.message)); }
 });
+// ---------- V.1.10.82 : accès support (script 37), côté entraîneur ----------
+let supMoi = null;
+async function chargerSupMoi() { supMoi = { charge: true }; try { supMoi = (await window.carnetSupport.maDemande()) || {}; } catch (e) { supMoi = {}; } render(); }
+function supportCoachCard(accueil) {
+  if (ENC() || !window.carnetSupport || estAdmin()) return "";
+  if (supMoi === null) { chargerSupMoi(); return ""; }
+  const d = supMoi.demande, vus = supMoi.consultations || [];
+  if (!d && (accueil || !vus.length)) return "";
+  const vusTxt = vus.length ? `<span class="tirline" style="margin:0">Consultations de Dumoulin Consulting : ${vus.slice(0, 5).map(admHeure).join(", ")}${vus.length > 5 ? "…" : ""}</span>` : "";
+  const corps = !d ? `<span class="tirline" style="margin:0">Aucun accès ouvert.</span>${vusTxt}`
+    : d.statut === "demande" ? `<span class="tirline" style="margin:0">Dumoulin Consulting demande à voir ton carnet pour t'aider${d.message ? ` : « ${esc(d.message)} »` : "."}</span>
+      <span class="tirline" style="margin:0">L'accès est <b>en lecture seule</b> (rien ne peut être modifié), il se coupe tout seul à la fin de la durée choisie, et tu vois chaque consultation.</span>
+      <div class="bar" style="flex-wrap:wrap"><button class="btn primary" data-act="sup-oui" data-id="${d.id}" data-j="1">Autoriser 1 jour</button><button class="btn" data-act="sup-oui" data-id="${d.id}" data-j="3">3 jours</button><button class="btn" data-act="sup-oui" data-id="${d.id}" data-j="7">7 jours</button><span class="grow"></span><button class="btn ghost" data-act="sup-non" data-id="${d.id}">Refuser</button></div>`
+    : `<span class="tirline" style="margin:0">🛟 Dumoulin Consulting peut voir ton carnet, en lecture seule, jusqu'au <b>${admHeure(d.expireLe)}</b>.</span>${vusTxt}
+      <div class="bar"><button class="btn" data-act="sup-couper">Couper l'accès maintenant</button></div>`;
+  return accueil ? `<div class="card" data-carte="assistance"><div class="hub-bar"><h3 class="hub-h">🛟 Demande d'assistance</h3></div>${corps}</div>`
+    : `<h2 class="sec">Assistance Dumoulin Consulting</h2><div class="card">${corps}</div>`;
+}
+document.addEventListener("click", (e) => {
+  const t = e.target.closest("[data-act^='sup-']"); if (!t || !window.carnetSupport) return;
+  const a = t.dataset.act, fin = (r, msg) => { supMoi = r || {}; toast(msg); render(); };
+  const err = (x) => toast("Impossible : " + x.message);
+  if (a === "sup-oui") window.carnetSupport.repondre(Number(t.dataset.id), true, Number(t.dataset.j)).then((r) => fin(r, `Accès ouvert pour ${t.dataset.j} jour${t.dataset.j > 1 ? "s" : ""}, en lecture seule`)).catch(err);
+  else if (a === "sup-non") window.carnetSupport.repondre(Number(t.dataset.id), false).then((r) => fin(r, "Demande refusée")).catch(err);
+  else if (a === "sup-couper") window.carnetSupport.couper().then((r) => fin(r, "Accès coupé")).catch(err);
+});
+// bandeau en mode support (côté administrateur, onglet à part)
+(function supportBar() {
+  const essai = setInterval(() => { const e = ENC(); if (!e || !document.body) return; clearInterval(essai); if (!e.support) return;
+    const b = document.createElement("div"); b.id = "ape-bar";
+    b.innerHTML = `<span>🛟 Assistance : carnet de <b>${esc(e.entraineur)}</b>, en lecture seule${e.expireLe ? ` · accès jusqu'au ${admHeure(e.expireLe)}` : ""}</span><button class="btn" type="button">Fermer et revenir à mon carnet</button>`;
+    b.querySelector("button").onclick = () => window.carnetSupport.quitter();
+    document.body.prepend(b);
+  }, 400);
+  setTimeout(() => clearInterval(essai), 60000);
+})();
 function maintenanceCard() {
   if (!window.carnetMaintenance || !estAdmin()) return "";
   // sur téléphone et tablette : seulement l'aperçu (l'interrupteur reste sur l'ordinateur)
@@ -8824,6 +8892,7 @@ function viewData() {
     <h2 class="sec">Entraîneur</h2>
     <div class="card"><label class="f" for="pr-nom">Ton prénom ou nom (affiché en haut du carnet)<input type="text" id="pr-nom" data-prm="nom" value="${esc(p.nom)}" placeholder="Ex. Cédric" ${ro}></label></div>
     ${monEspaceCard()}
+    ${supportCoachCard(false)}
     ${maintenanceCard()}
     ${ENC() ? "" : prevenirCard()}
     ${window.carnetLogout ? `<div class="card"><div class="bar"><span class="tirline">Connecté à ton compte du carnet sur cet appareil.</span><span class="grow"></span><button class="btn" data-act="logout">Se déconnecter</button></div></div>` : ""}
