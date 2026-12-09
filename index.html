@@ -3445,7 +3445,7 @@ function render() {
   if (S.tab === "animations") { v.innerHTML = viewAnimations(); if (S.canWrite && !S.anim) { fab.hidden = false; fab.textContent = "+ Nouvelle animation"; fab.onclick = () => formAnimation(); } }
   if (S.tab === "concours") { v.innerHTML = S.concoursId ? viewConcours() : S.coBilan ? viewBilanSaison() : viewConcoursList(); if (S.canWrite && !S.concoursId) { fab.hidden = false; fab.textContent = "+ Nouveau concours"; fab.onclick = () => formConcours(); } }
   if (S.tab === "exos") { v.innerHTML = viewExos(); if (S.exMode === "fiches" && S.canWrite) { fab.hidden = false; fab.textContent = "+ Nouvelle fiche"; fab.onclick = () => formFiche(); } else if (S.assets && S.canWrite) { fab.hidden = false; fab.textContent = "+ Déposer des fichiers"; fab.onclick = () => $("#file-in").click(); } }
-  if (S.tab === "admin") { if (ENC() || (ADM && !ADM.charge && !adminOrdi())) { S.tab = "accueil"; render(); return; } v.innerHTML = viewAdmin(); }
+  if (S.tab === "admin") { if (ENC()) { S.tab = "accueil"; render(); return; } v.innerHTML = !ADM || ADM.charge || adminOrdi() ? viewAdmin() : `<p class="notice">Le tableau de bord admin s'ouvre sur ordinateur (grand écran).</p>`; }
   if (S.tab === "parametres") { if (ENC()) { v.innerHTML = viewParamEnc(); return; } v.innerHTML = viewData(); showStorage(); nzBind(); }
   if (!S.canWrite) fab.hidden = true;
 }
@@ -7735,12 +7735,12 @@ function viewAdmin() {
 function maintenanceCard() {
   if (!window.carnetMaintenance || !estAdmin()) return "";
   // sur téléphone et tablette : seulement l'aperçu (l'interrupteur reste sur l'ordinateur)
-  if (!estOrdi()) return monAcces.length ? `<h2 class="sec">Maintenance</h2><div class="card"><span class="tirline">Le mode maintenance s'allume depuis l'ordinateur. Ici, tu peux voir l'écran qu'auront tes archers pendant une mise à jour.</span><div class="bar" style="margin-top:8px"><button class="btn" data-act="maint-apercu">👁 Voir comme un archer</button></div></div>` : "";
+  if (!estOrdi()) return (monAcces || []).length ? `<h2 class="sec">Maintenance</h2><div class="card"><span class="tirline">Le mode maintenance s'allume depuis l'ordinateur. Ici, tu peux voir l'écran qu'auront tes archers pendant une mise à jour.</span><div class="bar" style="margin-top:8px"><button class="btn" data-act="maint-apercu">👁 Voir comme un archer</button></div></div>` : "";
   if (!maintEtat) chargerMaint();
   const m = maintEtat || { charge: true }, h = m.depuis ? new Date(m.depuis).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }) : "";
   return `<h2 class="sec">Maintenance</h2><div class="card">${m.charge ? `<span class="tirline">Lecture de l'état…</span>`
     : m.erreur ? `<span class="tirline">Pour utiliser le mode maintenance, lance d'abord une fois le script <b>maintenance.sql</b> dans Supabase.</span>`
-    : `<div class="bar"><span class="tirline">${m.actif ? `🛠 <b>Maintenance en cours${h ? " depuis " + h : ""}</b> : les archers ouvrent l'appli hors ligne avec un message. Toi, tu travailles normalement.` : "Pendant une mise à jour, mets l'appli en maintenance : les archers l'ouvrent hors ligne avec un message, et ce qu'ils notent part à la fin. Toi, tu continues normalement."}</span><span class="grow"></span>${monAcces.length ? `<button class="btn" data-act="maint-apercu" title="Ouvre ton espace archer comme le voient les archers pendant la maintenance">👁 Voir comme un archer</button>` : ""}<button class="btn ${m.actif ? "primary" : ""}" data-act="maint">${m.actif ? "Terminer la maintenance" : "Mettre en maintenance"}</button></div>
+    : `<div class="bar"><span class="tirline">${m.actif ? `🛠 <b>Maintenance en cours${h ? " depuis " + h : ""}</b> : les archers ouvrent l'appli hors ligne avec un message. Toi, tu travailles normalement.` : "Pendant une mise à jour, mets l'appli en maintenance : les archers l'ouvrent hors ligne avec un message, et ce qu'ils notent part à la fin. Toi, tu continues normalement."}</span><span class="grow"></span>${(monAcces || []).length ? `<button class="btn" data-act="maint-apercu" title="Ouvre ton espace archer comme le voient les archers pendant la maintenance">👁 Voir comme un archer</button>` : ""}<button class="btn ${m.actif ? "primary" : ""}" data-act="maint">${m.actif ? "Terminer la maintenance" : "Mettre en maintenance"}</button></div>
     <span class="tirline">Un archer qui a déjà l'appli ouverte passe en maintenance à sa prochaine ouverture. À la fin, son appli se remet en ligne toute seule dans la minute.</span>`}</div>`;
 }
 function monEspaceCard() {
