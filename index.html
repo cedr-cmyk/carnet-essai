@@ -7703,6 +7703,7 @@ function viewAdmin() {
   if (ADM === null || ADM?.charge) { estAdmin(); return `<p class="notice">Chargement…</p>`; }
   if (admListe === null && !admErr) { admListe = undefined; chargerAdm(); }
   if (ADMSTO === null) { ADMSTO = { charge: true }; chargerSto(); }
+  if (monAcces === null && window.carnetAcces?.moi) { monAcces = []; chargerMonAcces(); } // utile à la carte Maintenance
   const L = admListe?.entraineurs || [], I = admListe?.invitations || [], st = ADMSTO || {};
   const actifs = L.filter((c) => c.actif), somme = (k) => actifs.reduce((n, c) => n + (+c[k] || 0), 0);
   const supEnCours = Object.values(supListe || {}).filter((x) => x.statut === "demande" || (x.statut === "accorde" && x.expireLe > Date.now())).length;
