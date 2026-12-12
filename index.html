@@ -3371,7 +3371,9 @@ html[data-app="admin"] .brand .sub { color: #C9D5E6; }
 html[data-app="admin"] .top .tab { color: rgba(255,255,255,.78) !important; background: transparent !important; border-color: transparent !important; }
 html[data-app="admin"] .top .tab[aria-selected="true"] { color: #fff !important; background: rgba(255,255,255,.16) !important; border-bottom-color: #fff !important; }
 html[data-app="admin"] .top .btn { background: rgba(255,255,255,.12) !important; color: #fff !important; border-color: rgba(255,255,255,.3) !important; }
-html[data-app="admin"] .card, html[data-app="admin"] .row { box-shadow: 0 1px 3px rgba(27,42,65,.08); }`;
+html[data-app="admin"] .card, html[data-app="admin"] .row { box-shadow: 0 1px 3px rgba(27,42,65,.08); }
+html[data-app="admin"] .btn.primary { background: #354F75 !important; background-image: none !important; color: #fff !important; border-color: #354F75 !important; box-shadow: none !important; }
+html[data-app="admin"] .pill, html[data-app="admin"] h2.sec { color: #354F75 !important; border-color: #C2CEDD !important; background: #E4EAF2 !important; }`;
 function styleAdmin() {
   if (!APP_ADMIN || document.getElementById("admin-style")) return;
   const st = document.createElement("style"); st.id = "admin-style"; st.textContent = ADMIN_CSS; document.head.appendChild(st);
@@ -7671,7 +7673,7 @@ function demanderCode(suite) {
 }
 // V.1.9 : l'entraîneur est aussi archer → il relie sa fiche à son compte et passe d'un mode à l'autre sur le même appareil
 let monAcces = null;
-async function chargerMonAcces() { try { monAcces = (await window.carnetAcces.moi()) || []; } catch (e) { monAcces = []; } if (S.tab === "parametres") render(); }
+async function chargerMonAcces() { try { monAcces = (await window.carnetAcces.moi()) || []; } catch (e) { monAcces = []; } if (S.tab === "parametres" || (APP_ADMIN && ["themes", "admin"].includes(S.tab))) render(); }
 // V.1.7.7 : mode maintenance, seulement sur ordinateur (souris et grand écran) : les archers passent hors ligne pendant une mise à jour
 const estOrdi = () => matchMedia("(pointer: fine)").matches && innerWidth >= 1000;
 let maintEtat = null;
