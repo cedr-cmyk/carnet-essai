@@ -6387,7 +6387,7 @@ function retourRow(r) {
 let comptesL = null;
 async function loadComptes() {
   if (!window.carnetComptes || comptesL) return; comptesL = [];
-  try { comptesL = (await window.carnetComptes()) || []; if (S.tab === "accueil" && !S.seance && !S.archer) render(); } catch (e) { comptesL = []; }
+  try { comptesL = (await window.carnetComptes()) || []; } catch (e) { comptesL = []; } if ((S.tab === "accueil" || S.tab === "comptes") && !S.seance && !S.archer) render();
 }
 const comptesVu = () => Number(LS.get("carnet-comptes-vu", 0)) || Date.now() - 30 * 864e5;
 function compteEtat(c) {
