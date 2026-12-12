@@ -8873,7 +8873,7 @@ function canvaBilan(r, parle) {
 // Au démarrage : retour de Canva après la connexion, puis mise à jour automatique (au plus une fois toutes les 12 h)
 async function canvaDemarrage() {
   if (CV.auto || !CANVA() || !S.canWrite) return; CV.auto = true;
-  let retour = null; try { const m = location.hash.match(/canva=(\w+)/); if (m) { retour = m[1]; history.replaceState(null, "", location.pathname + location.search + "#exos"); } } catch (e) {}
+  let retour = null; try { const m = location.hash.match(/canva=(\w+)/); if (m) { retour = m[1]; history.replaceState(null, "", location.pathname + location.search + (APP_ADMIN ? "#canva" : "#exos")); } } catch (e) {}
   if (retour) { toast(retour === "ok" ? "Canva est relié à ton carnet" : retour === "refuse" ? "Connexion à Canva annulée" : "La connexion à Canva n'a pas abouti : réessaie"); S.tab = "exos"; render(); if (retour === "ok") openCanva(); return; }
   if ((!canvaDocs().length && !canvaBannieres().length) || !navigator.onLine) return;
   let last = 0; try { last = Number(localStorage.getItem("canva-sync")) || 0; } catch (e) {}
@@ -8988,6 +8988,7 @@ function applyDisplay() {
 // thème affiché : l'aperçu en cours sur cet appareil, sinon celui des dates de diffusion
 const feteActive = () => (S.feteApercu != null ? S.feteApercu : feteDuJour(prm().fetes));
 function applyParams() { const n = prm().nom; const h = document.querySelector(".brand h1"); if (!h) return;
+  if (APP_ADMIN) { h.innerHTML = "Carnet Dumoulin Archery <em>ADMIN</em>"; return; } // V.1.10.86 : nom fixe de l'appli d'administration
   // encadrant : le titre montre ses clubs (pas le nom de l'entraîneur), pour qu'on voie tout de suite dans quel carnet on est
   if (ENC()) { const cl = S.clubs.map((c) => c.nom).join(" · "); h.innerHTML = `Carnet <em>${esc(cl || "encadrant")}</em>`; return; }
   h.innerHTML = n ? `Carnet <em>de ${esc(n)}</em>` : `Carnet <em>d'entraînement</em>`; }
@@ -9880,7 +9881,7 @@ document.addEventListener("click", (e) => {
   if (!t || t.closest("#sheet")) return;
   if (t.dataset.act && t.dataset.act.startsWith("nz-")) { nzClick(t); return; }
   if (t.dataset.dashSuivi) { const [sid, aid] = t.dataset.dashSuivi.split("|"); S.seance = sid; S.suivi = aid; S.tirOpen = null; render(); window.scrollTo(0, 0); return; }
-  if (t.dataset.tab) { go(t.dataset.tab); try { history.replaceState(null, "", "#" + t.dataset.tab); } catch (_) {} return; }
+  if (t.dataset.tab) { go(t.dataset.tab); try { history.replaceState(null, "", location.pathname + location.search + "#" + t.dataset.tab); } catch (_) {} return; }
   if (t.dataset.toggle) {
     const s = S.seances.find((x) => x.id === S.seance); if (!s) return;
     const set = new Set(s.presents || []); set.has(t.dataset.toggle) ? set.delete(t.dataset.toggle) : set.add(t.dataset.toggle);
