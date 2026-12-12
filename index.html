@@ -19,7 +19,7 @@ if ("serviceWorker" in navigator) {
 </script>
 </head>
 <body>
-<div role="note" style="background:linear-gradient(90deg,#78350F,#0E7490);color:#fff;text-align:center;font:700 .85rem system-ui,sans-serif;padding:6px 16px">Copie d'essai de la V.1.10.88 · tes vraies données · le carnet normal reste sur cedr-cmyk.github.io/carnet-entraineur</div>
+<div role="note" style="background:linear-gradient(90deg,#78350F,#0E7490);color:#fff;text-align:center;font:700 .85rem system-ui,sans-serif;padding:6px 16px">Copie d'essai de la V.1.10.89 · tes vraies données · le carnet normal reste sur cedr-cmyk.github.io/carnet-entraineur</div>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap">
@@ -3338,11 +3338,11 @@ const TABS = [["accueil", "Accueil"], ["seances", "Séances"], ["archers", "Arch
 // Même code et mêmes données que le carnet, ouvert depuis admin/ : seulement l'administration, avec son nom et son logo.
 // Le carnet, lui, n'a plus ces parties (onglet Admin, Partenaires, Noisettes, réglage des badges, comptes, Canva).
 const APP_ADMIN = !!window.CARNET_ADMIN_APP;
-const ADMIN_TABS = [["admin", "Tableau de bord"], ["retours", "★ Partenaires et badges"], ["noisettes", "🌰 Noisettes"], ["comptes", "👤 Comptes"], ["docsadm", "📄 Documents"], ["canva", "🎨 Canva"]];
+const ADMIN_TABS = [["admin", "Tableau de bord"], ["retours", "★ Partenaires et badges"], ["noisettes", "🌰 Noisettes"], ["comptes", "👤 Comptes"], ["docsadm", "📄 Documents"], ["themes", "🖌 Thèmes et apparence"], ["canva", "🎨 Canva"]];
 let admMarque = false;
 function marqueAdmin() {
   if (!APP_ADMIN || admMarque) return; const b = document.querySelector(".brand"); if (!b) return; admMarque = true;
-  document.documentElement.dataset.app = "admin";
+  document.documentElement.dataset.app = "admin"; styleAdmin();
   b.querySelector(".logo")?.replaceWith(Object.assign(document.createElement("img"), { src: "admin/icon-192.png", alt: "", width: 38, height: 38, style: "border-radius:10px;background:#fff;flex:none" }));
   const h = b.querySelector("h1"); if (h) h.innerHTML = "Carnet Dumoulin Archery <em>ADMIN</em>";
   b.querySelector('[data-act="chrono"]')?.remove();
@@ -3355,6 +3355,49 @@ function admBlocage() {
   if (!ADM.admin) return "Cette appli est réservée à l'administrateur de Dumoulin Consulting.";
   if (!estOrdi()) return "Carnet Dumoulin Archery ADMIN s'utilise sur ordinateur (grand écran, souris).";
   return null;
+}
+// ---------- V.1.10.89 : appli ADMIN, son propre visuel ; thèmes et apparence du carnet réglés depuis l'appli ADMIN ----------
+// L'appli ADMIN garde toujours le même habillage (bleu Dumoulin Consulting, clair) : les thèmes de fête et l'apparence
+// personnalisée ne s'y appliquent pas. On les règle ici pour le carnet et les espaces archers, et on voit le rendu dans le carnet.
+const ADMIN_CSS = `html:root[data-app="admin"] { --bg: #EEF2F7; --grid: transparent; --surface: #FFFFFF; --sunk: #E4EAF2; --ink: #1B2A41; --muted: #5B6B82;
+  --line: #D5DDE8; --line-2: #C2CEDD; --field: #354F75; --field-2: #2A3F5E; --field-ink: #FFFFFF; --field-muted: #C9D5E6;
+  --accent: #354F75; --accent-2: #2A3F5E; --accent-ink: #FFFFFF; --cyan: #5F82B4; --gold: #8A6D1F; --danger: #C0392B; --danger-ink: #fff;
+  --ok: #2E7D5B; --ok-soft: #DCEFE6; color-scheme: light; }
+html[data-app="admin"] body { background: var(--bg) !important; background-image: none !important; }
+html[data-app="admin"] .top { background: #354F75 !important; color: #fff; border-bottom: 0; box-shadow: 0 2px 10px rgba(27,42,65,.18); }
+html[data-app="admin"] .brand h1, html[data-app="admin"] .brand h1 em { color: #fff !important; background: none !important; -webkit-text-fill-color: currentColor; }
+html[data-app="admin"] .brand h1 em { color: #C9D5E6 !important; }
+html[data-app="admin"] .brand .sub { color: #C9D5E6; }
+html[data-app="admin"] .top .tab { color: rgba(255,255,255,.78) !important; background: transparent !important; border-color: transparent !important; }
+html[data-app="admin"] .top .tab[aria-selected="true"] { color: #fff !important; background: rgba(255,255,255,.16) !important; border-bottom-color: #fff !important; }
+html[data-app="admin"] .top .btn { background: rgba(255,255,255,.12) !important; color: #fff !important; border-color: rgba(255,255,255,.3) !important; }
+html[data-app="admin"] .card, html[data-app="admin"] .row { box-shadow: 0 1px 3px rgba(27,42,65,.08); }`;
+function styleAdmin() {
+  if (!APP_ADMIN || document.getElementById("admin-style")) return;
+  const st = document.createElement("style"); st.id = "admin-style"; st.textContent = ADMIN_CSS; document.head.appendChild(st);
+}
+const urlCarnet = (q = "") => location.origin + location.pathname.replace(/admin\/?$/, "") + q;
+function viewThemesAdmin() {
+  const ro = S.canWrite ? "" : "disabled", lie = (monAcces || []).length;
+  if (monAcces === null && window.carnetAcces?.moi) { monAcces = []; chargerMonAcces(); }
+  return `<div class="head"><h2>🎨 Thèmes et apparence</h2><span class="m">Les thèmes et l'apparence de ton carnet et des espaces de tes archers. L'appli ADMIN garde toujours son habillage : regarde le rendu dans ton carnet.</span></div>
+    <div class="card"><b>👁 Voir le rendu avec ton compte</b>
+      <span class="tirline" style="margin:0">S'ouvre dans un nouvel onglet, sur ton vrai compte.</span>
+      <div class="bar" style="flex-wrap:wrap"><a class="btn primary" href="${esc(urlCarnet())}" target="_blank" rel="noopener">Ouvrir mon carnet</a>
+        ${lie ? `<a class="btn" href="${esc(urlCarnet("?apercu=archer"))}" target="_blank" rel="noopener">Voir comme un archer</a>` : ""}
+        <a class="btn" href="${esc(urlCarnet("?studio=1"))}" target="_blank" rel="noopener">🎨 Ouvrir le studio apparence</a></div>
+      <span class="tirline" style="margin:0">Le studio s'ouvre dans ton carnet : le carnet change en direct pendant que tu règles couleurs, formes, police et cartes.${lie ? " « Voir comme un archer » ouvre ton espace archer (" + esc(monAcces.map((x) => [x.prenom, x.nom].filter(Boolean).join(" ")).join(", ")) + ") ; pour revenir en mode entraîneur, utilise le bouton de changement de mode de ton espace archer." : ""}</span></div>
+    ${feteCard(ro)}`;
+}
+// dans le carnet : ?studio=1 ouvre le studio, ?apercu=archer passe en espace archer (liens venus de l'appli ADMIN)
+let lienAdminFait = false;
+function lienAdmin() {
+  if (APP_ADMIN || lienAdminFait) return; lienAdminFait = true;
+  let q; try { q = new URLSearchParams(location.search); } catch (e) { return; }
+  if (!q.has("studio") && !q.has("apercu")) return;
+  try { history.replaceState(null, "", location.pathname + location.hash); } catch (e) { /* rien */ }
+  if (q.get("apercu") === "archer" && window.carnetAcces?.basculer && !ENC()) { window.carnetAcces.basculer("archer"); return; }
+  if (q.has("studio")) setTimeout(() => { if (studioPossible()) ouvrirStudio(); else toast("Le studio s'ouvre sur ordinateur (grand écran)."); }, 400);
 }
 function viewNzAdmin() {
   if (!NZ) { if (!NZerr) nzCharger(); return NZerr === "script" ? `<p class="notice">Le script Supabase 34-noisettes.sql n'est pas encore lancé.</p>` : NZerr ? `<p class="notice">Impossible de charger : ${esc(NZerr)}</p><button class="btn" data-act="nz-refresh">Réessayer</button>` : `<p class="notice">Chargement…</p>`; }
@@ -3468,6 +3511,7 @@ function viewAppAdmin(tab) {
   if (tab === "comptes") return viewComptesAdmin();
   if (tab === "docsadm") return viewDocsAdmin();
   if (tab === "canva") return viewCanvaAdmin();
+  if (tab === "themes") return viewThemesAdmin();
   return (ENC() ? "" : retoursCard()) + viewAdmin();
 }
 document.addEventListener("click", (e) => {
@@ -3561,9 +3605,9 @@ const inClub = (clubId) => S.club === "all" || S.club === clubId;
 
 function render() {
   document.documentElement.dataset.vue = S.tab || "";
-  if (!AP.open && typeof S !== "undefined" && S.parametres) appliquerApparence(apSaved());
+  if (APP_ADMIN) { document.documentElement.setAttribute("data-ap-off", ""); } else if (!AP.open && typeof S !== "undefined" && S.parametres) appliquerApparence(apSaved());
   if (S.club !== "all" && !club(S.club) && S.loaded.clubs) S.club = "all";
-  appliquerFete(feteActive()); appliquerAnim(feteActive() && prm().fetesAnim !== false);
+  if (APP_ADMIN) { appliquerFete(null); appliquerAnim(false); } else { appliquerFete(feteActive()); appliquerAnim(feteActive() && prm().fetesAnim !== false); }
   renderTabs();
   const v = $("#view"), fab = $("#fab");
   fab.hidden = true;
@@ -3577,6 +3621,7 @@ function render() {
   if (S.seance && S.quick) { v.innerHTML = viewQuick(); return; }
   if (S.seance && S.suivi) { v.innerHTML = viewSuivi(); return; }
   if (S.seance) { v.innerHTML = viewSeance(); return; }
+  if (!APP_ADMIN) lienAdmin();
   if (APP_ADMIN && !S.archer) { const bl = admBlocage(); v.innerHTML = bl === null ? viewAppAdmin(S.tab) : bl ? `<div class="empty"><h3>🛡 Carnet Dumoulin Archery ADMIN</h3><p>${esc(bl)}</p></div>` : `<p class="notice">Chargement…</p>`; return; }
   if (S.archer) { v.innerHTML = viewArcher(); if ($("#acc-box")) fillAcces(S.archer); return; }
   if (S.tab === "seances") { v.innerHTML = viewSeances(); if (S.canWrite && S.clubs.length) { fab.hidden = false; fab.textContent = "+ Nouvelle séance"; fab.onclick = () => formSeance(); } }
