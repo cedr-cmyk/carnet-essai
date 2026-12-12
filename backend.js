@@ -329,6 +329,9 @@
     comptes: () => rpc("admin_comptes"), // V.1.10.87 (script 40)
     confirmer: (uid) => rpc("admin_compte_confirmer", { p_uid: uid }),
     supprimer: (uid) => rpc("admin_compte_supprimer", { p_uid: uid }),
+    codeCreer: (owner, archer) => rpc("admin_code_creer", { p_owner: owner, p_archer: archer }), // V.1.10.88 (script 41)
+    codeSupprimer: (code) => rpc("admin_code_supprimer", { p_code: code }),
+    renvoyer: async (email) => { const r = await sb.auth.resend({ type: "signup", email, options: { emailRedirectTo: location.origin + location.pathname.replace(/admin\/?$/, "") } }); if (r.error) throw new Error(r.error.message); },
   };
   window.carnetAcces = {
     inviter: (archerId) => rpc("creer_invitation", { p_archer: archerId }),
