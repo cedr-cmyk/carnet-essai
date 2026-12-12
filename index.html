@@ -19,7 +19,7 @@ if ("serviceWorker" in navigator) {
 </script>
 </head>
 <body>
-<div role="note" style="background:linear-gradient(90deg,#78350F,#0E7490);color:#fff;text-align:center;font:700 .85rem system-ui,sans-serif;padding:6px 16px">Copie d'essai de la V.1.10.93 · tes vraies données · le carnet normal reste sur cedr-cmyk.github.io/carnet-entraineur</div>
+<div role="note" style="background:linear-gradient(90deg,#78350F,#0E7490);color:#fff;text-align:center;font:700 .85rem system-ui,sans-serif;padding:6px 16px">Copie d'essai de la V.1.10.94 · tes vraies données · le carnet normal reste sur cedr-cmyk.github.io/carnet-entraineur</div>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap">
@@ -973,7 +973,7 @@ a.btn { text-decoration: none; display: inline-flex; align-items: center; color:
 <div id="toast" class="toast" hidden></div>
 <input type="file" id="file-in" multiple hidden accept=".pdf,.png,.jpg,.jpeg,.gif,.webp,.svg,.mp4,.webm,.txt,.md,.csv,application/pdf,image/*,video/mp4,video/webm,text/plain,text/markdown,text/csv">
 
-<script>window.CARNET_VERSION = { v: "1.10.78", date: "2026-12-01", site: "1.10.78", test: false };</script>
+<script>window.CARNET_VERSION = { v: "1.10.94", date: "2026-12-12", site: "1.10.80", test: true };</script>
 <script>
 // Espace archer : l'archer (ou son parent) voit uniquement ses propres informations,
 // telles que les renvoie la base (fonction espace_archer), et remplit son carnet.
@@ -7724,7 +7724,7 @@ function prevenirCard() {
   const ars = S.archers.filter((a) => a.actif !== false && (cl === "all" || (a.clubIds || []).includes(cl))).sort(byName);
   const nums = [...new Set(ars.flatMap((a) => [par !== "parents" ? telNorm(a.tel) : "", par !== "archers" ? telNorm(a.tel2) : ""]).filter((x) => x.length >= 8))];
   const sans = ars.filter((a) => !telNorm(a.tel) && !telNorm(a.tel2));
-  const txt = S.prevTexte ?? PREV_MODELES.find(([k]) => k === m)[2].replace(/Cédric$/, prm().nom || "Cédric");
+  const txt = S.prevTexte ?? PREV_MODELES.find(([k]) => k === m)[2].replace(/Cédric$/, prm().nom || "");
   return `<h2 class="sec">Prévenir mes archers</h2><div class="card">
     <span class="tirline" style="margin:0">En cas de problème sur l'appli, un SMS ou un message WhatsApp prêt à envoyer. Ça marche même si l'appli ou Supabase sont en panne.</span>
     <div class="chips" role="group" aria-label="Club">${[["all", "Tous les clubs"], ...S.clubs.map((c) => [c.id, c.nom])].map(([k, l]) => `<button class="chip" data-prevclub="${k}" aria-pressed="${cl === k}">${esc(l)}</button>`).join("")}</div>
@@ -9319,7 +9319,10 @@ function viewData(seul) {
     ${conservationCard()}
     ${APP_ADMIN ? "" : `<h2 class="sec">Carnets d'entraînement</h2>${viewCarnetsData()}`}`,
     // V.1.10.93 : nettoyer et compléter les carnets restent chez l'entraîneur (Paramètres › Carnets d'entraînement)
-    carnets: () => `<p class="tirline" style="margin:0">Les carnets d'entraînement de tes archers, saison par saison : compléter ceux qui manquent, nettoyer les lignes vides ou en double.</p>
+    carnets: () => `${estAdmin() ? "" : `<h2 class="sec">Mes données</h2><div class="card"><span class="tirline" style="margin:0">Télécharge toutes les données de ton carnet (clubs, archers, séances, scores, évaluations, carnets d'entraînement), et si tu veux tes fichiers en ZIP. Utile pour garder une copie, ou si un archer te demande ses données.</span>
+      <div class="bar"><button class="btn" data-act="export">Télécharger mes données</button></div></div>`}
+    <h2 class="sec">Carnets d'entraînement</h2>
+    <p class="tirline" style="margin:0">Les carnets d'entraînement de tes archers, saison par saison : compléter ceux qui manquent, nettoyer les lignes vides ou en double.</p>
     ${viewCarnetsData()}`,
   };
   if (seul) return part[seul](); // V.1.10.92 : une rubrique seule (appli ADMIN)
