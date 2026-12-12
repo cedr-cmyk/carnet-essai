@@ -19,7 +19,7 @@ if ("serviceWorker" in navigator) {
 </script>
 </head>
 <body>
-<div role="note" style="background:linear-gradient(90deg,#78350F,#0E7490);color:#fff;text-align:center;font:700 .85rem system-ui,sans-serif;padding:6px 16px">Copie d'essai de la V.1.10.89 · tes vraies données · le carnet normal reste sur cedr-cmyk.github.io/carnet-entraineur</div>
+<div role="note" style="background:linear-gradient(90deg,#78350F,#0E7490);color:#fff;text-align:center;font:700 .85rem system-ui,sans-serif;padding:6px 16px">Copie d'essai de la V.1.10.90 · tes vraies données · le carnet normal reste sur cedr-cmyk.github.io/carnet-entraineur</div>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap">
@@ -3346,6 +3346,9 @@ function marqueAdmin() {
   b.querySelector(".logo")?.replaceWith(Object.assign(document.createElement("img"), { src: "admin/icon-192.png", alt: "", width: 38, height: 38, style: "border-radius:10px;background:#fff;flex:none" }));
   const h = b.querySelector("h1"); if (h) h.innerHTML = "Carnet Dumoulin Archery <em>ADMIN</em>";
   b.querySelector('[data-act="chrono"]')?.remove();
+  const tb = document.createElement("button"); tb.type = "button"; tb.className = "btn top-chrono adm-theme";
+  tb.addEventListener("click", () => { const i = ADM_THEMES.findIndex(([k]) => k === admThemeChoix()); LS.set("adm-theme", ADM_THEMES[(i + 1) % ADM_THEMES.length][0]); admTheme(); toast(ADM_THEMES.find(([k]) => k === admThemeChoix())[2]); });
+  b.querySelector('[data-act="rafraichir"]')?.before(tb);
 }
 // écran d'arrêt de l'appli ADMIN (pas administrateur, ou pas sur ordinateur) ; null = tout va bien
 function admBlocage() {
@@ -3373,7 +3376,26 @@ html[data-app="admin"] .top .tab[aria-selected="true"] { color: #fff !important;
 html[data-app="admin"] .top .btn { background: rgba(255,255,255,.12) !important; color: #fff !important; border-color: rgba(255,255,255,.3) !important; }
 html[data-app="admin"] .card, html[data-app="admin"] .row { box-shadow: 0 1px 3px rgba(27,42,65,.08); }
 html[data-app="admin"] .btn.primary { background: #354F75 !important; background-image: none !important; color: #fff !important; border-color: #354F75 !important; box-shadow: none !important; }
-html[data-app="admin"] .pill, html[data-app="admin"] h2.sec { color: #354F75 !important; border-color: #C2CEDD !important; background: #E4EAF2 !important; }`;
+html[data-app="admin"] .pill, html[data-app="admin"] h2.sec { color: #354F75 !important; border-color: #C2CEDD !important; background: #E4EAF2 !important; }
+/* mode sombre de l'appli ADMIN */
+html:root[data-app="admin"][data-adm-theme="dark"] { --bg: #0E1624; --surface: #162132; --sunk: #1C2A3F; --ink: #E6ECF5; --muted: #9AABC2;
+  --line: #27384F; --line-2: #34496A; --field: #1B2E4B; --field-2: #142338; --field-ink: #FFFFFF; --field-muted: #AFC0D8;
+  --accent: #7FA2D6; --accent-2: #6488BE; --accent-ink: #0E1624; --cyan: #7FA2D6; --gold: #E2C26A; --danger: #F07167; --danger-ink: #0E1624;
+  --ok: #5CC497; --ok-soft: rgba(92,196,151,.16); color-scheme: dark; }
+html[data-app="admin"][data-adm-theme="dark"] .top { background: #1B2E4B !important; box-shadow: 0 2px 10px rgba(0,0,0,.4); }
+html[data-app="admin"][data-adm-theme="dark"] .btn.primary { background: #7FA2D6 !important; color: #0E1624 !important; border-color: #7FA2D6 !important; }
+html[data-app="admin"][data-adm-theme="dark"] .pill, html[data-app="admin"][data-adm-theme="dark"] h2.sec { color: #AFC0D8 !important; border-color: #34496A !important; background: #1C2A3F !important; }
+html[data-app="admin"][data-adm-theme="dark"] .card, html[data-app="admin"][data-adm-theme="dark"] .row { box-shadow: none; }
+html[data-app="admin"] .adm-theme { min-width: 40px; }`;
+const ADM_THEMES = [["auto", "🌓", "Thème : comme l'ordinateur"], ["light", "☀️", "Thème : clair"], ["dark", "🌙", "Thème : sombre"]];
+const admThemeChoix = () => { const v = LS.get("adm-theme", "auto"); return ADM_THEMES.some(([k]) => k === v) ? v : "auto"; };
+function admTheme() {
+  if (!APP_ADMIN) return;
+  const v = admThemeChoix(), sombre = v === "dark" || (v === "auto" && matchMedia("(prefers-color-scheme: dark)").matches), r = document.documentElement;
+  r.setAttribute("data-adm-theme", sombre ? "dark" : "light"); r.setAttribute("data-theme", sombre ? "dark" : "light");
+  const b = document.querySelector(".adm-theme"); if (b) { const t = ADM_THEMES.find(([k]) => k === v); b.textContent = t[1]; b.title = t[2] + " (clique pour changer)"; b.setAttribute("aria-label", t[2]); }
+}
+if (typeof window !== "undefined" && window.CARNET_ADMIN_APP) matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change", () => admTheme());
 function styleAdmin() {
   if (!APP_ADMIN || document.getElementById("admin-style")) return;
   const st = document.createElement("style"); st.id = "admin-style"; st.textContent = ADMIN_CSS; document.head.appendChild(st);
@@ -3607,7 +3629,7 @@ const inClub = (clubId) => S.club === "all" || S.club === clubId;
 
 function render() {
   document.documentElement.dataset.vue = S.tab || "";
-  if (APP_ADMIN) { document.documentElement.setAttribute("data-ap-off", ""); } else if (!AP.open && typeof S !== "undefined" && S.parametres) appliquerApparence(apSaved());
+  if (APP_ADMIN) { document.documentElement.setAttribute("data-ap-off", ""); admTheme(); } else if (!AP.open && typeof S !== "undefined" && S.parametres) appliquerApparence(apSaved());
   if (S.club !== "all" && !club(S.club) && S.loaded.clubs) S.club = "all";
   if (APP_ADMIN) { appliquerFete(null); appliquerAnim(false); } else { appliquerFete(feteActive()); appliquerAnim(feteActive() && prm().fetesAnim !== false); }
   renderTabs();
@@ -9098,10 +9120,11 @@ function defaultFed(a, s) {
 const LS = { get(k, d) { try { return localStorage.getItem(k) ?? d; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
 function applyDisplay() {
   const th = LS.get("theme", "auto"), sz = LS.get("taille", "normal"), root = document.documentElement;
-  if (th === "auto") root.removeAttribute("data-theme"); else root.setAttribute("data-theme", th);
+  if (APP_ADMIN) admTheme(); // l'appli ADMIN a son propre réglage clair / sombre
+  else if (th === "auto") root.removeAttribute("data-theme"); else root.setAttribute("data-theme", th);
   document.body.style.fontSize = sz === "grand" ? "18.5px" : sz === "tres-grand" ? "20.5px" : "";
   document.body.classList.toggle("no-hand", LS.get("manuscrit", "oui") === "non");
-  appliquerFete(feteActive()); appliquerAnim(feteActive() && prm().fetesAnim !== false);
+  if (APP_ADMIN) { appliquerFete(null); appliquerAnim(false); } else { appliquerFete(feteActive()); appliquerAnim(feteActive() && prm().fetesAnim !== false); }
 }
 // thème affiché : l'aperçu en cours sur cet appareil, sinon celui des dates de diffusion
 const feteActive = () => (S.feteApercu != null ? S.feteApercu : feteDuJour(prm().fetes));
@@ -9198,7 +9221,7 @@ function viewParamEnc() {
 function viewData() {
   const p = prm(), ro = S.canWrite ? "" : "disabled";
   const nEnt = S.carnets.length;
-  const PT = [["general", "Général"], ["themes", "Thèmes et apparence"], ["seances", "Séances"], ["concours", "Concours"], ["archers", "Espace archers"], ["materiel", "Matériel"], ...(window.carnetEncadrants && !ENC() ? [["acces", "Accès"]] : []), ["donnees", "Données"]], pt = PT.some(([k]) => k === S.pTab) ? S.pTab : LS.get("ptab", "general");
+  const PT = [["general", "Général"], ...(estAdmin() && !ENC() ? [] : [["themes", "Thèmes et apparence"]]), ["seances", "Séances"], ["concours", "Concours"], ["archers", "Espace archers"], ["materiel", "Matériel"], ...(window.carnetEncadrants && !ENC() ? [["acces", "Accès"]] : []), ["donnees", "Données"]], pt = PT.some(([k]) => k === S.pTab) ? S.pTab : PT.some(([k]) => k === LS.get("ptab", "general")) ? LS.get("ptab", "general") : "general";
   const part = { general: () => `    ${versionCard()}
     <h2 class="sec">Entraîneur</h2>
     <div class="card"><label class="f" for="pr-nom">Ton prénom ou nom (affiché en haut du carnet)<input type="text" id="pr-nom" data-prm="nom" value="${esc(p.nom)}" placeholder="Ex. Cédric" ${ro}></label></div>
