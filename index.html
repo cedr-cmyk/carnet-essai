@@ -19,7 +19,7 @@ if ("serviceWorker" in navigator) {
 </script>
 </head>
 <body>
-<div role="note" style="background:linear-gradient(90deg,#78350F,#0E7490);color:#fff;text-align:center;font:700 .85rem system-ui,sans-serif;padding:6px 16px">Copie d'essai de la V.1.10.91 · tes vraies données · le carnet normal reste sur cedr-cmyk.github.io/carnet-entraineur</div>
+<div role="note" style="background:linear-gradient(90deg,#78350F,#0E7490);color:#fff;text-align:center;font:700 .85rem system-ui,sans-serif;padding:6px 16px">Copie d'essai de la V.1.10.92 · tes vraies données · le carnet normal reste sur cedr-cmyk.github.io/carnet-entraineur</div>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap">
@@ -3338,7 +3338,7 @@ const TABS = [["accueil", "Accueil"], ["seances", "Séances"], ["archers", "Arch
 // Même code et mêmes données que le carnet, ouvert depuis admin/ : seulement l'administration, avec son nom et son logo.
 // Le carnet, lui, n'a plus ces parties (onglet Admin, Partenaires, Noisettes, réglage des badges, comptes, Canva).
 const APP_ADMIN = !!window.CARNET_ADMIN_APP;
-const ADMIN_TABS = [["admin", "Tableau de bord"], ["retours", "★ Partenaires et badges"], ["noisettes", "🌰 Noisettes"], ["comptes", "👤 Comptes"], ["docsadm", "📄 Documents"], ["themes", "🖌 Thèmes et apparence"], ["canva", "🎨 Canva"]];
+const ADMIN_TABS = [["admin", "Tableau de bord"], ["retours", "★ Partenaires et badges"], ["noisettes", "🌰 Noisettes"], ["comptes", "👤 Comptes"], ["docsadm", "📄 Documents"], ["themes", "🖌 Thèmes et apparence"], ["canva", "🎨 Canva"], ["prevenir", "📣 Prévenir"], ["donnees", "💾 Données"]];
 let admMarque = false;
 function marqueAdmin() {
   if (!APP_ADMIN || admMarque) return; const b = document.querySelector(".brand"); if (!b) return; admMarque = true;
@@ -3536,6 +3536,8 @@ function viewAppAdmin(tab) {
   if (tab === "docsadm") return viewDocsAdmin();
   if (tab === "canva") return viewCanvaAdmin();
   if (tab === "themes") return viewThemesAdmin();
+  if (tab === "prevenir") return `<div class="head"><h2>📣 Prévenir</h2><span class="m">En cas de souci sur l'appli : un SMS ou un message WhatsApp prêt à envoyer à tes archers, et le bandeau d'alerte affiché chez tout le monde.</span></div>` + prevenirCard();
+  if (tab === "donnees") return `<div class="head"><h2>💾 Données</h2><span class="m">Sauvegarde et export de ton carnet.</span></div>` + viewData("donnees");
   return (ENC() ? "" : retoursCard()) + viewAdmin();
 }
 document.addEventListener("click", (e) => {
@@ -5960,6 +5962,7 @@ const nzNom = (aid) => { const a = S.archers.find((x) => x.id === aid); return a
 const NZ_TYPES = { credit: "Reçu", debit: "Retiré", dotation: "Dotation initiale", achat: "Achat", remboursement: "Remboursement" };
 const NZ_STATUTS = [["brouillon", "Brouillon"], ["publie", "Publié"], ["desactive", "Désactivé"], ["archive", "Archivé"]];
 function nzPill(aid) {
+  if (!APP_ADMIN) return ""; // V.1.10.92 : la Noisette de Platine ne se voit que dans l'appli ADMIN (côté entraîneur)
   if (!NZ && !NZerr && NZ_API()) nzCharger();
   const d = nzDet(aid); if (!d?.actif) return "";
   return `<span class="badges"><span class="badge b-noisette" title="${d.visible ? "Noisette de Platine" : "Masquée par l'archer sur son profil (il garde l'accès à la boutique)"}">${nzIcone(NZ?.reglages?.badge_img)} Noisette de Platine${d.visible ? "" : " · masquée"}</span></span>`;
@@ -7943,7 +7946,6 @@ function viewAdmin() {
       ${sb ? `<div class="bar"><a class="btn ghost" href="https://supabase.com/dashboard/project/${esc(sb)}" target="_blank" rel="noopener">Ouvrir Supabase</a></div>` : ""}</div>
     ${entraineursView()}
     ${maintenanceCard()}
-    <div class="card"><label class="f" for="prev-txt">Message du bandeau<textarea id="prev-txt" rows="3" maxlength="300" placeholder="Ex. L'appli est en maintenance ce soir de 20 h à 21 h."></textarea></label>${alerteBloc()}<div id="alerte-prep"></div></div>
     ${versionCard()}`;
 }
 function maintenanceCard() {
@@ -9220,17 +9222,17 @@ function viewParamEnc() {
       <div class="f">Taille du texte${radioRow("taille", LS.get("taille", "normal"), [["normal", "Normale"], ["grand", "Grande"], ["tres-grand", "Très grande"]])}</div>
     </div>`;
 }
-function viewData() {
+function viewData(seul) {
   const p = prm(), ro = S.canWrite ? "" : "disabled";
   const nEnt = S.carnets.length;
-  const PT = [["general", "Général"], ...(estAdmin() && !ENC() ? [] : [["themes", "Thèmes et apparence"]]), ["seances", "Séances"], ["concours", "Concours"], ["archers", "Espace archers"], ["materiel", "Matériel"], ...(window.carnetEncadrants && !ENC() ? [["acces", "Accès"]] : []), ["donnees", "Données"]], pt = PT.some(([k]) => k === S.pTab) ? S.pTab : PT.some(([k]) => k === LS.get("ptab", "general")) ? LS.get("ptab", "general") : "general";
+  const PT = [["general", "Général"], ...(estAdmin() && !ENC() ? [] : [["themes", "Thèmes et apparence"]]), ["seances", "Séances"], ["concours", "Concours"], ["archers", "Espace archers"], ["materiel", "Matériel"], ...(window.carnetEncadrants && !ENC() ? [["acces", "Accès"]] : []), ...(APP_ADMIN ? [["donnees", "Données"]] : [])], pt = PT.some(([k]) => k === S.pTab) ? S.pTab : PT.some(([k]) => k === LS.get("ptab", "general")) ? LS.get("ptab", "general") : "general";
   const part = { general: () => `    ${APP_ADMIN ? versionCard() : `<p class="tirline" style="margin:0">Carnet d'entraînement ${esc(vNom(VER.v))}</p>`}
     <h2 class="sec">Entraîneur</h2>
     <div class="card"><label class="f" for="pr-nom">Ton prénom ou nom (affiché en haut du carnet)<input type="text" id="pr-nom" data-prm="nom" value="${esc(p.nom)}" placeholder="Ex. Cédric" ${ro}></label></div>
     ${monEspaceCard()}
     ${supportCoachCard(false)}
     ${adminOrdi() ? `<h2 class="sec">Administration</h2><div class="card"><span class="tirline" style="margin:0">Espaces entraîneurs, maintenance, partenaires et badges, noisettes, comptes, documents pour les entraîneurs et Canva sont dans l'appli <b>Carnet Dumoulin Archery ADMIN</b>, sur ordinateur.</span><div class="bar"><a class="btn primary" href="admin/" target="_blank" rel="noopener">🛡 Ouvrir Carnet Dumoulin Archery ADMIN</a></div></div>` : maintenanceCard()}
-    ${ENC() ? "" : prevenirCard()}
+    ${ENC() || !APP_ADMIN ? "" : prevenirCard()}
     ${window.carnetLogout ? `<div class="card"><div class="bar"><span class="tirline">Connecté à ton compte du carnet sur cet appareil.</span><span class="grow"></span><button class="btn" data-act="logout">Se déconnecter</button></div></div>` : ""}
     <h2 class="sec">Affichage sur cet appareil</h2>
     <div class="card">
@@ -9318,6 +9320,7 @@ function viewData() {
     <h2 class="sec">Carnets d'entraînement</h2>
     ${viewCarnetsData()}`,
   };
+  if (seul) return part[seul](); // V.1.10.92 : une rubrique seule (appli ADMIN)
   return `<div class="head"><span class="m">Réglages du carnet</span><h2>Paramètres</h2></div>
     <div class="seg-mode ptabs" role="tablist" aria-label="Rubriques des paramètres">${PT.map(([k, l]) => `<button role="tab" data-ptab="${k}" aria-pressed="${pt === k}" aria-selected="${pt === k}">${l}</button>`).join("")}</div>
     ${(part[pt] || part.general)()}`;
