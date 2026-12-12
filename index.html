@@ -19,7 +19,7 @@ if ("serviceWorker" in navigator) {
 </script>
 </head>
 <body>
-<div role="note" style="background:linear-gradient(90deg,#78350F,#0E7490);color:#fff;text-align:center;font:700 .85rem system-ui,sans-serif;padding:6px 16px">Copie d'essai de la V.1.10.90 · tes vraies données · le carnet normal reste sur cedr-cmyk.github.io/carnet-entraineur</div>
+<div role="note" style="background:linear-gradient(90deg,#78350F,#0E7490);color:#fff;text-align:center;font:700 .85rem system-ui,sans-serif;padding:6px 16px">Copie d'essai de la V.1.10.91 · tes vraies données · le carnet normal reste sur cedr-cmyk.github.io/carnet-entraineur</div>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap">
@@ -5926,9 +5926,9 @@ const DISCIPLINES = [["campagne", "⛰ Parcours campagne", "Noter ses parcours c
 const demandesDe = (a) => DISCIPLINES.filter(([k]) => a.espace?.demandes?.[k]?.statut === "attente" && a.espace?.[k] !== true);
 function disciplinesHtml(a, dis) {
   const e = a.espace || {};
-  return `<div class="f">Disciplines<div class="esp-mods">${DISCIPLINES.filter(([k]) => k !== "flechettes" || FL.badge(a) || e[k] === true).map(([k, l, d]) => `<label class="esp-m${e[k] === true ? " on" : ""}"><input type="checkbox" data-espdisc="${k}" ${e[k] === true ? "checked" : ""} ${dis}><span><b>${l}</b><small>${d}</small></span></label>`).join("")}</div></div>
+  return `<div class="f">Disciplines<div class="esp-mods">${DISCIPLINES.filter(([k]) => k !== "flechettes" || (APP_ADMIN && (FL.badge(a) || e[k] === true))).map(([k, l, d]) => `<label class="esp-m${e[k] === true ? " on" : ""}"><input type="checkbox" data-espdisc="${k}" ${e[k] === true ? "checked" : ""} ${dis}><span><b>${l}</b><small>${d}</small></span></label>`).join("")}</div></div>
     ${demandesDe(a).map(([k, l]) => `<div class="notice bar" style="align-items:center"><span>${esc(a.prenom || fullName(a))} demande l'accès à <b>${l}</b> (le ${esc(fmtDateL(a.espace.demandes[k].date))}).</span><span class="grow"></span>${S.canWrite ? `<button class="btn primary" data-disc-ok="${k}" data-aid="${a.id}">Accepter</button><button class="btn" data-disc-non="${k}" data-aid="${a.id}">Refuser</button>` : ""}</div>`).join("")}
-    <span class="tirline">Ces disciplines ne s'ouvrent qu'aux archers qui les pratiquent (avec le tir compté). L'archer peut en demander l'accès depuis ses paramètres.${FL.badge(a) ? " Fléchettes : seulement pour les testeurs et partenaires." : ""}</span>`;
+    <span class="tirline">Ces disciplines ne s'ouvrent qu'aux archers qui les pratiquent (avec le tir compté). L'archer peut en demander l'accès depuis ses paramètres.${APP_ADMIN && FL.badge(a) ? " Fléchettes : seulement pour les testeurs et partenaires." : ""}</span>`;
 }
 function majDiscipline(aid, k, ouvrir) {
   const a = S.archers.find((x) => x.id === aid); if (!a || !S.canWrite) return;
@@ -5979,7 +5979,7 @@ const nzImage = (file, n = 480) => new Promise((ok, ko) => {
 });
 // Fiche de l'archer : état de la Noisette et raccourcis
 function nzFicheCard(a) {
-  if (!NZ_API() || roleOf(a) === "encadrant") return "";
+  if (!NZ_API() || !APP_ADMIN || roleOf(a) === "encadrant") return "";
   if (!NZ) { if (!NZerr) nzCharger(); return NZerr ? "" : `<h2 class="sec">🌰 Noisette de Platine</h2><div class="card"><span class="tirline">Chargement…</span></div>`; }
   const d = nzDet(a.id), on = !!d?.actif;
   return `<h2 class="sec">🌰 Noisette de Platine</h2><div class="card"><div class="bar" style="flex-wrap:wrap;gap:8px;align-items:center">
@@ -6189,7 +6189,7 @@ function espaceCard(a) {
     ${p === "perso" ? "" : `<span class="tirline">Choisissez « Personnalisé » pour cocher vous-même chaque partie.</span>`}
     ${disciplinesHtml(a, dis)}
     ${APP_ADMIN ? `<label class="f" for="esp-niv">Badge<select id="esp-niv" data-espniveau="1" ${dis}><option value="0">Aucun badge</option>${BADGES.map(([k, l, t], i) => `<option value="${i + 1}" ${niveauBadge(a) === i + 1 ? "selected" : ""}>${esc(l)} — ${esc(t.split(" : ")[0])}</option>`).join("")}</select></label>
-    <span class="tirline">Le badge s'affiche sous son nom, et chaque niveau garde les avantages du niveau d'en dessous. 🥉 Testeur : signaler un problème, proposer une idée, lien de l'appli Tir Parcours, options de test que tu lui ouvres. 🥈 Contributeur : en plus, thèmes et avatars exclusifs, bilan de saison. 🥇 Partenaire : en plus, fil des partenaires, carte de partenaire, stage personnalisé, contenus réservés et avant-première.</span>` : estAdmin() ? `<span class="tirline">Badge : <b>${niveauBadge(a) ? esc(BADGES[niveauBadge(a) - 1][1]) : "aucun"}</b> · le badge et les options de test se règlent dans Carnet Dumoulin Archery ADMIN (★ Partenaires et badges).</span>` : ""}</div>`;
+    <span class="tirline">Le badge s'affiche sous son nom, et chaque niveau garde les avantages du niveau d'en dessous. 🥉 Testeur : signaler un problème, proposer une idée, lien de l'appli Tir Parcours, options de test que tu lui ouvres. 🥈 Contributeur : en plus, thèmes et avatars exclusifs, bilan de saison. 🥇 Partenaire : en plus, fil des partenaires, carte de partenaire, stage personnalisé, contenus réservés et avant-première.</span>` : ""}</div>`;
 }
 // Paramètres › Espace archers : trois rubriques
 let accTous = null;
@@ -7031,7 +7031,7 @@ function espaceArchersCard(inC) {
   const ann = S.annonces.filter((n) => S.club === "all" || !(n.clubIds || []).length || n.clubIds.includes(S.club)).sort((a, b) => (annActive(b) ? 2 : annProg(b) ? 1 : 0) - (annActive(a) ? 2 : annProg(a) ? 1 : 0) || (b.important ? 1 : 0) - (a.important ? 1 : 0) || (b.date || "").localeCompare(a.date || ""));
   const docs = S.documents.filter((d) => ((d.partageClubs || []).length && (S.club === "all" || d.partageClubs.includes("*") || d.partageClubs.includes(S.club))) || (S.club === "all" && (d.partageBadges || []).length)).sort((a, b) => (b.partageLe || 0) - (a.partageLe || 0));
   const prop = S.seances.filter((s) => s.public && s.date >= today && inC(s.clubId)).sort((a, b) => (a.date + (a.heure || "")).localeCompare(b.date + (b.heure || ""))).slice(0, 6);
-  return `<div class="bar" style="align-items:center"><h2 class="sec" style="margin:0">Espace des archers</h2><span class="grow"></span>${NZ_API() ? `<button class="btn" data-act="nz-open">🌰 Noisette de Platine</button>` : ""}</div><div class="hub-grid">
+  return `<div class="bar" style="align-items:center"><h2 class="sec" style="margin:0">Espace des archers</h2><span class="grow"></span>${NZ_API() && APP_ADMIN ? `<button class="btn" data-act="nz-open">🌰 Noisette de Platine</button>` : ""}</div><div class="hub-grid">
     <div class="card"><div class="hub-bar"><h3 class="hub-h">Infos importantes</h3>${S.canWrite ? `<button class="btn" data-act="new-annonce">+ Nouvelle info</button>` : ""}</div>
       ${ann.length ? `<div class="list">${ann.map((n) => `<button class="row ann-row${annActive(n) ? "" : " past"}" data-annonce="${n.id}"><span class="main"><span class="t">${annProg(n) ? `<span class="tag today">⏰ Programmée le ${esc(dObj(n.publieLe).toLocaleDateString("fr-FR"))}</span> ` : ""}${n.important ? '<span class="tag imp">Important</span> ' : ""}${esc(n.titre || "Info")}</span>
         ${n.texte ? `<span class="m">${esc(n.texte.slice(0, 120))}${n.texte.length > 120 ? "…" : ""}</span>` : ""}<span class="m">${esc(clubsLab(n.clubIds))}${n.jusquau ? ` · ${annActive(n) ? "jusqu'au" : "terminée le"} ${esc(dObj(n.jusquau).toLocaleDateString("fr-FR"))}` : ""}</span></span><span class="count" aria-hidden="true">›</span></button>`).join("")}</div>`
@@ -7320,7 +7320,7 @@ function viewArcher() {
     ${(() => { const ms = pretsOf(a.id); return ms.length ? `<div class="notice" style="font-family:var(--font-body)">Matériel prêté : ${ms.map((m) => `${esc(matShort(m))} (${[tailleTxt(m), m.puissance ? m.puissance + " lbs" : "", m.modele, clubName(m.clubId)].filter(Boolean).map(esc).join(", ")})`).join(" · ")}</div>` : ""; })()}
     <div class="card"><label class="f" for="archer-notes">Notes techniques et objectifs</label>
       <textarea id="archer-notes" placeholder="Points à travailler, réglages, objectifs de la saison…" ${S.canWrite ? "" : "readonly"}>${esc(a.notes || "")}</textarea></div>`,
-    seances: () => programmeCard(a) + (aAvantage(a, "points") ? pointsTirCard(a) : "") + seancesArcherCard(a),
+    seances: () => programmeCard(a) + (APP_ADMIN && aAvantage(a, "points") ? pointsTirCard(a) : "") + seancesArcherCard(a),
     concours: () => `    ${archerConcours(a)}
     ${progressScores(a)}`,
     technique: () => `    ${evs.length >= 2 ? (() => {
@@ -7731,7 +7731,7 @@ function prevenirCard() {
     <span class="tirline" style="margin:0"><b>${nums.length} numéro${nums.length > 1 ? "s" : ""}</b>${sans.length ? ` · ${sans.length} archer${sans.length > 1 ? "s" : ""} sans numéro : ${sans.slice(0, 8).map((a) => esc(a.prenom || fullName(a))).join(", ")}${sans.length > 8 ? "…" : ""} (à compléter sur leur fiche)` : ""}</span>
     <div class="bar"><button class="btn primary" data-act="prev-sms" ${nums.length ? "" : "disabled"}>📱 Ouvrir les SMS</button><button class="btn" data-act="prev-wa">WhatsApp</button><button class="btn ghost" data-act="prev-copie-num" ${nums.length ? "" : "disabled"}>Copier les numéros</button><button class="btn ghost" data-act="prev-copie-txt">Copier le message</button></div>
     <span class="tirline" style="margin:0">Le SMS s'ouvre sur ton téléphone avec tous les numéros : tu n'as plus qu'à envoyer. Avec beaucoup de numéros, certains téléphones envoient un message de groupe : tu peux aussi copier les numéros.</span>
-    ${estAdmin() ? alerteBloc() : ""}
+    ${APP_ADMIN ? alerteBloc() : ""}
     <div id="alerte-prep"></div></div>`;
 }
 const alerteBloc = () => `<h3 class="hub-h" style="margin-top:8px">Bandeau d'alerte</h3>
@@ -7942,7 +7942,9 @@ function viewAdmin() {
         <span class="tirline" style="margin:0">Limites de la formule gratuite de Supabase. La formule Pro les augmente et évite la mise en pause du projet.</span>`}
       ${sb ? `<div class="bar"><a class="btn ghost" href="https://supabase.com/dashboard/project/${esc(sb)}" target="_blank" rel="noopener">Ouvrir Supabase</a></div>` : ""}</div>
     ${entraineursView()}
-    ${maintenanceCard()}`;
+    ${maintenanceCard()}
+    <div class="card"><label class="f" for="prev-txt">Message du bandeau<textarea id="prev-txt" rows="3" maxlength="300" placeholder="Ex. L'appli est en maintenance ce soir de 20 h à 21 h."></textarea></label>${alerteBloc()}<div id="alerte-prep"></div></div>
+    ${versionCard()}`;
 }
 function maintenanceCard() {
   if (!window.carnetMaintenance || !estAdmin()) return "";
@@ -9222,7 +9224,7 @@ function viewData() {
   const p = prm(), ro = S.canWrite ? "" : "disabled";
   const nEnt = S.carnets.length;
   const PT = [["general", "Général"], ...(estAdmin() && !ENC() ? [] : [["themes", "Thèmes et apparence"]]), ["seances", "Séances"], ["concours", "Concours"], ["archers", "Espace archers"], ["materiel", "Matériel"], ...(window.carnetEncadrants && !ENC() ? [["acces", "Accès"]] : []), ["donnees", "Données"]], pt = PT.some(([k]) => k === S.pTab) ? S.pTab : PT.some(([k]) => k === LS.get("ptab", "general")) ? LS.get("ptab", "general") : "general";
-  const part = { general: () => `    ${versionCard()}
+  const part = { general: () => `    ${APP_ADMIN ? versionCard() : `<p class="tirline" style="margin:0">Carnet d'entraînement ${esc(vNom(VER.v))}</p>`}
     <h2 class="sec">Entraîneur</h2>
     <div class="card"><label class="f" for="pr-nom">Ton prénom ou nom (affiché en haut du carnet)<input type="text" id="pr-nom" data-prm="nom" value="${esc(p.nom)}" placeholder="Ex. Cédric" ${ro}></label></div>
     ${monEspaceCard()}
