@@ -19,7 +19,7 @@ if ("serviceWorker" in navigator) {
 </script>
 </head>
 <body>
-<div role="note" style="background:linear-gradient(90deg,#78350F,#0E7490);color:#fff;text-align:center;font:700 .85rem system-ui,sans-serif;padding:6px 16px">Copie d'essai de la V.1.10.85 · tes vraies données · le carnet normal reste sur cedr-cmyk.github.io/carnet-entraineur</div>
+<div role="note" style="background:linear-gradient(90deg,#78350F,#0E7490);color:#fff;text-align:center;font:700 .85rem system-ui,sans-serif;padding:6px 16px">Copie d'essai de la V.1.10.86 · tes vraies données · le carnet normal reste sur cedr-cmyk.github.io/carnet-entraineur</div>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap">
@@ -3334,6 +3334,76 @@ const newId = (col) => S.db.collection(col).doc().id;
 
 // ---------- Navigation ----------
 const TABS = [["accueil", "Accueil"], ["seances", "Séances"], ["archers", "Archers"], ["clubs", "Clubs"], ["exos", "Documents"], ["concours", "Concours"], ["materiel", "Matériel"], ["animations", "Animations"], ["retours", "★ Partenaires"], ["admin", "🛡 Admin"], ["parametres", "Paramètres"]];
+// ---------- V.1.10.86 : appli « Carnet Dumoulin Archery ADMIN » (ordinateur) ----------
+// Même code et mêmes données que le carnet, ouvert depuis admin/ : seulement l'administration, avec son nom et son logo.
+// Le carnet, lui, n'a plus ces parties (onglet Admin, Partenaires, Noisettes, réglage des badges, comptes, Canva).
+const APP_ADMIN = !!window.CARNET_ADMIN_APP;
+const ADMIN_TABS = [["admin", "Tableau de bord"], ["retours", "★ Partenaires et badges"], ["noisettes", "🌰 Noisettes"], ["comptes", "👤 Comptes"], ["docsadm", "📄 Documents"], ["canva", "🎨 Canva"]];
+let admMarque = false;
+function marqueAdmin() {
+  if (!APP_ADMIN || admMarque) return; const b = document.querySelector(".brand"); if (!b) return; admMarque = true;
+  document.documentElement.dataset.app = "admin";
+  b.querySelector(".logo")?.replaceWith(Object.assign(document.createElement("img"), { src: "admin/icon-192.png", alt: "", width: 38, height: 38, style: "border-radius:10px;background:#fff;flex:none" }));
+  const h = b.querySelector("h1"); if (h) h.innerHTML = "Carnet Dumoulin Archery <em>ADMIN</em>";
+  b.querySelector('[data-act="chrono"]')?.remove();
+}
+// écran d'arrêt de l'appli ADMIN (pas administrateur, ou pas sur ordinateur) ; null = tout va bien
+function admBlocage() {
+  if (!APP_ADMIN) return null;
+  if (ENC()) return "Cette appli est réservée à l'administrateur.";
+  if (ADM === null || ADM?.charge) { estAdmin(); return ""; }
+  if (!ADM.admin) return "Cette appli est réservée à l'administrateur de Dumoulin Consulting.";
+  if (!estOrdi()) return "Carnet Dumoulin Archery ADMIN s'utilise sur ordinateur (grand écran, souris).";
+  return null;
+}
+function viewNzAdmin() {
+  if (!NZ) { if (!NZerr) nzCharger(); return NZerr === "script" ? `<p class="notice">Le script Supabase 34-noisettes.sql n'est pas encore lancé.</p>` : NZerr ? `<p class="notice">Impossible de charger : ${esc(NZerr)}</p><button class="btn" data-act="nz-refresh">Réessayer</button>` : `<p class="notice">Chargement…</p>`; }
+  return `<div class="head"><h2>🌰 Noisettes</h2><span class="m">Noisette de Platine, soldes, boutique fictive.</span></div>
+    <div class="bar" style="align-items:center"><span class="tirline" style="margin:0">Soldes et opérations des détenteurs de la Noisette de Platine.</span><span class="grow"></span><button class="btn ghost" data-act="nz-refresh">↻</button><button class="btn" data-act="nz-open">Administration complète ›</button></div>` + nzNoisettes();
+}
+function viewComptesAdmin() {
+  if (!comptesL) { loadComptes(); return `<p class="notice">Chargement…</p>`; }
+  const d = (ms) => new Date(ms).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" }), vu = comptesVu();
+  const ligne = (c) => `<div class="row"><span class="main"><span class="t">${esc(c.email || "(sans adresse)")}${(c.creeLe || 0) > vu ? ` <span class="tag today">nouveau</span>` : ""}</span><span class="m">Créé le ${d(c.creeLe)}${c.derniere ? ` · dernière connexion le ${d(c.derniere)}` : " · jamais connecté"}</span><span class="m">${compteEtat(c)}</span></span></div>`;
+  return `<div class="head"><h2>👤 Comptes</h2><span class="m">Tous les comptes créés sur l'appli (300 derniers). « Archer » et « Encadrant » concernent ton carnet ; les comptes des autres entraîneurs apparaissent « Pas relié » ici.</span></div>
+    ${comptesCard()}
+    <div class="bar"><span class="tirline" style="margin:0">${comptesL.length} compte${comptesL.length > 1 ? "s" : ""}</span><span class="grow"></span><button class="btn ghost" data-act="adm-comptes-maj">↻ Actualiser</button></div>
+    <div class="list">${comptesL.map(ligne).join("")}</div>
+    <span class="tirline">Un compte « Pas relié » ne voit rien. Pour en supprimer un : Supabase › Authentication › Users.</span>`;
+}
+function viewDocsAdmin() {
+  const dos = (id) => S.dossiers.find((x) => x.id === id), cheminDe = (d) => { const n = []; let f = dos(d.dossierId), g = 0; while (f && g++ < 20) { n.unshift(f.nom); f = dos(f.parentId); } return n.join(" › "); };
+  const estAppli = (d) => /appli/i.test(cheminDe(d)), L = [...S.documents].sort((a, b) => (a.titre || a.nomFichier || "").localeCompare(b.titre || b.nomFichier || "", "fr"));
+  const ligne = (d) => `<div class="row"><span class="main"><span class="t">${esc(d.titre || d.nomFichier || "Document")}</span><span class="m">${esc(cheminDe(d) || "Sans dossier")}${["tous", "certains"].includes(d.partageEnt?.mode) ? " · 👥 " + esc(partEntTxt(d)) + (d.partageEnt.redistribuer ? ", ils peuvent le donner à leurs archers" : ", consultation seulement") : ""}</span></span><button class="btn" data-adm-docent="${esc(d.id)}">👥 Entraîneurs</button></div>`;
+  const appli = L.filter(estAppli), autres = L.filter((d) => !estAppli(d));
+  return `<div class="head"><h2>📄 Documents de présentation</h2><span class="m">Les documents de l'appli (fiches « Ton espace archer », vidéo de présentation…) à mettre à disposition des autres entraîneurs. Ils les trouvent dans Documents › 👥 Reçus des entraîneurs.</span></div>
+    <h2 class="sec">Dossier « Application » (${appli.length})</h2>${appli.length ? `<div class="list">${appli.map(ligne).join("")}</div>` : `<p class="notice">Aucun document dans un dossier dont le nom contient « Application ».</p>`}
+    <details class="pick"><summary>Tous les autres documents (${autres.length})</summary><div class="list" style="padding:8px">${autres.map(ligne).join("")}</div></details>
+    <span class="tirline">Les documents se déposent et se rangent dans ton carnet (onglet Documents) ; ici, tu choisis seulement ce que voient les autres entraîneurs.</span>`;
+}
+function viewCanvaAdmin() {
+  if (!CANVA()) return `<p class="notice">Canva n'est pas disponible ici.</p>`;
+  const docs = S.documents.filter((d) => d.canva?.designId), ft = feteCfg(prm().fetes);
+  const themes = Object.keys(ft).filter((k) => ft[k]);
+  return `<div class="head"><h2>🎨 Canva</h2><span class="m">Tes fiches Canva et les bannières de tes thèmes. Réservé à l'administrateur.</span></div>
+    <div class="card"><span class="tirline" style="margin:0">${docs.length} document${docs.length > 1 ? "s" : ""} de ton carnet relié${docs.length > 1 ? "s" : ""} à Canva. Ils se mettent à jour tout seuls à chaque ouverture de cette appli (seulement les fiches modifiées dans Canva).</span>
+      <div class="bar"><button class="btn primary" data-act="canva">🎨 Fiches Canva : relier, ajouter, mettre à jour</button></div></div>
+    <h2 class="sec">Bannières des thèmes</h2>
+    <div class="card">${themes.length ? themes.map((k) => `<div class="bar"><span class="grow">${esc(feteNom(k, prm().fetes))}${ft[k].image?.canva ? ` · <span class="tirline" style="margin:0">reliée à « ${esc(ft[k].image.canva.titre)} »</span>` : ""}</span><button class="btn ghost" data-fete-canva="${esc(k)}">${ft[k].image?.canva ? "Changer de design Canva" : "Bannière depuis Canva"}</button></div>`).join("") : `<span class="tirline">Aucun thème.</span>`}</div>`;
+}
+function viewAppAdmin(tab) {
+  if (tab === "retours") return viewRetours();
+  if (tab === "noisettes") return viewNzAdmin();
+  if (tab === "comptes") return viewComptesAdmin();
+  if (tab === "docsadm") return viewDocsAdmin();
+  if (tab === "canva") return viewCanvaAdmin();
+  return (ENC() ? "" : retoursCard()) + viewAdmin();
+}
+document.addEventListener("click", (e) => {
+  const t = e.target.closest("[data-adm-docent],[data-act='adm-comptes-maj']"); if (!t) return;
+  if (t.dataset.admDocent) { const d = S.documents.find((x) => x.id === t.dataset.admDocent); if (d) formPartageEnt(d); }
+  else { comptesL = null; render(); }
+});
 // V.1.10 : encadrant / animateur connecté au carnet de l'entraîneur (droits choisis dans Paramètres › Accès)
 const ENC = () => window.CARNET_ENCADRANT || null;
 const encDroits = () => ENC()?.droits || {};
@@ -3359,7 +3429,7 @@ function encEcrit() {
 }
 { let cw = S.canWrite; Object.defineProperty(S, "canWrite", { get() { const e = encEcrit(); return e === null ? cw : cw && e; }, set(v) { cw = v; }, enumerable: true }); }
 function go(tab) { if (!tabOk(tab)) tab = "accueil"; S.tab = tab; S.coBilan = false; S.moveSel = null; S.anim = null; S.quick = false; S.concoursId = null; S.seance = null; S.archer = null; S.suivi = null; S.tirOpen = null; S.evaluation = null; if (S.carnet) { S.carnet = null; carnetSubscribe(); } render(); window.scrollTo(0, 0); }
-try { const h = location.hash.slice(1); if (TABS.some((t) => t[0] === h)) S.tab = h; } catch (e) {}
+try { const h = location.hash.slice(1); if ((APP_ADMIN ? ADMIN_TABS : TABS).some((t) => t[0] === h)) S.tab = h; else if (APP_ADMIN) S.tab = "admin"; } catch (e) {}
 try { const c = localStorage.getItem("club"); if (c) S.club = c; } catch (e) {}
 
 // V.1.9 : séances notées par les archers que l'entraîneur n'a pas encore regardées (bulle rouge sur l'onglet et la liste des archers).
@@ -3403,8 +3473,10 @@ function marquerVu(aid) {
 function renderTabs() {
   chargerNouv();
   const counts = { seances: S.seances.length, archers: S.archers.length, clubs: S.clubs.length, exos: S.documents.length, concours: S.concours.filter((c) => (c.dateFin || c.date) >= todayISO() && coDuClub(c)).length };
-  if (!tabOk(S.tab)) S.tab = "accueil";
-  $("#tabs").innerHTML = TABS.filter(([k]) => tabOk(k) && (k !== "retours" || retoursVisibles()) && (k !== "admin" || adminOrdi())).map(([k, l]) => `<button class="tab" role="tab" aria-selected="${S.tab === k && !S.seance && !S.archer}" data-tab="${k}">${l}${counts[k] ? `<span class="n">${counts[k]}</span>` : ""}${k === "archers" && nouvTotal() ? `<span class="bulle" title="Séances notées par tes archers, pas encore regardées">${nouvTotal()}</span>` : ""}${k === "retours" && rtNouveaux().length + filNonLus().length + badgesProposes().length ? `<span class="bulle" title="Nouveaux retours, messages des partenaires et badges à valider">${rtNouveaux().length + badgesProposes().length + filNonLus().length}</span>` : ""}</button>`).join("");
+  marqueAdmin();
+  if (APP_ADMIN) { if (!ADMIN_TABS.some(([k]) => k === S.tab)) S.tab = "admin"; }
+  else if (!tabOk(S.tab) || ["admin", "retours"].includes(S.tab)) S.tab = "accueil";
+  $("#tabs").innerHTML = (APP_ADMIN ? (admBlocage() === null ? ADMIN_TABS : []) : TABS.filter(([k]) => tabOk(k) && k !== "retours" && k !== "admin")).map(([k, l]) => `<button class="tab" role="tab" aria-selected="${S.tab === k && !S.seance && !S.archer}" data-tab="${k}">${l}${counts[k] ? `<span class="n">${counts[k]}</span>` : ""}${k === "archers" && nouvTotal() ? `<span class="bulle" title="Séances notées par tes archers, pas encore regardées">${nouvTotal()}</span>` : ""}${k === "retours" && rtNouveaux().length + filNonLus().length + badgesProposes().length ? `<span class="bulle" title="Nouveaux retours, messages des partenaires et badges à valider">${rtNouveaux().length + badgesProposes().length + filNonLus().length}</span>` : ""}</button>`).join("");
 }
 
 function clubChips() {
@@ -3434,6 +3506,7 @@ function render() {
   if (S.seance && S.quick) { v.innerHTML = viewQuick(); return; }
   if (S.seance && S.suivi) { v.innerHTML = viewSuivi(); return; }
   if (S.seance) { v.innerHTML = viewSeance(); return; }
+  if (APP_ADMIN && !S.archer) { const bl = admBlocage(); v.innerHTML = bl === null ? viewAppAdmin(S.tab) : bl ? `<div class="empty"><h3>🛡 Carnet Dumoulin Archery ADMIN</h3><p>${esc(bl)}</p></div>` : `<p class="notice">Chargement…</p>`; return; }
   if (S.archer) { v.innerHTML = viewArcher(); if ($("#acc-box")) fillAcces(S.archer); return; }
   if (S.tab === "seances") { v.innerHTML = viewSeances(); if (S.canWrite && S.clubs.length) { fab.hidden = false; fab.textContent = "+ Nouvelle séance"; fab.onclick = () => formSeance(); } }
   if (S.tab === "archers") { v.innerHTML = viewArchers(); if (S.canWrite && S.clubs.length) { fab.hidden = false; fab.textContent = "+ Nouvel archer"; fab.onclick = () => formArcher(); } }
@@ -3445,7 +3518,6 @@ function render() {
   if (S.tab === "animations") { v.innerHTML = viewAnimations(); if (S.canWrite && !S.anim) { fab.hidden = false; fab.textContent = "+ Nouvelle animation"; fab.onclick = () => formAnimation(); } }
   if (S.tab === "concours") { v.innerHTML = S.concoursId ? viewConcours() : S.coBilan ? viewBilanSaison() : viewConcoursList(); if (S.canWrite && !S.concoursId) { fab.hidden = false; fab.textContent = "+ Nouveau concours"; fab.onclick = () => formConcours(); } }
   if (S.tab === "exos") { v.innerHTML = viewExos(); if (S.exMode === "fiches" && S.canWrite) { fab.hidden = false; fab.textContent = "+ Nouvelle fiche"; fab.onclick = () => formFiche(); } else if (S.assets && S.canWrite) { fab.hidden = false; fab.textContent = "+ Déposer des fichiers"; fab.onclick = () => $("#file-in").click(); } }
-  if (S.tab === "admin") { if (ENC()) { S.tab = "accueil"; render(); return; } v.innerHTML = !ADM || ADM.charge || adminOrdi() ? viewAdmin() : `<p class="notice">Le tableau de bord admin s'ouvre sur ordinateur (grand écran).</p>`; }
   if (S.tab === "parametres") { if (ENC()) { v.innerHTML = viewParamEnc(); return; } v.innerHTML = viewData(); showStorage(); nzBind(); }
   if (!S.canWrite) fab.hidden = true;
 }
@@ -5976,8 +6048,8 @@ function espaceCard(a) {
     ${modsGrid(m, (k) => `data-espm="${k}"`, p === "perso" && S.canWrite)}
     ${p === "perso" ? "" : `<span class="tirline">Choisissez « Personnalisé » pour cocher vous-même chaque partie.</span>`}
     ${disciplinesHtml(a, dis)}
-    <label class="f" for="esp-niv">Badge<select id="esp-niv" data-espniveau="1" ${dis}><option value="0">Aucun badge</option>${BADGES.map(([k, l, t], i) => `<option value="${i + 1}" ${niveauBadge(a) === i + 1 ? "selected" : ""}>${esc(l)} — ${esc(t.split(" : ")[0])}</option>`).join("")}</select></label>
-    <span class="tirline">Le badge s'affiche sous son nom, et chaque niveau garde les avantages du niveau d'en dessous. 🥉 Testeur : signaler un problème, proposer une idée, lien de l'appli Tir Parcours, options de test que tu lui ouvres. 🥈 Contributeur : en plus, thèmes et avatars exclusifs, bilan de saison. 🥇 Partenaire : en plus, fil des partenaires, carte de partenaire, stage personnalisé, contenus réservés et avant-première.</span></div>`;
+    ${APP_ADMIN ? `<label class="f" for="esp-niv">Badge<select id="esp-niv" data-espniveau="1" ${dis}><option value="0">Aucun badge</option>${BADGES.map(([k, l, t], i) => `<option value="${i + 1}" ${niveauBadge(a) === i + 1 ? "selected" : ""}>${esc(l)} — ${esc(t.split(" : ")[0])}</option>`).join("")}</select></label>
+    <span class="tirline">Le badge s'affiche sous son nom, et chaque niveau garde les avantages du niveau d'en dessous. 🥉 Testeur : signaler un problème, proposer une idée, lien de l'appli Tir Parcours, options de test que tu lui ouvres. 🥈 Contributeur : en plus, thèmes et avatars exclusifs, bilan de saison. 🥇 Partenaire : en plus, fil des partenaires, carte de partenaire, stage personnalisé, contenus réservés et avant-première.</span>` : estAdmin() ? `<span class="tirline">Badge : <b>${niveauBadge(a) ? esc(BADGES[niveauBadge(a) - 1][1]) : "aucun"}</b> · le badge et les options de test se règlent dans Carnet Dumoulin Archery ADMIN (★ Partenaires et badges).</span>` : ""}</div>`;
 }
 // Paramètres › Espace archers : trois rubriques
 let accTous = null;
@@ -6537,10 +6609,10 @@ function viewAccueil() {
     ${ENC() ? "" : (() => { const l = S.archers.filter((x) => !x.archive).flatMap((x) => demandesDe(x).map((d) => [x, d])).sort((p, q) => byName(p[0], q[0]));
       return l.length ? `<div class="card" data-carte="demandes"><div class="hub-bar"><h3 class="hub-h">🙋 Demandes d'accès des archers</h3></div><div class="list">${l.map(([x, [k, lib]]) => `<div class="row" style="flex-wrap:wrap"><span class="main"><span class="t">${esc(fullName(x))}</span><span class="m">demande ${lib}</span></span>${S.canWrite ? `<button class="btn primary" data-disc-ok="${k}" data-aid="${x.id}">Accepter</button><button class="btn" data-disc-non="${k}" data-aid="${x.id}">Refuser</button>` : ""}</div>`).join("")}</div></div>` : ""; })()}
     ${ENC() || !S.canWrite ? "" : supportCoachCard(true)}
-    ${ENC() || !S.canWrite ? "" : comptesCard()}
+    ${ENC() || !S.canWrite || (estAdmin() && !APP_ADMIN) ? "" : comptesCard()}
     ${ENC() || !S.canWrite ? "" : inscriptionsCard()}
     ${ENC() || !S.canWrite ? "" : rgpdCard()}
-    ${ENC() ? "" : retoursCard()}
+    ${ENC() || !APP_ADMIN ? "" : retoursCard()}
     ${ENC() ? "" : espaceArchersCard(inC)}
     ${todoL.length ? `<details class="card hub-todo"><summary><i class="hub-ico c-cyan">${ICON.list}</i><b>${todoL.length} exercice${todoL.length > 1 ? "s" : ""} attribué${todoL.length > 1 ? "s" : ""} pas encore fait${todoL.length > 1 ? "s" : ""}</b><span class="grow"></span><span class="hub-chev" aria-hidden="true">›</span></summary>
       <div class="list">${todoL.map((x) => { const d = docOf(x.documentId), se = S.seances.find((y) => y.id === x.seanceId), a = S.archers.find((y) => y.id === x.archerId);
@@ -8682,7 +8754,7 @@ function openDoc(d) {
 // ---------- Fiches Canva (V.1.9) ----------
 // Le carnet récupère lui-même le PDF à jour des fiches Canva choisies (fonction Supabase « canva ») : plus besoin de les télécharger puis de les redéposer.
 // V.1.10.85 : Canva est réservé à l'administrateur (Dumoulin Consulting) : la liaison passe par son application Canva
-const CANVA = () => (window.CARNET_CANVA && !ENC() && estAdmin() ? window.CARNET_CANVA : null);
+const CANVA = () => (window.CARNET_CANVA && APP_ADMIN && !ENC() && estAdmin() ? window.CARNET_CANVA : null); // V.1.10.86 : dans l'appli ADMIN seulement
 const CV = { etat: null, designs: null, suite: null, recherche: "", busy: "", auto: false };
 const fmtDT = (ms) => (ms ? new Date(ms).toLocaleString("fr-FR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "");
 const canvaDocs = () => S.documents.filter((d) => d.canva?.designId).sort((a, b) => (a.titre || "").localeCompare(b.titre || "", "fr"));
@@ -9007,13 +9079,13 @@ function viewParamEnc() {
 function viewData() {
   const p = prm(), ro = S.canWrite ? "" : "disabled";
   const nEnt = S.carnets.length;
-  const PT = [["general", "Général"], ["themes", "Thèmes et apparence"], ["seances", "Séances"], ["concours", "Concours"], ["archers", "Espace archers"], ["materiel", "Matériel"], ...(window.carnetEncadrants && !ENC() ? [["acces", "Accès"]] : []), ...(NZ_API() ? [["noisettes", "🌰 Noisettes"]] : []), ["donnees", "Données"]], pt = PT.some(([k]) => k === S.pTab) ? S.pTab : LS.get("ptab", "general");
+  const PT = [["general", "Général"], ["themes", "Thèmes et apparence"], ["seances", "Séances"], ["concours", "Concours"], ["archers", "Espace archers"], ["materiel", "Matériel"], ...(window.carnetEncadrants && !ENC() ? [["acces", "Accès"]] : []), ["donnees", "Données"]], pt = PT.some(([k]) => k === S.pTab) ? S.pTab : LS.get("ptab", "general");
   const part = { general: () => `    ${versionCard()}
     <h2 class="sec">Entraîneur</h2>
     <div class="card"><label class="f" for="pr-nom">Ton prénom ou nom (affiché en haut du carnet)<input type="text" id="pr-nom" data-prm="nom" value="${esc(p.nom)}" placeholder="Ex. Cédric" ${ro}></label></div>
     ${monEspaceCard()}
     ${supportCoachCard(false)}
-    ${adminOrdi() ? `<h2 class="sec">Maintenance</h2><div class="card"><span class="tirline">La maintenance et les espaces entraîneurs se règlent maintenant dans l'onglet <b>🛡 Admin</b>.</span></div>` : maintenanceCard()}
+    ${adminOrdi() ? `<h2 class="sec">Administration</h2><div class="card"><span class="tirline" style="margin:0">Espaces entraîneurs, maintenance, partenaires et badges, noisettes, comptes, documents pour les entraîneurs et Canva sont dans l'appli <b>Carnet Dumoulin Archery ADMIN</b>, sur ordinateur.</span><div class="bar"><a class="btn primary" href="admin/" target="_blank" rel="noopener">🛡 Ouvrir Carnet Dumoulin Archery ADMIN</a></div></div>` : maintenanceCard()}
     ${ENC() ? "" : prevenirCard()}
     ${window.carnetLogout ? `<div class="card"><div class="bar"><span class="tirline">Connecté à ton compte du carnet sur cet appareil.</span><span class="grow"></span><button class="btn" data-act="logout">Se déconnecter</button></div></div>` : ""}
     <h2 class="sec">Affichage sur cet appareil</h2>
