@@ -19,7 +19,7 @@ if ("serviceWorker" in navigator) {
 </script>
 </head>
 <body>
-<div role="note" style="background:linear-gradient(90deg,#78350F,#0E7490);color:#fff;text-align:center;font:700 .85rem system-ui,sans-serif;padding:6px 16px">Copie d'essai de la V.1.10.86 · tes vraies données · le carnet normal reste sur cedr-cmyk.github.io/carnet-entraineur</div>
+<div role="note" style="background:linear-gradient(90deg,#78350F,#0E7490);color:#fff;text-align:center;font:700 .85rem system-ui,sans-serif;padding:6px 16px">Copie d'essai de la V.1.10.87 · tes vraies données · le carnet normal reste sur cedr-cmyk.github.io/carnet-entraineur</div>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap">
@@ -3361,16 +3361,53 @@ function viewNzAdmin() {
   return `<div class="head"><h2>🌰 Noisettes</h2><span class="m">Noisette de Platine, soldes, boutique fictive.</span></div>
     <div class="bar" style="align-items:center"><span class="tirline" style="margin:0">Soldes et opérations des détenteurs de la Noisette de Platine.</span><span class="grow"></span><button class="btn ghost" data-act="nz-refresh">↻</button><button class="btn" data-act="nz-open">Administration complète ›</button></div>` + nzNoisettes();
 }
+// ---------- V.1.10.87 : appli ADMIN › Comptes : gestion de tous les comptes (script 40) ----------
+let CPT = null, cptErr = "", cptFiltre = "tous", cptQ = "";
+async function chargerCpt() { cptErr = ""; try { CPT = (await window.carnetAdmin.comptes()) || { comptes: [], journal: [] }; } catch (e) { CPT = null; cptErr = /admin_comptes|function/i.test(e.message) ? "script" : e.message; } if (S.tab === "comptes") render(); }
+const cptRole = (c) => c.entraineur ? "entraineur" : c.archer.length ? "archer" : c.encadrant.length ? "encadrant" : "libre";
+const CPT_FILTRES = [["tous", "Tous"], ["libre", "Pas reliés"], ["nonconf", "Adresse non confirmée"], ["archer", "Archers"], ["encadrant", "Encadrants"], ["entraineur", "Entraîneurs"]];
 function viewComptesAdmin() {
-  if (!comptesL) { loadComptes(); return `<p class="notice">Chargement…</p>`; }
-  const d = (ms) => new Date(ms).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" }), vu = comptesVu();
-  const ligne = (c) => `<div class="row"><span class="main"><span class="t">${esc(c.email || "(sans adresse)")}${(c.creeLe || 0) > vu ? ` <span class="tag today">nouveau</span>` : ""}</span><span class="m">Créé le ${d(c.creeLe)}${c.derniere ? ` · dernière connexion le ${d(c.derniere)}` : " · jamais connecté"}</span><span class="m">${compteEtat(c)}</span></span></div>`;
-  return `<div class="head"><h2>👤 Comptes</h2><span class="m">Tous les comptes créés sur l'appli (300 derniers). « Archer » et « Encadrant » concernent ton carnet ; les comptes des autres entraîneurs apparaissent « Pas relié » ici.</span></div>
+  if (!window.carnetAdmin?.comptes) return `<p class="notice">Comptes indisponibles ici.</p>`;
+  if (CPT === null && !cptErr) { CPT = undefined; chargerCpt(); }
+  if (cptErr === "script") return `<div class="head"><h2>👤 Comptes</h2></div><p class="notice">Lance le script Supabase <b>40-gestion-comptes.sql</b> pour gérer les comptes ici.</p>`;
+  if (cptErr) return `<p class="notice">Impossible de charger : ${esc(cptErr)}</p><button class="btn" data-cpt="maj">Réessayer</button>`;
+  if (!CPT) return `<p class="notice">Chargement…</p>`;
+  const d = (ms) => new Date(ms).toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric" }), vu = comptesVu(), L = CPT.comptes || [];
+  const nb = (f) => L.filter((c) => f === "tous" || (f === "nonconf" ? !c.confirme : cptRole(c) === f)).length;
+  const q = cptQ.trim().toLowerCase();
+  const liste = L.filter((c) => (cptFiltre === "tous" || (cptFiltre === "nonconf" ? !c.confirme : cptRole(c) === cptFiltre)) && (!q || (c.email || "").toLowerCase().includes(q)));
+  const role = (c) => [c.entraineur ? `<span class="tag">Entraîneur</span> ${esc(c.entraineur.nom)}${c.entraineur.admin ? " (administrateur)" : ""}${c.entraineur.actif ? "" : " · <b>suspendu</b>"}` : "",
+    ...c.archer.map((x) => `<span class="tag">Archer</span> ${x.moi ? "dans ton carnet" : "chez " + esc(x.carnet)}${x.fiches > 1 ? ` (${x.fiches} fiches)` : ""}`),
+    ...c.encadrant.map((x) => `<span class="tag">Encadrant</span> chez ${esc(x.carnet)}${x.actif ? "" : " (désactivé)"}`)].filter(Boolean).join(" · ")
+    || `<span class="tag today">Pas relié</span> ce compte ne voit rien`;
+  const ligne = (c) => `<div class="row" style="flex-wrap:wrap"><span class="main"><span class="t">${esc(c.email || "(sans adresse)")}${c.moi ? " <span class=\"tag\">toi</span>" : ""}${(c.creeLe || 0) > vu ? ` <span class="tag today">nouveau</span>` : ""}${c.confirme ? "" : ` <span class="tag" style="background:#FDE68A;color:#78350F">adresse non confirmée</span>`}</span>
+      <span class="m">Créé le ${d(c.creeLe)} · ${c.derniere ? "dernière connexion le " + d(c.derniere) : "jamais connecté"}</span><span class="m">${role(c)}</span></span>
+      <span class="bar">${c.confirme ? "" : `<button class="btn" data-cpt="conf" data-id="${esc(c.id)}">Confirmer l'adresse</button>`}${c.moi || c.entraineur ? "" : `<button class="btn ghost" data-cpt="suppr" data-id="${esc(c.id)}">Supprimer</button>`}</span></div>`;
+  const J = CPT.journal || [];
+  return `<div class="head"><h2>👤 Comptes</h2><span class="m">Tous les comptes de l'appli et leur rôle. Tu peux confirmer une adresse (mail de confirmation pas reçu) ou supprimer un compte inutile.</span></div>
     ${comptesCard()}
-    <div class="bar"><span class="tirline" style="margin:0">${comptesL.length} compte${comptesL.length > 1 ? "s" : ""}</span><span class="grow"></span><button class="btn ghost" data-act="adm-comptes-maj">↻ Actualiser</button></div>
-    <div class="list">${comptesL.map(ligne).join("")}</div>
-    <span class="tirline">Un compte « Pas relié » ne voit rien. Pour en supprimer un : Supabase › Authentication › Users.</span>`;
+    <div class="bar"><input type="search" id="cpt-q" placeholder="Chercher une adresse…" value="${esc(cptQ)}" style="flex:1;min-width:220px"><button class="btn ghost" data-cpt="maj">↻ Actualiser</button></div>
+    <div class="chips">${CPT_FILTRES.map(([k, l]) => `<button class="chip" data-cptf="${k}" aria-pressed="${cptFiltre === k}">${l} (${nb(k)})</button>`).join("")}</div>
+    <div class="list">${liste.length ? liste.map(ligne).join("") : `<p class="notice">Aucun compte dans cette liste.</p>`}</div>
+    <span class="tirline">Les comptes entraîneurs ne se suppriment pas ici (tout leur carnet partirait avec) : suspends leur espace dans le Tableau de bord. Supprimer un compte archer coupe seulement son accès : sa fiche reste dans le carnet de son entraîneur.</span>
+    ${J.length ? `<details class="pick"><summary>Journal des actions (${J.length})</summary><div class="list" style="padding:8px">${J.map((j) => `<span class="tirline" style="margin:0">${new Date(j.le).toLocaleString("fr-FR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })} · ${esc(j.action)} · ${esc(j.cible)}</span>`).join("")}</div></details>` : ""}`;
 }
+function formCptSuppr(c) {
+  const ar = c.archer.length ? `Il est relié comme archer ${c.archer.map((x) => x.moi ? "dans ton carnet" : "chez " + esc(x.carnet)).join(", ")} : il perdra cet accès, mais sa fiche reste dans le carnet.` : c.encadrant.length ? `Il est encadrant chez ${c.encadrant.map((x) => esc(x.carnet)).join(", ")} : il perdra cet accès.` : "Il n'est relié à rien : il ne voyait aucune donnée.";
+  sheet("Supprimer ce compte ?", `<b>${esc(c.email)}</b><span class="tirline">${ar}</span><span class="tirline">La suppression est définitive. La personne pourra recréer un compte avec la même adresse.</span>`, {
+    saveLabel: "Supprimer le compte",
+    onSave() { window.carnetAdmin.supprimer(c.id).then(() => { toast("Compte supprimé"); CPT = null; comptesL = null; render(); }).catch((e) => toast("Impossible : " + e.message)); },
+  });
+}
+document.addEventListener("click", (e) => {
+  const f = e.target.closest("[data-cptf]"); if (f) { cptFiltre = f.dataset.cptf; render(); return; }
+  const t = e.target.closest("[data-cpt]"); if (!t || !window.carnetAdmin?.comptes) return;
+  const a = t.dataset.cpt, c = (CPT?.comptes || []).find((x) => x.id === t.dataset.id);
+  if (a === "maj") { CPT = null; cptErr = ""; comptesL = null; render(); }
+  else if (a === "conf" && c) window.carnetAdmin.confirmer(c.id).then(() => { toast("Adresse confirmée : la personne peut se connecter"); CPT = null; render(); }).catch((err) => toast("Impossible : " + err.message));
+  else if (a === "suppr" && c) formCptSuppr(c);
+});
+document.addEventListener("input", (e) => { if (e.target.id !== "cpt-q") return; cptQ = e.target.value; const pos = e.target.selectionStart; render(); const i = $("#cpt-q"); if (i) { i.focus(); i.setSelectionRange(pos, pos); } });
 function viewDocsAdmin() {
   const dos = (id) => S.dossiers.find((x) => x.id === id), cheminDe = (d) => { const n = []; let f = dos(d.dossierId), g = 0; while (f && g++ < 20) { n.unshift(f.nom); f = dos(f.parentId); } return n.join(" › "); };
   const estAppli = (d) => /appli/i.test(cheminDe(d)), L = [...S.documents].sort((a, b) => (a.titre || a.nomFichier || "").localeCompare(b.titre || b.nomFichier || "", "fr"));

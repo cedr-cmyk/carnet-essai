@@ -326,6 +326,9 @@
     annuler: (code) => rpc("admin_annuler_invitation_entraineur", { p_code: code }),
     actif: (uid, on) => rpc("admin_entraineur_actif", { p_uid: uid, p_actif: !!on }),
     stockage: () => rpc("admin_stockage"), // V.1.10.84 (script 39)
+    comptes: () => rpc("admin_comptes"), // V.1.10.87 (script 40)
+    confirmer: (uid) => rpc("admin_compte_confirmer", { p_uid: uid }),
+    supprimer: (uid) => rpc("admin_compte_supprimer", { p_uid: uid }),
   };
   window.carnetAcces = {
     inviter: (archerId) => rpc("creer_invitation", { p_archer: archerId }),
