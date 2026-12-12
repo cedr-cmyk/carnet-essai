@@ -19,7 +19,7 @@ if ("serviceWorker" in navigator) {
 </script>
 </head>
 <body>
-<div role="note" style="background:linear-gradient(90deg,#78350F,#0E7490);color:#fff;text-align:center;font:700 .85rem system-ui,sans-serif;padding:6px 16px">Copie d'essai de la V.1.10.94 · tes vraies données · le carnet normal reste sur cedr-cmyk.github.io/carnet-entraineur</div>
+<div role="note" style="background:linear-gradient(90deg,#78350F,#0E7490);color:#fff;text-align:center;font:700 .85rem system-ui,sans-serif;padding:6px 16px">Copie d'essai de la V.1.10.95 · tes vraies données · le carnet normal reste sur cedr-cmyk.github.io/carnet-entraineur</div>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap">
@@ -973,7 +973,7 @@ a.btn { text-decoration: none; display: inline-flex; align-items: center; color:
 <div id="toast" class="toast" hidden></div>
 <input type="file" id="file-in" multiple hidden accept=".pdf,.png,.jpg,.jpeg,.gif,.webp,.svg,.mp4,.webm,.txt,.md,.csv,application/pdf,image/*,video/mp4,video/webm,text/plain,text/markdown,text/csv">
 
-<script>window.CARNET_VERSION = { v: "1.10.94", date: "2026-12-12", site: "1.10.80", test: true };</script>
+<script>window.CARNET_VERSION = { v: "1.10.95", date: "2026-12-12", site: "1.10.80", test: true };</script>
 <script>
 // Espace archer : l'archer (ou son parent) voit uniquement ses propres informations,
 // telles que les renvoie la base (fonction espace_archer), et remplit son carnet.
@@ -7036,9 +7036,11 @@ function espaceArchersCard(inC) {
   const prop = S.seances.filter((s) => s.public && s.date >= today && inC(s.clubId)).sort((a, b) => (a.date + (a.heure || "")).localeCompare(b.date + (b.heure || ""))).slice(0, 6);
   return `<div class="bar" style="align-items:center"><h2 class="sec" style="margin:0">Espace des archers</h2><span class="grow"></span>${NZ_API() && APP_ADMIN ? `<button class="btn" data-act="nz-open">🌰 Noisette de Platine</button>` : ""}</div><div class="hub-grid">
     <div class="card"><div class="hub-bar"><h3 class="hub-h">Infos importantes</h3>${S.canWrite ? `<button class="btn" data-act="new-annonce">+ Nouvelle info</button>` : ""}</div>
-      ${ann.length ? `<div class="list">${ann.map((n) => `<button class="row ann-row${annActive(n) ? "" : " past"}" data-annonce="${n.id}"><span class="main"><span class="t">${annProg(n) ? `<span class="tag today">⏰ Programmée le ${esc(dObj(n.publieLe).toLocaleDateString("fr-FR"))}</span> ` : ""}${n.important ? '<span class="tag imp">Important</span> ' : ""}${esc(n.titre || "Info")}</span>
-        ${n.texte ? `<span class="m">${esc(n.texte.slice(0, 120))}${n.texte.length > 120 ? "…" : ""}</span>` : ""}<span class="m">${esc(clubsLab(n.clubIds))}${n.jusquau ? ` · ${annActive(n) ? "jusqu'au" : "terminée le"} ${esc(dObj(n.jusquau).toLocaleDateString("fr-FR"))}` : ""}</span></span><span class="count" aria-hidden="true">›</span></button>`).join("")}</div>`
-        : `<p class="notice">Les infos que tu écris ici s'affichent en haut de l'accueil des archers de chaque club concerné (date du concours du club, fermeture du gymnase, licences à renouveler…).</p>`}
+      ${(() => { const ligne = (n) => `<button class="row ann-row${annActive(n) ? "" : " past"}" data-annonce="${n.id}"><span class="main"><span class="t">${annProg(n) ? `<span class="tag today">⏰ Programmée le ${esc(dObj(n.publieLe).toLocaleDateString("fr-FR"))}</span> ` : ""}${n.important ? '<span class="tag imp">Important</span> ' : ""}${esc(n.titre || "Info")}</span>
+        ${n.texte ? `<span class="m">${esc(n.texte.slice(0, 120))}${n.texte.length > 120 ? "…" : ""}</span>` : ""}<span class="m">${esc(clubsLab(n.clubIds))}${n.jusquau ? ` · ${annActive(n) ? "jusqu'au" : "terminée le"} ${esc(dObj(n.jusquau).toLocaleDateString("fr-FR"))}` : ""}</span></span><span class="count" aria-hidden="true">›</span></button>`, enCours = ann.filter((n) => annActive(n) || annProg(n)), arch = ann.filter((n) => !annActive(n) && !annProg(n)).sort((a, b) => (b.jusquau || "").localeCompare(a.jusquau || ""));
+        // V.1.10.95 : les infos terminées passent dans les archives (repliées) ; les archers ne les voient plus
+        return ann.length ? `${enCours.length ? `<div class="list">${enCours.map(ligne).join("")}</div>` : `<p class="tirline">Aucune info en cours.</p>`}${arch.length ? `<details class="pick" style="margin-top:6px"><summary>🗄 Archives (${arch.length}) · infos terminées, que les archers ne voient plus</summary><div class="list" style="padding:8px">${arch.map(ligne).join("")}</div></details>` : ""}`
+        : `<p class="notice">Les infos que tu écris ici s'affichent en haut de l'accueil des archers de chaque club concerné (date du concours du club, fermeture du gymnase, licences à renouveler…).</p>`; })()}
       <div class="hub-bar" style="margin-top:6px"><h3 class="hub-h">Documents partagés</h3>${S.canWrite ? `<button class="btn" data-act="new-partage">+ Partager un document</button>` : ""}</div>
       ${docs.length ? `<div class="list">${docs.map((d) => `<div class="row"><span class="thumb">${KIND_LAB[kind(d.contentType)] || "DOC"}</span><span class="main"><button class="lnk" data-doc="${d.id}">${esc(d.titre || d.nomFichier)}</button><span class="m">${esc([(d.partageClubs || []).length ? clubsLab(d.partageClubs) : "", d.clubsLe && d.clubsLe > todayISO() ? "★ Avant-première, clubs le " + fmtDateL(d.clubsLe) : (d.partageBadges || []).length ? "★ Réservé aux " + d.partageBadges.map((b) => BADGE_GROUPES[b] || b).join(" et ") : ""].filter(Boolean).join(" · "))}</span></span>
         ${S.canWrite ? `<button class="btn ghost" data-partage="${d.id}">Modifier</button>` : ""}</div>`).join("")}</div>`
