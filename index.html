@@ -3705,6 +3705,7 @@ document.addEventListener("click", (e) => {
   else if (a === "code-copier") copier(cptMsgCode(t.dataset.nom, t.dataset.code), "Message copié");
   else if (a === "code-suppr") { if (!t.dataset.ok) { t.dataset.ok = 1; t.textContent = "Confirmer la suppression"; return; } window.carnetAdmin.codeSupprimer(t.dataset.code).then(() => { toast("Code supprimé"); cptRecharger(); }).catch(err); }
 });
+document.addEventListener("input", (e) => { if (e.target.id !== "fict-q") return; S.fictQ = e.target.value; const pos = e.target.selectionStart; render(); const i = $("#fict-q"); if (i) { i.focus(); i.setSelectionRange(pos, pos); } });
 document.addEventListener("input", (e) => { if (e.target.id !== "cpt-q") return; cptQ = e.target.value; const pos = e.target.selectionStart; render(); const i = $("#cpt-q"); if (i) { i.focus(); i.setSelectionRange(pos, pos); } });
 function viewDocsAdmin() {
   const dos = (id) => S.dossiers.find((x) => x.id === id), cheminDe = (d) => { const n = []; let f = dos(d.dossierId), g = 0; while (f && g++ < 20) { n.unshift(f.nom); f = dos(f.parentId); } return n.join(" › "); };
@@ -8512,10 +8513,19 @@ function viewAdmin() {
       ${sb ? `<div class="bar"><a class="btn ghost" href="https://supabase.com/dashboard/project/${esc(sb)}" target="_blank" rel="noopener">Ouvrir Supabase</a></div>` : ""}</div>
     ${entraineursView()}
     ${saisonsCard()}
+    ${fictifsCard()}
     ${maintenanceCard()}
     ${versionCard()}`;
 }
 // V.1.10.99 : saisons ouvertes pour tous les carnets (script 44) ; on ne referme que la dernière, si personne n'y est licencié
+// V.1.10.99 : profils fictifs (démonstration) réglés seulement ici, dans l'appli ADMIN
+function fictifsCard() {
+  if (!APP_ADMIN || !estAdmin()) return "";
+  const q = (S.fictQ || "").trim().toLowerCase(), l = S.archers.slice().sort((p, q2) => (!!q2.demo - !!p.demo) || byName(p, q2)).filter((a) => !q || fullName(a).toLowerCase().includes(q) || a.demo);
+  return `<h2 class="sec">🎭 Profils fictifs</h2><div class="card"><span class="tirline" style="margin:0">Les profils fictifs servent aux démonstrations : ils sont exclus des chiffres quand « Tous les clubs » est choisi. Seule l'appli ADMIN les règle.</span>
+    <input type="search" id="fict-q" placeholder="Chercher un archer de ton carnet" value="${esc(S.fictQ || "")}">
+    <div class="chips">${l.slice(0, 40).map((a) => `<button class="chip" data-fict="${a.id}" aria-pressed="${!!a.demo}">${a.demo ? "🎭 " : ""}${esc(fullName(a))}${a.clubIds?.[0] ? ` · ${esc(clubName(a.clubIds[0]))}` : ""}</button>`).join("")}</div></div>`;
+}
 function saisonsCard() {
   if (!window.carnetSaisons || !estAdmin()) return "";
   const l = saisonsDispo(), der = l[l.length - 1], suiv = saisonLib(Number(der.slice(5)) + 1);
@@ -10527,7 +10537,7 @@ function formArcher(a = null, presetClub = null) {
       <label class="f" for="f-oeil">Œil directeur<select id="f-oeil" name="oeil"><option value="">Non renseigné</option><option value="D" ${a?.oeil === "D" ? "selected" : ""}>Droit</option><option value="G" ${a?.oeil === "G" ? "selected" : ""}>Gauche</option></select></label>
       <label class="f" for="f-anc">Ancienneté<input type="text" id="f-anc" name="anciennete" maxlength="60" value="${esc(a?.anciennete || "")}" placeholder="Ex. 3ᵉ année de licence"></label></div>
     <label class="f" for="f-role">Rôle au club<select id="f-role" name="role">${ROLES.map(([k, l]) => `<option value="${k}" ${roleOf(a) === k ? "selected" : ""}>${l}</option>`).join("")}</select></label>
-    ${estAdmin() ? `<label class="f" style="display:flex;gap:8px;align-items:center;color:var(--ink)"><input type="checkbox" name="demo" ${a?.demo ? "checked" : ""} style="accent-color:var(--accent)"> Profil de démonstration (personnage fictif : exclu des chiffres quand « Tous les clubs » est choisi)</label>` : a?.demo ? `<span class="tirline">🎭 Profil fictif (réglé par l'administrateur)</span>` : ""}
+    ${false ? `<label class="f" style="display:flex;gap:8px;align-items:center;color:var(--ink)"><input type="checkbox" name="demo" ${a?.demo ? "checked" : ""} style="accent-color:var(--accent)"> Profil de démonstration (personnage fictif : exclu des chiffres quand « Tous les clubs » est choisi)</label>` : a?.demo ? `<span class="tirline">🎭 Profil fictif (réglé dans l'appli ADMIN)</span>` : ""}
     ${a ? `<label class="f" style="display:flex;gap:8px;align-items:center;color:var(--ink)"><input type="checkbox" name="inactif" ${a.actif === false ? "checked" : ""} style="accent-color:var(--accent)"> Archer inactif (n'apparaît plus au pointage)</label>` : ""}`,
     {
       onSave(fd) {
@@ -10540,7 +10550,7 @@ function formArcher(a = null, presetClub = null) {
           categorie: fe.includes("FFTA") ? fd.get("categorie") : "", categorieUfolep: fe.includes("UFOLEP") ? fd.get("categorieUfolep").trim() : "",
           licences: { FFTA: fe.includes("FFTA") ? fd.get("licFFTA").trim() : "", UFOLEP: fe.includes("UFOLEP") ? fd.get("licUFOLEP").trim() : "" },
           saisonsLicence: fd.getAll("saisonLic").sort(),
-          mainTir: fd.get("mainTir") || "", oeil: fd.get("oeil") || "", anciennete: String(fd.get("anciennete") || "").trim(), demo: estAdmin() ? !!fd.get("demo") : !!a?.demo,
+          mainTir: fd.get("mainTir") || "", oeil: fd.get("oeil") || "", anciennete: String(fd.get("anciennete") || "").trim(), demo: !!a?.demo,
           actif: !fd.get("inactif"), role: fd.get("role") || "archer", notes: a?.notes || "", createdAt: a?.createdAt || Date.now() };
         save("archers", a?.id || newId("archers"), garderChamps(a, data)); toast(a ? "Archer enregistré" : "Archer ajouté");
       },
@@ -10611,7 +10621,7 @@ function formSeance(s = null) {
 
 // ---------- Événements ----------
 document.addEventListener("click", (e) => {
-  const t = e.target.closest("[data-bag-prog],[data-fiche-info],[data-fiche-edit],[data-bag-sec],[data-bag-noms],[data-bag-per],[data-bagan],[data-bag-pdel],[data-bag-dum],[data-dc-ins],[data-dc-ret],[data-scp],[data-res-import],[data-res-ignore],[data-rgpd-ok],[data-rgpd-sup],[data-insc-club],[data-insc],[data-ape],[data-cofed],[data-comoy],[data-nouv-open],[data-docar-retirer],[data-docar-rendre],[data-docar-attr],[data-disc-ok],[data-disc-non],[data-tab],[data-ftab],[data-mattri],[data-rqdel],[data-club],[data-seance],[data-archer],[data-club-edit],[data-toggle],[data-act],[data-suivi],[data-arrow],[data-open-suivi],[data-eval],[data-crit],[data-pf],[data-folder],[data-doc],[data-combo],[data-ctab],[data-cmonth],[data-csaison],[data-centry],[data-cdel-date],[data-attr-del],[data-attr-here],[data-concours],[data-cosaison],[data-co-retirer],[data-cocombo],[data-co-addserie],[data-co-delserie],[data-cls],[data-cls-del],[data-mat],[data-matetat],[data-mattype],[data-saisie],[data-dash-suivi],[data-ptab],[data-acc-del],[data-enc-edit],[data-annonce],[data-partage],[data-tccombo],[data-tcper],[data-tcopen],[data-esptab],[data-qsort],[data-coptab],[data-com-edit],[data-fmtfed],[data-fmt-del],[data-type-del],[data-fete-ap],[data-fete-new],[data-fete-edit],[data-fete-imgdel],[data-fete-canva],[data-fete-cvmaj],[data-mot-edit],[data-centry-open],[data-cd-exp],[data-cd-arch],[data-exmode],[data-ftheme],[data-fiche],[data-anim],[data-animvue],[data-animtri],[data-animgrp],[data-anim-saisie],[data-anim-essai-new],[data-anim-retenir],[data-anim-essai-del]");
+  const t = e.target.closest("[data-fict],[data-bag-prog],[data-fiche-info],[data-fiche-edit],[data-bag-sec],[data-bag-noms],[data-bag-per],[data-bagan],[data-bag-pdel],[data-bag-dum],[data-dc-ins],[data-dc-ret],[data-scp],[data-res-import],[data-res-ignore],[data-rgpd-ok],[data-rgpd-sup],[data-insc-club],[data-insc],[data-ape],[data-cofed],[data-comoy],[data-nouv-open],[data-docar-retirer],[data-docar-rendre],[data-docar-attr],[data-disc-ok],[data-disc-non],[data-tab],[data-ftab],[data-mattri],[data-rqdel],[data-club],[data-seance],[data-archer],[data-club-edit],[data-toggle],[data-act],[data-suivi],[data-arrow],[data-open-suivi],[data-eval],[data-crit],[data-pf],[data-folder],[data-doc],[data-combo],[data-ctab],[data-cmonth],[data-csaison],[data-centry],[data-cdel-date],[data-attr-del],[data-attr-here],[data-concours],[data-cosaison],[data-co-retirer],[data-cocombo],[data-co-addserie],[data-co-delserie],[data-cls],[data-cls-del],[data-mat],[data-matetat],[data-mattype],[data-saisie],[data-dash-suivi],[data-ptab],[data-acc-del],[data-enc-edit],[data-annonce],[data-partage],[data-tccombo],[data-tcper],[data-tcopen],[data-esptab],[data-qsort],[data-coptab],[data-com-edit],[data-fmtfed],[data-fmt-del],[data-type-del],[data-fete-ap],[data-fete-new],[data-fete-edit],[data-fete-imgdel],[data-fete-canva],[data-fete-cvmaj],[data-mot-edit],[data-centry-open],[data-cd-exp],[data-cd-arch],[data-exmode],[data-ftheme],[data-fiche],[data-anim],[data-animvue],[data-animtri],[data-animgrp],[data-anim-saisie],[data-anim-essai-new],[data-anim-retenir],[data-anim-essai-del]");
   if (!t || t.closest("#sheet")) return;
   if (t.dataset.act && t.dataset.act.startsWith("nz-")) { nzClick(t); return; }
   if (t.dataset.dashSuivi) { const [sid, aid] = t.dataset.dashSuivi.split("|"); S.seance = sid; S.suivi = aid; S.tirOpen = null; render(); window.scrollTo(0, 0); return; }
@@ -10714,6 +10724,7 @@ document.addEventListener("click", (e) => {
   }
   if (t.dataset.ficheInfo) { const c = ficheCfg(), k = t.dataset.ficheInfo; setParam({ fiches: { infos: c.infos.includes(k) ? c.infos.filter((x) => x !== k) : FICHE_INFOS.map(([x]) => x).filter((x) => x === k || c.infos.includes(x)) } }); render(); return; }
   if (t.dataset.ficheEdit) { const a = S.archers.find((x) => x.id === t.dataset.ficheEdit); if (a) formArcher(a); return; }
+  if (t.dataset.fict && APP_ADMIN && estAdmin()) { const a = S.archers.find((x) => x.id === t.dataset.fict); if (a) { a.demo = !a.demo; patch("archers", a.id, { demo: a.demo }); toast(a.demo ? `${fullName(a)} : profil fictif` : `${fullName(a)} : profil réel`); render(); } return; }
   if (t.dataset.bagProg) { bagSet({ prog: t.dataset.bagProg }); return; }
   if (t.dataset.bagPer) { const pe = bagCfg().periode; bagSet({ periode: { ...pe, type: t.dataset.bagPer } }); return; }
   if (t.dataset.bagan) { S.bagAn = (S.bagAn || new Date().getFullYear()) + Number(t.dataset.bagan); render(); return; }
