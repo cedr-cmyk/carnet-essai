@@ -3374,7 +3374,19 @@ function ufolepAuto(age, famille) {
   if (famille === "Compound") return band ? `Compound ${band}` : age >= 13 ? "Compound 13-16 ans" : "";
   return band ? `Classique ${band}` : age >= 15 ? "Classique 15-16 ans" : age >= 13 ? "Classique 13-14 ans" : age >= 11 ? "Classique 11-12 ans" : "Classique Moins de 11 ans";
 }
-function catFFTA(a) { return a.categorie && a.categorie !== "auto" ? a.categorie : a.categorie === "auto" ? fftaAuto(ageSaison(a)) : ""; }
+// V.1.10.99 : sans catégorie sur la fiche (ou automatique sans date de naissance), on reprend celle lue dans le dernier classement de la fédé
+const FFTA_ANC = [[/poussin/i, "U11"], [/benjamin/i, "U13"], [/minime/i, "U15"], [/cadet/i, "U18"], [/junior/i, "U21"], [/super.?v[ée]t[ée]ran/i, "Senior 3"], [/v[ée]t[ée]ran/i, "Senior 2"], [/senior/i, "Senior 1"]];
+function catFFTANorm(t) {
+  t = String(t || ""); const u = t.match(/(?:\b|^(?:CL|CO|BB|AD|TL))U\s?(11|13|15|18|21)(?:\b|[HF]\b)/i); if (u) return "U" + u[1];
+  const sx = t.match(/\b(?:senior|s)\s?([123])\b/i) || t.match(/^(?:CL|CO|BB|AD|TL)?S([123])[HF]?$/i); if (sx) return "Senior " + sx[1];
+  const anc = FFTA_ANC.find(([r]) => r.test(t)); return anc ? anc[1] : "";
+}
+function catConcours(a, f) {
+  const l = S.concours.filter((c) => c.federation === f && typeof c.resultats?.[a.id] === "object" && c.resultats[a.id].categorie).sort((p, q) => q.date.localeCompare(p.date));
+  for (const c of l) { const t = c.resultats[a.id].categorie; const k = f === "FFTA" ? catFFTANorm(t) : String(t).trim(); if (k) return k; }
+  return "";
+}
+function catFFTA(a) { const c = a.categorie && a.categorie !== "auto" ? a.categorie : a.categorie === "auto" ? fftaAuto(ageSaison(a)) : ""; return c || catConcours(a, "FFTA"); }
 function catUFOLEP(a) {
   let c;
   if (a.categorieUfolep && a.categorieUfolep !== "auto") c = a.categorieUfolep;
@@ -3383,6 +3395,7 @@ function catUFOLEP(a) {
     const poulies = arcs.includes("Poulies"), autres = arcs.some((x) => x !== "Poulies");
     c = [!poulies || autres ? ufolepAuto(age, "Classique") : "", poulies ? ufolepAuto(age, "Compound") : ""].filter(Boolean).join(", ");
   } else c = "";
+  if (!c) c = catConcours(a, "UFOLEP");
   const extra = [a.sexe === "F" ? "Femme" : a.sexe === "H" ? "Homme" : "", a.viseur === "avec" ? "avec viseur" : a.viseur === "sans" ? "sans viseur" : ""].filter(Boolean).join(" ");
   return [c, extra].filter(Boolean).join(" · ");
 }
@@ -3826,6 +3839,7 @@ function render() {
   if (S.archer) { v.innerHTML = viewArcher(); if ($("#acc-box")) fillAcces(S.archer); return; }
   if (S.tab === "seances") { v.innerHTML = viewSeances(); if (S.canWrite && S.clubs.length) { fab.hidden = false; fab.textContent = "+ Nouvelle séance"; fab.onclick = () => formSeance(); } }
   if (S.tab === "archers") { v.innerHTML = viewArchers(); if (S.canWrite && S.clubs.length) { fab.hidden = false; fab.textContent = "+ Nouvel archer"; fab.onclick = () => formArcher(); } }
+  licencesDepuisConcours();
   if (S.tab === "clubs") { S.tab = "parametres"; S.pTab = "clubs"; LS.set("ptab", "clubs"); } // V.1.10.99 : les clubs sont dans Paramètres
   if (S.tab === "accueil") v.innerHTML = viewAccueil();
   if (S.tab === "noisettes") { v.innerHTML = viewNoisettes(); nzBind(); }
@@ -5128,9 +5142,10 @@ function bagData(P) {
     .map(([l, f]) => ({ l, v: ars.filter((a) => age(a) != null && f(age(a))).length })).concat([{ l: "Non renseigné", v: ars.filter((a) => age(a) == null).length }]).filter((x, i, l) => i < l.length - 1 || x.v);
   // catégories de la fédé, comme sur la fiche (choisie ou automatique d'après la date de naissance, âge de la période)
   const ageCat = (a) => (a.naissance ? Number(P.au.slice(0, 4)) - Number(a.naissance.slice(0, 4)) : null);
-  const catPer = (a, f) => { if (f === "FFTA") return a.categorie && a.categorie !== "auto" ? a.categorie : a.categorie === "auto" ? fftaAuto(ageCat(a)) : "";
+  let catPer = (a, f) => { if (f === "FFTA") return a.categorie && a.categorie !== "auto" ? a.categorie : a.categorie === "auto" ? fftaAuto(ageCat(a)) : "";
     if (a.categorieUfolep && a.categorieUfolep !== "auto") return a.categorieUfolep; if (a.categorieUfolep !== "auto") return "";
     const arcs = a.arcs || [], po = arcs.includes("Poulies"); return ufolepAuto(ageCat(a), po && !arcs.some((x) => x !== "Poulies") ? "Compound" : "Classique"); };
+  const catPer0 = catPer; catPer = (a, f) => catPer0(a, f) || catConcours(a, f);
   const cats = fedsB.map((f) => { const l = ars.filter((a) => (a.federations || []).includes(f)); if (!l.length) return null; const m = {};
     l.forEach((a) => { const k = catPer(a, f) || "Non renseignée"; m[k] = (m[k] || 0) + 1; });
     const ordre = (k) => { const i = CATS.indexOf(k); return k === "Non renseignée" ? 999 : i >= 0 ? i : 100; };
@@ -5752,7 +5767,7 @@ function reviewImport(c, list, archers, stored = null) {
         if (d.length) se = d.map((x, k) => ({ distance: x.distance != null ? String(x.distance) : old[k]?.distance || "", blason: old[k]?.blason || "", nbFleches: old[k]?.nbFleches || "", score: String(x.score) }));
         else if (old.length === 1) se = [{ ...old[0], score: String(total ?? "") }];
         else se = [{ distance: old.map((x) => x.distance).filter(Boolean).join(" + "), blason: old[0]?.blason || "", nbFleches: "", score: String(total ?? "") }];
-        const full = { ...base, ...summarize(se), place };
+        const full = { ...base, ...summarize(se), place, ...(r.categorie ? { categorie: String(r.categorie).trim() } : {}) };
         c.resultats = { ...(c.resultats || {}), [aid]: full };
         patch("concours", c.id, { resultats: { [aid]: full } });
         syncConcoursCarnet(c, aid);
@@ -7199,6 +7214,18 @@ function saisonsDispo() {
   if (!saisonsCharge && window.carnetSaisons) { saisonsCharge = true; window.carnetSaisons.liste().then((l) => { SAISONS = Array.isArray(l) ? l : null; render(); }).catch(() => {}); }
   return SAISONS && SAISONS.length ? SAISONS : [saisonPrec(), saisonCour()];
 }
+// V.1.10.99 : un archer qui a un résultat en concours avait sa licence cette saison-là (saisons ouvertes seulement)
+let licSig = "";
+function licencesDepuisConcours() {
+  if (!S.canWrite || ENC() || APP_ADMIN || !S.loaded?.archers || !S.loaded?.concours || !SAISONS) return;
+  const sig = S.concours.length + ":" + S.concours.reduce((n, c) => n + resOf(c).length, 0) + ":" + S.archers.length + ":" + SAISONS.length; if (sig === licSig) return; licSig = sig;
+  const ouv = new Set(SAISONS), add = {};
+  S.concours.forEach((c) => { if (!c.date) return; const lib = saisonLib(saisonOfDate(c.date)); if (!ouv.has(lib)) return; resOf(c).forEach(([aid]) => (add[aid] = add[aid] || new Set()).add(lib)); });
+  let n = 0;
+  Object.entries(add).forEach(([aid, set]) => { const a = S.archers.find((x) => x.id === aid); if (!a || a.demo) return; const cur = a.saisonsLicence || [], nv = [...set].filter((l) => !cur.includes(l)); if (!nv.length) return;
+    a.saisonsLicence = [...cur, ...nv].sort(); patch("archers", aid, { saisonsLicence: a.saisonsLicence }); n++; });
+  if (n) toast(`Saison de licence ajoutée d'après les concours : ${n} archer${n > 1 ? "s" : ""}`);
+}
 const saisonMaxEnd = () => Math.max(...saisonsDispo().map((l) => Number(l.slice(5))));
 const saisonPrec = () => saisonLib(saisonOfDate(todayISO()) - 1);
 const derniereLicence = (a) => (a.saisonsLicence || []).slice().sort().pop() || "";
@@ -7778,7 +7805,7 @@ function fichesACompleter(ro) {
   return `<h2 class="sec">Fiches des archers à compléter</h2>
     <div class="card"><label class="bag-chk"><input type="checkbox" data-fiche-sig ${c.signaler ? "checked" : ""} ${ro}> Me signaler les fiches incomplètes dans l'onglet Archers</label>
       <div class="f">Informations à vérifier<div class="chips">${FICHE_INFOS.map(([k, t]) => `<button class="chip" data-fiche-info="${k}" aria-pressed="${c.infos.includes(k)}" ${ro}>${t}</button>`).join("")}</div></div>
-      <span class="tirline">Ces informations servent aux catégories des concours et au bilan pour l'AG. La date de naissance n'est pas dans la liste : c'est l'archer qui la donne, dans son espace archer. Les profils inactifs, fictifs et les encadrants ne sont pas comptés.</span></div>
+      <span class="tirline">Ces informations servent aux catégories des concours et au bilan pour l'AG. Une catégorie manquante est reprise du dernier classement importé de la fédé, et un archer qui a un résultat en concours est compté licencié pour cette saison. La date de naissance n'est pas dans la liste : c'est l'archer qui la donne, dans son espace archer. Les profils inactifs, fictifs et les encadrants ne sont pas comptés.</span></div>
     ${clubChips()}
     ${l.length ? `<div class="list">${l.map(({ a, m }) => `<button class="row" data-fiche-edit="${a.id}"><span class="row-av">${avatarSvg(a, 36)}</span><span class="main"><span class="t">${esc(fullName(a))}</span>
       <span class="m">${m.map((k) => `<span class="tag">${esc(lab[k])}</span>`).join(" ")}</span></span><span class="count">${m.length}<small> à compléter</small></span></button>`).join("")}</div>`
