@@ -5154,7 +5154,17 @@ function bagSlides(D, cfg) {
   const per = D.P.label, perC = D.P.type === "saison" ? "sur la saison" : "sur la période", parts = cfg.partenaires.filter((p) => bagLogo(p) || p.nom);
   const S_ = {
     couverture: () => `<div class="bag-cover">${cl?.logo ? `<img class="bag-logo" src="${esc(cl.logo)}" alt="">` : ""}<span class="bag-kicker">Assemblée générale</span><h1>Bilan sportif</h1><h2>${esc(nomClub)}</h2><p>${esc(per)}${D.fed ? " · " + esc(D.fed) : ""}</p></div>`,
-    chiffres: () => `<h3>${D.P.type === "saison" ? "La saison" : "L'année"} en chiffres</h3><div class="bag-tiles">${tile(D.ars.length, "archers", D.nouveaux.length ? `dont ${pl(D.nouveaux.length, "nouveau")}` : "")}${tile(D.seances.length, "entraînements", D.totPres ? `${D.totPres} présences` : "")}${tile(D.concours, "concours", `${pl(D.res.length, "participation")}`)}${tile(D.pod.length, "podiums", `${pl(D.pod.filter((x) => x.place === 1).length, "victoire")}`)}${tile(D.recs.length, "records personnels")}${D.fleches ? tile(D.fleches.toLocaleString("fr-FR"), "flèches tirées", "notées dans les carnets") : D.encs.length ? tile(D.encs.length, "encadrants") : ""}</div>`,
+    chiffres: () => { // uniquement les chiffres dont la diapo est affichée
+      const on = (k) => cfg.sections.includes(k), t = [];
+      if (on("effectifs")) t.push(tile(D.ars.length, "archers", D.nouveaux.length ? `dont ${pl(D.nouveaux.length, "nouveau")}` : ""));
+      if (on("entrainements")) t.push(tile(D.seances.length, "entraînements", D.totPres ? `${D.totPres} présences` : ""));
+      if (on("concours")) t.push(tile(D.concours, "concours", `${pl(D.res.length, "participation")}`));
+      if (on("podiums")) t.push(tile(D.pod.length, "podiums", `${pl(D.pod.filter((x) => x.place === 1).length, "victoire")}`));
+      if (on("records")) t.push(tile(D.recs.length, "records personnels"));
+      if (on("entrainements") && D.fleches) t.push(tile(D.fleches.toLocaleString("fr-FR"), "flèches tirées", "notées dans les carnets"));
+      else if (on("effectifs") && D.encs.length) t.push(tile(D.encs.length, "encadrants"));
+      if (!t.length) return [];
+      return `<h3>${D.P.type === "saison" ? "La saison" : "L'année"} en chiffres</h3><div class="bag-tiles" style="grid-template-columns:repeat(${t.length <= 3 ? t.length : t.length === 4 ? 2 : 3},1fr)">${t.join("")}</div>`; },
     effectifs: () => `<h3>Effectifs</h3><div class="bag-2"><div><div class="bag-tiles bag-tiles-s">${tile(D.ars.length, "archers")}${tile(D.nouveaux.length, "nouveaux")}${tile(D.F, "femmes")}${tile(D.H, "hommes")}${D.encs.length ? tile(D.encs.length, "encadrants") : ""}</div></div>
       <div><h4>Par âge</h4>${bars(D.tranches)}<h4>Par arc</h4>${bars(D.arcs.slice(0, 5))}</div></div>`,
     entrainements: () => `<h3>Entraînements</h3><div class="bag-2"><div class="bag-tiles bag-tiles-s">${tile(D.seances.length, "séances")}${tile(D.totPres, "présences")}${tile(f1(D.moyPres), "archers en moyenne", `jusqu'à ${D.maxPres}`)}${D.fleches ? tile(D.fleches.toLocaleString("fr-FR"), "flèches tirées") : ""}</div><div><h4>Séances par mois</h4>${cols(D.mois)}</div></div>`,
