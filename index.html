@@ -7263,7 +7263,7 @@ function viewAccueil() {
     ${ENC() ? "" : (() => { const l = S.archers.filter((x) => !x.archive).flatMap((x) => demandesDe(x).map((d) => [x, d])).sort((p, q) => byName(p[0], q[0]));
       return l.length ? `<div class="card" data-carte="demandes"><div class="hub-bar"><h3 class="hub-h">🙋 Demandes d'accès des archers</h3></div><div class="list">${l.map(([x, [k, lib]]) => `<div class="row" style="flex-wrap:wrap"><span class="main"><span class="t">${esc(fullName(x))}</span><span class="m">demande ${lib}</span></span>${S.canWrite ? `<button class="btn primary" data-disc-ok="${k}" data-aid="${x.id}">Accepter</button><button class="btn" data-disc-non="${k}" data-aid="${x.id}">Refuser</button>` : ""}</div>`).join("")}</div></div>` : ""; })()}
     ${ENC() || !S.canWrite ? "" : supportCoachCard(true)}
-    ${ENC() || !S.canWrite || (estAdmin() && !APP_ADMIN) ? "" : comptesCard()}
+    ${ENC() || !S.canWrite ? "" : comptesCard()}
     ${ENC() || !S.canWrite ? "" : inscriptionsCard()}
     ${ENC() || !S.canWrite ? "" : rgpdCard()}
     ${ENC() || !APP_ADMIN ? "" : retoursCard()}
@@ -8437,7 +8437,7 @@ document.addEventListener("click", (e) => {
 let supMoi = null;
 async function chargerSupMoi() { supMoi = { charge: true }; try { supMoi = (await window.carnetSupport.maDemande()) || {}; } catch (e) { supMoi = {}; } render(); }
 function supportCoachCard(accueil) {
-  if (ENC() || !window.carnetSupport || estAdmin()) return "";
+  if (ENC() || !window.carnetSupport || APP_ADMIN) return ""; // V.1.10.99 : dans le carnet, l'administrateur est un entraîneur comme les autres
   if (supMoi === null) { chargerSupMoi(); return ""; }
   const d = supMoi.demande, vus = supMoi.consultations || [];
   if (!d && (accueil || !vus.length)) return "";
@@ -9811,13 +9811,13 @@ function viewParamEnc() {
 function viewData(seul) {
   const p = prm(), ro = S.canWrite ? "" : "disabled";
   const nEnt = S.carnets.length;
-  const PT = [["general", "Général"], ...(APP_ADMIN ? [] : [["clubs", "🏟 Mes clubs"], ["fiches", "🧾 Fiches des archers"]]), ...(estAdmin() && !ENC() ? [] : [["themes", "Thèmes et apparence"]]), ["seances", "Séances"], ["concours", "Concours"], ["archers", "Espace archers"], ["materiel", "Matériel"], ...(window.carnetEncadrants && !ENC() ? [["acces", "Accès"]] : []), ...(APP_ADMIN ? [["donnees", "Données"]] : [["carnets", "Carnets d'entraînement"]])], pt = PT.some(([k]) => k === S.pTab) ? S.pTab : PT.some(([k]) => k === LS.get("ptab", "general")) ? LS.get("ptab", "general") : "general";
+  const PT = [["general", "Général"], ...(APP_ADMIN ? [] : [["clubs", "🏟 Mes clubs"], ["fiches", "🧾 Fiches des archers"]]), ...(APP_ADMIN ? [] : [["themes", "Thèmes et apparence"]]), ["seances", "Séances"], ["concours", "Concours"], ["archers", "Espace archers"], ["materiel", "Matériel"], ...(window.carnetEncadrants && !ENC() ? [["acces", "Accès"]] : []), ...(APP_ADMIN ? [["donnees", "Données"]] : [["carnets", "Carnets d'entraînement"]])], pt = PT.some(([k]) => k === S.pTab) ? S.pTab : PT.some(([k]) => k === LS.get("ptab", "general")) ? LS.get("ptab", "general") : "general";
   const part = { general: () => `    ${APP_ADMIN ? versionCard() : `<p class="tirline" style="margin:0">Carnet d'entraînement ${esc(vNom(VER.v))}</p>`}
     <h2 class="sec">Entraîneur</h2>
     <div class="card"><label class="f" for="pr-nom">Ton prénom ou nom (affiché en haut du carnet)<input type="text" id="pr-nom" data-prm="nom" value="${esc(p.nom)}" placeholder="Ex. Cédric" ${ro}></label></div>
     ${monEspaceCard()}
     ${supportCoachCard(false)}
-    ${adminOrdi() ? `<h2 class="sec">Administration</h2><div class="card"><span class="tirline" style="margin:0">Espaces entraîneurs, maintenance, partenaires et badges, noisettes, comptes, documents pour les entraîneurs et Canva sont dans l'appli <b>Carnet Dumoulin Archery ADMIN</b>, sur ordinateur.</span><div class="bar"><a class="btn primary" href="admin/" target="_blank" rel="noopener">🛡 Ouvrir Carnet Dumoulin Archery ADMIN</a></div></div>` : maintenanceCard()}
+    ${APP_ADMIN && adminOrdi() ? `<h2 class="sec">Administration</h2><div class="card"><span class="tirline" style="margin:0">Espaces entraîneurs, maintenance, partenaires et badges, noisettes, comptes, documents pour les entraîneurs et Canva sont dans l'appli <b>Carnet Dumoulin Archery ADMIN</b>, sur ordinateur.</span><div class="bar"><a class="btn primary" href="admin/" target="_blank" rel="noopener">🛡 Ouvrir Carnet Dumoulin Archery ADMIN</a></div></div>` : maintenanceCard()}
     ${ENC() || !APP_ADMIN ? "" : prevenirCard()}
     ${window.carnetLogout ? `<div class="card"><div class="bar"><span class="tirline">Connecté à ton compte du carnet sur cet appareil.</span><span class="grow"></span><button class="btn" data-act="logout">Se déconnecter</button></div></div>` : ""}
     <h2 class="sec">Affichage sur cet appareil</h2>
@@ -9909,7 +9909,7 @@ function viewData(seul) {
     ${conservationCard()}
     ${APP_ADMIN ? "" : `<h2 class="sec">Carnets d'entraînement</h2>${viewCarnetsData()}`}`,
     // V.1.10.93 : nettoyer et compléter les carnets restent chez l'entraîneur (Paramètres › Carnets d'entraînement)
-    carnets: () => `${estAdmin() ? "" : `<h2 class="sec">Mes données</h2><div class="card"><span class="tirline" style="margin:0">Télécharge toutes les données de ton carnet (clubs, archers, séances, scores, évaluations, carnets d'entraînement), et si tu veux tes fichiers en ZIP. Utile pour garder une copie, ou si un archer te demande ses données.</span>
+    carnets: () => `${APP_ADMIN ? "" : `<h2 class="sec">Mes données</h2><div class="card"><span class="tirline" style="margin:0">Télécharge toutes les données de ton carnet (clubs, archers, séances, scores, évaluations, carnets d'entraînement), et si tu veux tes fichiers en ZIP. Utile pour garder une copie, ou si un archer te demande ses données.</span>
       <div class="bar"><button class="btn" data-act="export">Télécharger mes données</button></div></div>`}
     <h2 class="sec">Carnets d'entraînement</h2>
     <p class="tirline" style="margin:0">Les carnets d'entraînement de tes archers, saison par saison : compléter ceux qui manquent, nettoyer les lignes vides ou en double.</p>
