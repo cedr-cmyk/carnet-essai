@@ -3329,6 +3329,7 @@ function appliquerAnim(on) { document.documentElement.toggleAttribute("data-fete
 window.CarnetFete = { jour: (c) => feteDuJour(c), appliquer: (k, anim = true, cfg) => { appliquerFete(k, cfg); appliquerAnim(k && anim); }, message: (k, cfg) => feteMessage(k, new Date(), cfg), banniere: (k, c, b, m) => banniereFete(k, c, b, m), liste: FETES };
 window.CarnetCible = { svg: (t) => targetSvg(t), face: (t) => faceOf(t), scoreAt: (f, r) => scoreAt(f, r), groupe: (t) => groupStats(t), carte: (t, a, s) => tirCarte(t, a, s), viewer: (t, s, a, o) => tirViewer(t, s, a, o), bilan: (t, o) => tirBilan(t, o) };
 const ARCS = ["Classique", "Poulies", "Barebow", "Arc droit", "Arc chasse"];
+const ARCS_UFO = ["Sarbacane", "Fléchettes"]; // V.1.10.99 : à la place d'un arc, pour l'UFOLEP
 const CATS = ["U11", "U13", "U15", "U18", "U21", "Senior 1", "Senior 2", "Senior 3"];
 const FEDS = ["FFTA", "UFOLEP"];
 const UCATS = {
@@ -5210,7 +5211,7 @@ function bagSlides(D, cfg) {
       const cats = catsL.length ? catsL : D.cats, arcs = L && L.arcs && Object.keys(L.arcs).length ? Object.entries(L.arcs).map(([l, v]) => ({ l: LIC_ARCS[l] || l, v })).sort((p, q) => q.v - p.v) : D.arcs;
       const tot = L ? L.total : D.ars.length, F = L ? L.F || 0 : D.F, H = L ? L.H || 0 : D.H;
       return [`<h3>Effectifs</h3><div class="bag-2"><div><div class="bag-tiles bag-tiles-s">${tile(tot, L ? "licenciés" : "archers", L ? `dont ${D.ars.length} dans le carnet` : "")}${tile(D.nouveaux.length, "nouveaux")}${tile(F, "femmes")}${tile(H, "hommes")}${L?.loisir ? tile(L.loisir, "licences loisir", `${tot - L.loisir} en compétition`) : D.encs.length ? tile(D.encs.length, "encadrants") : ""}</div></div>
-      <div>${cats.length ? `<h4>Par fédération</h4>${bars(cats.map((c) => ({ l: c.f, v: c.n })))}` : `<h4>Par âge</h4>${bars(D.tranches)}`}<h4>Par arc</h4>${bars(arcs.slice(0, 5))}${(() => { const sa = L ? L.sarbacane || 0 : D.ars.filter((a) => (a.ufolepDisciplines || []).includes("Sarbacane")).length, fl = L ? L.flechettes || 0 : D.ars.filter((a) => (a.ufolepDisciplines || []).includes("Fléchettes")).length;
+      <div>${cats.length ? `<h4>Par fédération</h4>${bars(cats.map((c) => ({ l: c.f, v: c.n })))}` : `<h4>Par âge</h4>${bars(D.tranches)}`}<h4>Par arc</h4>${bars(arcs.slice(0, 5))}${(() => { const sa = L ? L.sarbacane || 0 : D.ars.filter((a) => (a.arcs || []).includes("Sarbacane")).length, fl = L ? L.flechettes || 0 : D.ars.filter((a) => (a.arcs || []).includes("Fléchettes")).length;
         return sa || fl ? `<h4>Autres disciplines UFOLEP</h4>${bars([{ l: "Sarbacane", v: sa }, { l: "Fléchettes", v: fl }].filter((x) => x.v))}` : ""; })()}</div></div>`,
       ...cats.map((c) => `<h3>Catégories ${esc(c.f)} <small>${pl(c.n, L ? "licencié" : "archer")}</small></h3>${c.l.length > 9 ? `<div class="bag-2"><div>${bars(c.l.slice(0, Math.ceil(c.l.length / 2)))}</div><div>${bars(c.l.slice(Math.ceil(c.l.length / 2)))}</div></div>` : bars(c.l)}`)]; },
     entrainements: () => `<h3>Entraînements</h3><div class="bag-2"><div class="bag-tiles bag-tiles-s">${tile(D.seances.length, "séances")}${tile(D.totPres, "présences")}${tile(f1(D.moyPres), "archers en moyenne", `jusqu'à ${D.maxPres}`)}${D.fleches ? tile(D.fleches.toLocaleString("fr-FR"), "flèches tirées") : ""}</div><div><h4>Séances par mois</h4>${cols(D.mois)}</div></div>`,
@@ -5344,7 +5345,7 @@ function licCorrespond(recs, fed, lib) {
     if (!(a.federations || []).includes(fed)) up.federations = [...(a.federations || []), fed];
     if (saisonsDispo().includes(lib) && !(a.saisonsLicence || []).includes(lib)) up.saisonsLicence = [...(a.saisonsLicence || []), lib].sort();
     if (fed === "UFOLEP" && !a.viseur && /viseur/.test(r.arc || "")) up.viseur = /avec/.test(r.arc) ? "avec" : "sans";
-    const dis = [...(a.ufolepDisciplines || [])]; if (r.sarb && !dis.includes("Sarbacane")) dis.push("Sarbacane"); if (r.flechettes && !dis.includes("Fléchettes")) dis.push("Fléchettes"); if (fed === "UFOLEP" && dis.length !== (a.ufolepDisciplines || []).length) up.ufolepDisciplines = dis;
+    const dis = [...(a.arcs || [])]; if (r.sarb && !dis.includes("Sarbacane")) dis.push("Sarbacane"); if (r.flechettes && !dis.includes("Fléchettes")) dis.push("Fléchettes"); if (fed === "UFOLEP" && dis.length !== (a.arcs || []).length) up.arcs = dis;
     if (fed === "UFOLEP" && r.sarb && !a.categorieSarbacane) up.categorieSarbacane = r.sarb;
     return { a, up }; }).filter(Boolean);
 }
@@ -5353,10 +5354,10 @@ function licNouvel(r, fed, lib) {
   const comp = /poulies/i.test(r.arc || ""), visu = /avec viseur/i.test(r.arc || "") ? "avec" : /sans viseur/i.test(r.arc || "") ? "sans" : "";
   const famille = comp ? "Arc compound" : "Arc classique", ucat = fed === "UFOLEP" && UCATS[famille].includes(r.cat) ? `${famille.replace("Arc ", "")} ${r.cat}` : "";
   const nomP = (t) => String(t || "").toLowerCase().replace(/(^|[\s'’-])(\p{L})/gu, (m, a, b) => a + b.toUpperCase());
-  return { prenom: nomP(r.prenom), nom: String(r.nom || "").trim().toUpperCase(), clubIds: [S.club], arcs: comp ? ["Poulies"] : visu === "avec" ? ["Classique"] : [], federations: [fed],
+  return { prenom: nomP(r.prenom), nom: String(r.nom || "").trim().toUpperCase(), clubIds: [S.club], arcs: [...(comp ? ["Poulies"] : visu === "avec" ? ["Classique"] : []), ...(fed === "UFOLEP" && r.sarb ? ["Sarbacane"] : []), ...(fed === "UFOLEP" && r.flechettes ? ["Fléchettes"] : [])], federations: [fed],
     naissance: "", sexe: r.sexe || "", viseur: fed === "UFOLEP" ? visu : "", categorie: fed === "FFTA" ? (CATS.includes(r.cat) ? r.cat : "auto") : "", categorieUfolep: fed === "UFOLEP" ? ucat || "auto" : "",
     licences: { FFTA: "", UFOLEP: "", [fed]: r.licence || "" }, saisonsLicence: saisonsDispo().includes(lib) ? [lib] : [], actif: true, role: "archer",
-    ...(fed === "UFOLEP" && (r.sarb || r.flechettes) ? { ufolepDisciplines: [r.sarb ? "Sarbacane" : "", r.flechettes ? "Fléchettes" : ""].filter(Boolean), categorieSarbacane: r.sarb || "" } : {}),
+    ...(fed === "UFOLEP" && r.sarb ? { categorieSarbacane: r.sarb } : {}),
     importLicencies: lib, // saison de la liste : ne compte pas comme une première licence
     notes: `Créé depuis la liste des licenciés ${lib}${r.loisir ? " (licence loisir)" : ""}.`, createdAt: Date.now() };
 }
@@ -5366,7 +5367,7 @@ async function licImport(f) {
   const fed0 = lu?.gestarc ? "UFOLEP" : feds[0] || "FFTA", recsDe = (fed) => (lu?.gestarc ? lu.gestarc : licRecs(lu, fed, Number(lib.slice(5))));
   if (!recsDe(fed0).length) { toast("Aucun licencié trouvé dans ce fichier"); return; }
   let fed = fed0, recs = recsDe(fed), R = licAgreg(recs, fed), C = licCorrespond(recs, fed, lib);
-  const LAB = { sexe: "sexe", licences: "n° de licence", federations: "fédé", saisonsLicence: `saison ${lib}`, viseur: "viseur", ufolepDisciplines: "sarbacane ou fléchettes", categorieSarbacane: "catégorie sarbacane" };
+  const LAB = { sexe: "sexe", licences: "n° de licence", federations: "fédé", saisonsLicence: `saison ${lib}`, viseur: "viseur", arcs: "sarbacane ou fléchettes", categorieSarbacane: "catégorie sarbacane" };
   const vue = () => `<div class="bag-lic"><b>${R.total} licencié${R.total > 1 ? "s" : ""}</b> · ${R.F} femme${R.F > 1 ? "s" : ""} · ${R.H} homme${R.H > 1 ? "s" : ""}${R.total - R.F - R.H > 0 ? ` · ${R.total - R.F - R.H} sans sexe lu` : ""}${R.loisir ? ` · dont ${R.loisir} en licence loisir` : ""}${R.sarbacane ? ` · ${R.sarbacane} en sarbacane` : ""}${R.flechettes ? ` · ${R.flechettes} en fléchettes` : ""}</div>
     <div class="chips">${Object.entries(Object.values(R.cats)[0]).map(([k, v]) => `<span class="chip">${esc(k)} · ${v}</span>`).join("")}</div>
     ${R.arcs ? `<div class="chips">${Object.entries(R.arcs).map(([k, v]) => `<span class="chip">${esc(k)} · ${v}</span>`).join("")}</div>` : ""}
@@ -10509,7 +10510,7 @@ function formArcher(a = null, presetClub = null) {
       <label class="f" for="f-tel2">Téléphone d'un parent<input type="tel" id="f-tel2" name="tel2" value="${esc(a?.tel2 || "")}" placeholder="Pour un archer mineur" autocomplete="off"></label></div>
     <span class="tirline">Pour le prévenir par SMS en cas de problème sur l'appli (Paramètres › Prévenir mes archers). Visible par toi (et tes encadrants qui voient les archers), pas par les autres archers.</span>
     <div class="f">Club(s)<div class="checks">${S.clubs.map((c) => `<label><input type="checkbox" name="club" value="${c.id}" ${clubIds.includes(c.id) ? "checked" : ""}>${esc(c.nom)}</label>`).join("")}</div></div>
-    <div class="f">Type(s) d'arc<div class="checks">${ARCS.map((x) => `<label><input type="checkbox" name="arc" value="${x}" ${(a?.arcs || []).includes(x) ? "checked" : ""}>${x}</label>`).join("")}</div></div>
+    <div class="f">Type(s) d'arc<div class="checks">${ARCS.map((x) => `<label><input type="checkbox" name="arc" value="${x}" ${(a?.arcs || []).includes(x) ? "checked" : ""}>${x}</label>`).join("")}${ARCS_UFO.map((x) => `<label class="arc-ufo" ${feds.includes("UFOLEP") ? "" : "hidden"}><input type="checkbox" name="arc" value="${x}" ${(a?.arcs || []).includes(x) || (a?.ufolepDisciplines || []).includes(x) ? "checked" : ""}>${x} <small>(UFOLEP)</small></label>`).join("")}</div></div>
     <div class="f">Fédération(s)<div class="checks" id="fed-pick">${FEDS.map((f) => `<label><input type="checkbox" name="fed" value="${f}" ${feds.includes(f) ? "checked" : ""}>${f}</label>`).join("")}</div></div>
     <fieldset class="fedbox" data-fed="FFTA" ${feds.includes("FFTA") ? "" : "hidden"}><legend>FFTA</legend><div class="grid2">
       <label class="f" for="f-cat">Catégorie<select id="f-cat" name="categorie"><option value="auto" ${catSel === "auto" ? "selected" : ""}>Automatique (date de naissance)</option><option value="" ${catSel === "" ? "selected" : ""}>Non renseignée</option>${CATS.map((x) => `<option ${catSel === x ? "selected" : ""}>${x}</option>`).join("")}</select></label>
@@ -10518,7 +10519,7 @@ function formArcher(a = null, presetClub = null) {
       <label class="f" for="f-ucat">Catégorie<select id="f-ucat" name="categorieUfolep">${ucatOptions(ucatSel)}</select></label>
       <label class="f" for="f-ulic">N° de licence<input type="text" id="f-ulic" name="licUFOLEP" value="${esc(lic.UFOLEP)}"></label>
       <label class="f" for="f-vis">Viseur<select id="f-vis" name="viseur"><option value="">Non renseigné</option><option value="avec" ${a?.viseur === "avec" ? "selected" : ""}>Avec viseur</option><option value="sans" ${a?.viseur === "sans" ? "selected" : ""}>Sans viseur</option></select></label>
-      <div class="f" style="grid-column:1/-1">Pratique aussi (UFOLEP)<div class="checks">${["Sarbacane", "Fléchettes"].map((x) => `<label><input type="checkbox" name="ufoDisc" value="${x}" ${(a?.ufolepDisciplines || []).includes(x) ? "checked" : ""}>${x}</label>`).join("")}</div></div>
+
       <label class="f" for="f-sarb">Catégorie sarbacane<input type="text" id="f-sarb" name="categorieSarbacane" maxlength="30" list="sarb-cats" value="${esc(a?.categorieSarbacane || "")}" placeholder="Ex. D > 0.40"><datalist id="sarb-cats"><option value="D > 0.40"><option value="D <= 0.40"><option value="F"><option value="AH"></datalist></label></div></fieldset>
     <div class="f">Saison(s) de licence<div class="checks">${[...new Set([...saisonsDispo(), ...(a?.saisonsLicence || [])])].sort().map((x) => `<label><input type="checkbox" name="saisonLic" value="${x}" ${(a?.saisonsLicence || (a ? [] : [saisonCour()])).includes(x) ? "checked" : ""}>${x}</label>`).join("")}</div>
       <span class="tirline">Coche les saisons où l'archer est licencié : la liste des archers peut ensuite montrer ceux qui n'ont pas encore renouvelé.</span></div>
@@ -10534,8 +10535,8 @@ function formArcher(a = null, presetClub = null) {
         if (!prenom && !nom) { toast("Indique au moins un prénom ou un nom"); return false; }
         const cl = fd.getAll("club"); if (!cl.length) { toast("Choisis au moins un club"); return false; }
         const fe = fd.getAll("fed");
-        const data = { prenom, nom, clubIds: cl, arcs: fd.getAll("arc"), federations: fe,
-          naissance: a?.naissance || "", sexe: fd.get("sexe") || "", tel: String(fd.get("tel") || "").trim(), tel2: String(fd.get("tel2") || "").trim(), viseur: fe.includes("UFOLEP") ? fd.get("viseur") || "" : "", ufolepDisciplines: fe.includes("UFOLEP") ? fd.getAll("ufoDisc") : [], categorieSarbacane: fe.includes("UFOLEP") ? String(fd.get("categorieSarbacane") || "").trim() : "",
+        const data = { prenom, nom, clubIds: cl, arcs: fd.getAll("arc").filter((x) => !ARCS_UFO.includes(x) || fd.getAll("fed").includes("UFOLEP")), federations: fe,
+          naissance: a?.naissance || "", sexe: fd.get("sexe") || "", tel: String(fd.get("tel") || "").trim(), tel2: String(fd.get("tel2") || "").trim(), viseur: fe.includes("UFOLEP") ? fd.get("viseur") || "" : "", categorieSarbacane: fe.includes("UFOLEP") ? String(fd.get("categorieSarbacane") || "").trim() : "",
           categorie: fe.includes("FFTA") ? fd.get("categorie") : "", categorieUfolep: fe.includes("UFOLEP") ? fd.get("categorieUfolep").trim() : "",
           licences: { FFTA: fe.includes("FFTA") ? fd.get("licFFTA").trim() : "", UFOLEP: fe.includes("UFOLEP") ? fd.get("licUFOLEP").trim() : "" },
           saisonsLicence: fd.getAll("saisonLic").sort(),
@@ -10548,16 +10549,16 @@ function formArcher(a = null, presetClub = null) {
     });
   $("#fed-pick").addEventListener("change", (e) => {
     const box = document.querySelector(`.fedbox[data-fed="${e.target.value}"]`); if (box) box.hidden = !e.target.checked;
+    if (e.target.value === "UFOLEP") document.querySelectorAll("#sheet .arc-ufo").forEach((l) => { l.hidden = !e.target.checked; });
   });
   const hint = () => {
-    const n = $("#f-naiss").value, el = $("#f-agehint"); if (!el) return;
+    const n = a?.naissance || "", el = $("#f-agehint"); if (!el) return;
     if (!n) { el.textContent = "Avec la date de naissance, les catégories se calculent seules et changent d'elles-mêmes à chaque saison."; return; }
     const arcs = [...document.querySelectorAll('#sheet input[name="arc"]:checked')].map((x) => x.value);
     const tmp = { naissance: n, arcs, categorie: "auto", categorieUfolep: "auto" };
     el.textContent = `Saison ${saisonLabel()} : ${ageSaison(tmp)} ans · FFTA ${catFFTA(tmp)} · UFOLEP ${catUFOLEP(tmp) || "—"}`;
   };
   hint();
-  $("#f-naiss").addEventListener("change", hint);
   document.querySelectorAll('#sheet input[name="arc"]').forEach((x) => x.addEventListener("change", hint));
 }
 
