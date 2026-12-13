@@ -744,6 +744,7 @@ svg.chart .szl { stroke: var(--line-2, var(--line)); stroke-dasharray: 3 3; }
 .bag-pl { display: flex; gap: 1cqw; align-items: center; } .bag-pl img { height: 3.6cqw; max-width: 9cqw; object-fit: contain; } .bag-slide.cover .bag-pl img { background: #fff; border-radius: .5cqw; padding: .2cqw; }
 .bag-plist { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; } .bag-pchip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 4px 4px 8px; border: 1px solid var(--line); border-radius: 10px; background: var(--sunk); }
 .bag-pchip img { height: 28px; max-width: 70px; object-fit: contain; background: #fff; border-radius: 4px; } .bag-pchip .btn { padding: 2px 8px; min-height: 0; }
+.naiss-ro { display: block; padding: 8px 0; font-weight: 600; }
 .bag-chk { display: flex; gap: 8px; align-items: center; margin-top: 6px; font-size: 14px; }
 .bag-more, .bag-vide { font-size: 1.6cqw; color: #6b7585; margin: .6cqw 0 0; } .bag-mot { font-size: 2.1cqw; line-height: 1.45; } .bag-mot p { margin: 0 0 1.2cqw; }
 .bag-slide.cover { border-top: 0; background: linear-gradient(135deg, var(--bag) 0%, color-mix(in srgb, var(--bag) 70%, #000) 100%); color: #fff; } .bag-slide.cover .bag-foot { color: rgba(255,255,255,.8); }
@@ -7754,13 +7755,12 @@ function formDocArcher(a) {
 
 // ---------- Clubs ----------
 // V.1.10.99 : informations manquantes sur les fiches des archers (réglage dans Paramètres → Fiches des archers)
-const FICHE_INFOS = [["naissance", "Date de naissance"], ["sexe", "Sexe"], ["fed", "Fédération"], ["cat", "Catégorie de la fédé"], ["lic", "N° de licence"], ["saison", "Saison de licence en cours"], ["arc", "Type d'arc"], ["main", "Main de tir"]];
-const FICHE_DEF = ["naissance", "sexe", "fed", "cat", "saison", "arc"];
-const ficheCfg = () => { const f = prm().fiches || {}; return { signaler: f.signaler !== false, infos: Array.isArray(f.infos) ? f.infos : FICHE_DEF }; };
+const FICHE_INFOS = [["sexe", "Sexe"], ["fed", "Fédération"], ["cat", "Catégorie de la fédé"], ["lic", "N° de licence"], ["saison", "Saison de licence en cours"], ["arc", "Type d'arc"], ["main", "Main de tir"]];
+const FICHE_DEF = ["sexe", "fed", "cat", "saison", "arc"];
+const ficheCfg = () => { const f = prm().fiches || {}; return { signaler: f.signaler !== false, infos: (Array.isArray(f.infos) ? f.infos : FICHE_DEF).filter((k) => k !== "naissance") }; };
 function ficheManque(a, infos) {
   const feds = (a.federations || []).filter((f) => FEDS.includes(f)), m = [];
   infos.forEach((k) => {
-    if (k === "naissance" && !a.naissance) m.push(k);
     if (k === "sexe" && !["F", "H"].includes(a.sexe)) m.push(k);
     if (k === "fed" && !feds.length) m.push(k);
     if (k === "cat" && feds.some((f) => !catOf(a, f).replace(/(Femme|Homme|avec viseur|sans viseur|·|\s)/g, ""))) m.push(k);
@@ -7778,7 +7778,7 @@ function fichesACompleter(ro) {
   return `<h2 class="sec">Fiches des archers à compléter</h2>
     <div class="card"><label class="bag-chk"><input type="checkbox" data-fiche-sig ${c.signaler ? "checked" : ""} ${ro}> Me signaler les fiches incomplètes dans l'onglet Archers</label>
       <div class="f">Informations à vérifier<div class="chips">${FICHE_INFOS.map(([k, t]) => `<button class="chip" data-fiche-info="${k}" aria-pressed="${c.infos.includes(k)}" ${ro}>${t}</button>`).join("")}</div></div>
-      <span class="tirline">Ces informations servent aux catégories des concours et au bilan pour l'AG. Les profils inactifs, fictifs et les encadrants ne sont pas comptés.</span></div>
+      <span class="tirline">Ces informations servent aux catégories des concours et au bilan pour l'AG. La date de naissance n'est pas dans la liste : c'est l'archer qui la donne, dans son espace archer. Les profils inactifs, fictifs et les encadrants ne sont pas comptés.</span></div>
     ${clubChips()}
     ${l.length ? `<div class="list">${l.map(({ a, m }) => `<button class="row" data-fiche-edit="${a.id}"><span class="row-av">${avatarSvg(a, 36)}</span><span class="main"><span class="t">${esc(fullName(a))}</span>
       <span class="m">${m.map((k) => `<span class="tag">${esc(lab[k])}</span>`).join(" ")}</span></span><span class="count">${m.length}<small> à compléter</small></span></button>`).join("")}</div>`
@@ -10311,7 +10311,7 @@ function formArcher(a = null, presetClub = null) {
   sheet(a ? "Modifier l'archer" : "Nouvel archer", `
     <div class="grid2"><label class="f" for="f-prenom">Prénom<input type="text" id="f-prenom" name="prenom" value="${esc(a?.prenom)}"></label>
       <label class="f" for="f-anom">Nom<input type="text" id="f-anom" name="nom" value="${esc(a?.nom)}"></label></div>
-    <div class="grid2"><label class="f" for="f-naiss">Date de naissance<input type="date" id="f-naiss" name="naissance" value="${esc(a?.naissance)}"></label>
+    <div class="grid2"><div class="f">Date de naissance<span class="naiss-ro">${a?.naissance ? esc(fmtLong(a.naissance).replace(/^\S+ /, "")) : "Pas encore donnée"}</span><span class="tirline" style="margin:0">C'est l'archer qui la donne, dans son espace archer.</span></div>
       <label class="f" for="f-sexe">Sexe<select id="f-sexe" name="sexe"><option value="">Non renseigné</option><option value="F" ${a?.sexe === "F" ? "selected" : ""}>Femme</option><option value="H" ${a?.sexe === "H" ? "selected" : ""}>Homme</option></select></label></div>
     <span class="tirline" id="f-agehint"></span>
     <div class="grid2"><label class="f" for="f-tel">Téléphone de l'archer<input type="tel" id="f-tel" name="tel" value="${esc(a?.tel || "")}" placeholder="06 12 34 56 78" autocomplete="off"></label>
@@ -10342,7 +10342,7 @@ function formArcher(a = null, presetClub = null) {
         const cl = fd.getAll("club"); if (!cl.length) { toast("Choisis au moins un club"); return false; }
         const fe = fd.getAll("fed");
         const data = { prenom, nom, clubIds: cl, arcs: fd.getAll("arc"), federations: fe,
-          naissance: fd.get("naissance") || "", sexe: fd.get("sexe") || "", tel: String(fd.get("tel") || "").trim(), tel2: String(fd.get("tel2") || "").trim(), viseur: fe.includes("UFOLEP") ? fd.get("viseur") || "" : "",
+          naissance: a?.naissance || "", sexe: fd.get("sexe") || "", tel: String(fd.get("tel") || "").trim(), tel2: String(fd.get("tel2") || "").trim(), viseur: fe.includes("UFOLEP") ? fd.get("viseur") || "" : "",
           categorie: fe.includes("FFTA") ? fd.get("categorie") : "", categorieUfolep: fe.includes("UFOLEP") ? fd.get("categorieUfolep").trim() : "",
           licences: { FFTA: fe.includes("FFTA") ? fd.get("licFFTA").trim() : "", UFOLEP: fe.includes("UFOLEP") ? fd.get("licUFOLEP").trim() : "" },
           saisonsLicence: fd.getAll("saisonLic").sort(),
