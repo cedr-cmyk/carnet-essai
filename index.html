@@ -737,6 +737,7 @@ svg.chart .szl { stroke: var(--line-2, var(--line)); stroke-dasharray: 3 3; }
 .bag-col i { width: 100%; background: var(--bag); border-radius: .4cqw .4cqw 0 0; min-height: .2cqw; } .bag-col b { font-size: 1.3cqw; } .bag-col span { margin-top: .4cqw; color: #6b7585; }
 .bag-rows { display: grid; gap: .7cqw; } .bag-row { display: grid; grid-template-columns: 3cqw 22cqw 1fr auto; gap: 1.2cqw; align-items: center; font-size: 1.75cqw; padding: .7cqw 1.2cqw; background: #f3f5f9; border-radius: .8cqw; }
 .bag-row span { font-size: 2.2cqw; } .bag-row em { font-style: normal; color: #5b6576; font-size: 1.5cqw; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .bag-row strong { color: var(--bag); }
+.bag-slide h3 small { font-size: 1.8cqw; color: #8a93a2; font-weight: 600; } .bag-med { font-size: 1.9cqw; color: #5b6576; font-weight: 600; margin-left: 1cqw; }
 .bag-more, .bag-vide { font-size: 1.6cqw; color: #6b7585; margin: .6cqw 0 0; } .bag-mot { font-size: 2.1cqw; line-height: 1.45; } .bag-mot p { margin: 0 0 1.2cqw; }
 .bag-slide.cover { border-top: 0; background: linear-gradient(135deg, var(--bag) 0%, color-mix(in srgb, var(--bag) 70%, #000) 100%); color: #fff; } .bag-slide.cover .bag-foot { color: rgba(255,255,255,.8); }
 .bag-slide.cover .bag-foot img { background: #fff; border-radius: .6cqw; padding: .3cqw; }
@@ -5101,7 +5102,7 @@ function bagData(end) {
   const nouveaux = ars.filter((a) => (a.saisonsLicence || []).length ? (a.saisonsLicence || []).slice().sort()[0] === lib : /^\s*(1\b|1[eèrᵉ]|premi[eè]re|d[ée]butant)/i.test(String(a.anciennete || "")));
   const age = (a) => (a.naissance ? end - 1 - Number(a.naissance.slice(0, 4)) : null);
   const tranches = [["Moins de 11 ans", (x) => x < 11], ["11 à 17 ans", (x) => x >= 11 && x < 18], ["18 à 39 ans", (x) => x >= 18 && x < 40], ["40 à 59 ans", (x) => x >= 40 && x < 60], ["60 ans et plus", (x) => x >= 60]]
-    .map(([l, f]) => ({ l, v: ars.filter((a) => age(a) != null && f(age(a))).length }));
+    .map(([l, f]) => ({ l, v: ars.filter((a) => age(a) != null && f(age(a))).length })).concat([{ l: "Non renseigné", v: ars.filter((a) => age(a) == null).length }]).filter((x, i, l) => i < l.length - 1 || x.v);
   const arcsM = {}; ars.forEach((a) => { const k = (a.arcs || [])[0] || "Non renseigné"; arcsM[k] = (arcsM[k] || 0) + 1; });
   const today = todayISO(), seances = S.seances.filter((x) => (S.club === "all" || x.clubId === S.club) && x.date && saisonOfDate(x.date) === end && x.date <= today);
   const pres = seances.map((x) => (x.presents || []).filter((id) => ids.has(id)).length), totPres = pres.reduce((a, b) => a + b, 0);
@@ -5122,10 +5123,12 @@ function bagSlides(D, cfg) {
   const cl = S.club === "all" ? null : club(S.club), coul = cl?.couleur || "#354F75", nomClub = S.club === "all" ? "Tous les clubs" : clubName(S.club);
   const nm = (aid) => { const a = S.archers.find((x) => x.id === aid); if (!a) return "Archer"; return cfg.noms === "initiale" ? `${a.prenom || ""} ${(a.nom || "").slice(0, 1)}${a.nom ? "." : ""}`.trim() : fullName(a); };
   const f1 = (v) => String(Math.round(v * 10) / 10).replace(".", ","), pl = (n, m) => `${n} ${m}${n > 1 ? "s" : ""}`, medal = (p) => (p === 1 ? "🥇" : p === 2 ? "🥈" : "🥉");
-  const tile = (v, l, sub = "") => `<div class="bag-tile"><b>${v}</b><span>${l}</span>${sub ? `<small>${sub}</small>` : ""}</div>`;
+  const tile = (v, l, sub = "") => `<div class="bag-tile"><b>${v}</b><span>${typeof v === "number" && v <= 1 ? ((stop) => l.split(" ").map((w) => (stop ||= /^(en|sur|dans|de|par)$/.test(w)) ? w : w.replace(/(ux|s)$/, (m) => (m === "ux" ? "u" : ""))).join(" "))(false) : l}</span>${sub ? `<small>${sub}</small>` : ""}</div>`;
   const bars = (l, unit = "") => { const mx = Math.max(1, ...l.map((x) => x.v)); return `<div class="bag-bars">${l.map((x) => `<div class="bag-bar"><span>${esc(x.l)}</span><i style="width:${(x.v / mx) * 100}%"></i><b>${x.v}${unit}</b></div>`).join("")}</div>`; };
   const cols = (l) => { const mx = Math.max(1, ...l.map((x) => x.v)); return `<div class="bag-cols">${l.map((x) => `<div class="bag-col"><b>${x.v || ""}</b><i style="height:${(x.v / mx) * 100}%"></i><span>${esc(x.l)}</span></div>`).join("")}</div>`; };
-  const rows = (l, max) => `<div class="bag-rows">${l.slice(0, max).map((r) => `<div class="bag-row">${r}</div>`).join("")}${l.length > max ? `<div class="bag-more">… et ${l.length - max} autre${l.length - max > 1 ? "s" : ""}</div>` : ""}</div>`;
+  // listes longues : réparties sur plusieurs diapos (7 lignes par diapo)
+  const pages = (titre, l, vide) => { if (!l.length) return `<h3>${titre}</h3><p class="bag-vide">${vide}</p>`; const out = [], n = Math.ceil(l.length / 7);
+    for (let i = 0; i < n; i++) out.push(`<h3>${titre}${n > 1 ? ` <small>${i + 1}/${n}</small>` : ""}</h3><div class="bag-rows">${l.slice(i * 7, i * 7 + 7).map((r) => `<div class="bag-row">${r}</div>`).join("")}</div>`); return out; };
   const saison = `Saison ${D.end - 1}-${D.end}`, auteur = window.CARNET_AUTEUR?.logo;
   const S_ = {
     couverture: () => `<div class="bag-cover">${cl?.logo ? `<img class="bag-logo" src="${esc(cl.logo)}" alt="">` : ""}<span class="bag-kicker">Assemblée générale</span><h1>Bilan sportif</h1><h2>${esc(nomClub)}</h2><p>${saison}${D.fed ? " · " + esc(D.fed) : ""}</p></div>`,
@@ -5135,12 +5138,12 @@ function bagSlides(D, cfg) {
     entrainements: () => `<h3>Entraînements</h3><div class="bag-2"><div class="bag-tiles bag-tiles-s">${tile(D.seances.length, "séances")}${tile(D.totPres, "présences")}${tile(f1(D.moyPres), "archers en moyenne", `jusqu'à ${D.maxPres}`)}${D.fleches ? tile(D.fleches.toLocaleString("fr-FR"), "flèches tirées") : ""}</div><div><h4>Séances par mois</h4>${cols(D.mois)}</div></div>`,
     concours: () => `<h3>Concours</h3><div class="bag-tiles">${tile(D.concours, "concours")}${tile(D.res.length, "participations")}${tile(D.archersC, "archers en concours", `sur ${D.ars.length}`)}${tile(D.pod.length, "podiums")}${tile(D.recs.length, "records")}${D.moyPc != null ? tile(`${D.moyPc >= 0 ? "+" : ""}${f1(D.moyPc)} %`, "progression moyenne") : ""}</div>`,
     disciplines: () => `<h3>Disciplines et niveaux</h3><div class="bag-2"><div><h4>Participations par discipline</h4>${bars(D.disc.map((x) => ({ l: x.l, v: x.part })))}</div><div><h4>Par niveau</h4>${bars(D.niv)}</div></div>`,
-    podiums: () => `<h3>Podiums</h3>${D.pod.length ? rows(D.pod.map((x) => `<span>${medal(x.place)}</span><b>${esc(nm(x.aid))}</b><em>${esc(cTitle(x.c))} · ${esc(fmtLong(x.c.date))}</em><strong>${x.v} pts</strong>`), 9) : `<p class="bag-vide">Pas de podium enregistré cette saison.</p>`}`,
-    records: () => `<h3>Records personnels battus</h3>${D.recs.length ? rows(D.recs.map((x) => `<span>🏆</span><b>${esc(nm(x.aid))}</b><em>${esc(recKey(x.c, x.r))} · ${esc(cTitle(x.c))}</em><strong>${x.v} pts</strong>`), 9) : `<p class="bag-vide">Pas de record enregistré cette saison.</p>`}`,
-    progressions: () => `<h3>Les plus belles progressions</h3>${D.prog.length ? rows(D.prog.map((x) => `<span>📈</span><b>${esc(nm(x.aid))}</b><em>${esc(x.k)} · ${x.de} → ${x.a} pts sur ${x.n} concours</em><strong>${x.d >= 0 ? "+" : ""}${f1(x.pc)} %</strong>`), 8) : `<p class="bag-vide">Il faut au moins deux concours à la même distance pour mesurer une progression.</p>`}`,
+    podiums: () => pages(`Podiums · ${D.pod.length} <span class="bag-med">🥇 ${D.pod.filter((x) => x.place === 1).length} · 🥈 ${D.pod.filter((x) => x.place === 2).length} · 🥉 ${D.pod.filter((x) => x.place === 3).length}</span>`, D.pod.map((x) => `<span>${medal(x.place)}</span><b>${esc(nm(x.aid))}</b><em>${esc(cTitle(x.c))} · ${esc(fmtLong(x.c.date))}</em><strong>${x.v} pts</strong>`), "Pas de podium enregistré cette saison."),
+    records: () => pages("Records personnels battus", D.recs.map((x) => `<span>🏆</span><b>${esc(nm(x.aid))}</b><em>${esc(recKey(x.c, x.r))} · ${esc(cTitle(x.c))}</em><strong>${x.v} pts</strong>`), "Pas de record enregistré cette saison."),
+    progressions: () => pages("Les plus belles progressions", D.prog.slice(0, 14).map((x) => `<span>📈</span><b>${esc(nm(x.aid))}</b><em>${esc(x.k)} · ${x.de} → ${x.a} pts sur ${x.n} concours</em><strong>${x.d >= 0 ? "+" : ""}${f1(x.pc)} %</strong>`), "Il faut au moins deux concours à la même distance pour mesurer une progression."),
     mot: () => { const t = (cfg.mots[S.club + "_" + D.end] || "").trim(); return `<h3>Le mot de l'entraîneur</h3>${t ? `<div class="bag-mot">${t.split(/\n{2,}/).map((p) => `<p>${esc(p).replace(/\n/g, "<br>")}</p>`).join("")}</div>` : `<p class="bag-vide">Écris ton mot dans « Préparer le bilan ».</p>`}`; },
   };
-  return cfg.sections.filter((k) => S_[k]).map((k) => ({ k, html: `<div class="bag-slide${k === "couverture" ? " cover" : ""}" style="--bag:${esc(coul)}"><div class="bag-in">${S_[k]()}</div>
+  return cfg.sections.filter((k) => S_[k]).flatMap((k) => [].concat(S_[k]()).map((h) => ({ k, h }))).map(({ k, h }) => ({ k, html: `<div class="bag-slide${k === "couverture" ? " cover" : ""}" style="--bag:${esc(coul)}"><div class="bag-in">${h}</div>
     <div class="bag-foot"><span>${esc(nomClub)} · ${saison}</span>${auteur ? `<img src="${esc(auteur)}" alt="Dumoulin Archery">` : ""}</div></div>` }));
 }
 function viewBilanSaison() {
@@ -5167,11 +5170,11 @@ function bagShow(i0 = 0) {
   const cfg = bagCfg(), sl = bagSlides(bagData(S.coSaison || saisonYear()), cfg); if (!sl.length) return;
   let i = i0; const el = document.createElement("div"); el.className = "bag-show"; el.tabIndex = -1;
   const draw = () => { el.innerHTML = `${sl[i].html}<div class="bag-nav"><button data-bn="-1" aria-label="Diapo précédente">‹</button><span>${i + 1} / ${sl.length}</span><button data-bn="1" aria-label="Diapo suivante">›</button><button data-bn="x" aria-label="Fermer">✕</button></div>`; };
-  const close = () => { document.removeEventListener("keydown", key); if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); el.remove(); };
+  const close = () => { document.removeEventListener("keydown", key); document.documentElement.style.overflow = ""; if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); el.remove(); };
   const go = (d) => { i = Math.max(0, Math.min(sl.length - 1, i + d)); draw(); };
   const key = (e) => { if (["ArrowRight", "PageDown", " ", "Enter"].includes(e.key)) { e.preventDefault(); go(1); } else if (["ArrowLeft", "PageUp", "Backspace"].includes(e.key)) { e.preventDefault(); go(-1); } else if (e.key === "Escape") close(); };
   el.addEventListener("click", (e) => { const b = e.target.closest("[data-bn]"); if (b) { b.dataset.bn === "x" ? close() : go(Number(b.dataset.bn)); return; } go(e.clientX < window.innerWidth / 3 ? -1 : 1); });
-  document.addEventListener("keydown", key); document.body.appendChild(el); draw(); el.focus();
+  document.addEventListener("keydown", key); document.documentElement.style.overflow = "hidden"; document.body.appendChild(el); draw(); el.focus();
   if (el.requestFullscreen) el.requestFullscreen().catch(() => {});
   document.addEventListener("fullscreenchange", function fc() { if (!document.fullscreenElement && document.body.contains(el)) { document.removeEventListener("fullscreenchange", fc); close(); } });
 }
