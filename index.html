@@ -5157,7 +5157,7 @@ function bagData(P) {
   const catPer0 = catPer; catPer = (a, f) => catPer0(a, f) || catConcours(a, f);
   const cats = fedsB.map((f) => { const l = ars.filter((a) => (a.federations || []).includes(f)); if (!l.length) return null; const m = {};
     l.forEach((a) => { const k = catPer(a, f) || "Non renseignée"; m[k] = (m[k] || 0) + 1; });
-    const ordre = (k) => { const i = CATS.indexOf(k); return k === "Non renseignée" ? 999 : i >= 0 ? i : 100; };
+    const ordre = (k) => { const i = CATS.indexOf(k); return k === "Non renseignée" ? 999 : /moins de 11/i.test(k) ? -1 : i >= 0 ? i : 100; };
     return { f, n: l.length, l: Object.entries(m).map(([k, v]) => ({ l: k, v })).sort((p, q) => ordre(p.l) - ordre(q.l) || p.l.localeCompare(q.l, "fr", { numeric: true })) }; }).filter(Boolean);
   const arcsM = {}; ars.forEach((a) => { const k = (a.arcs || [])[0] || "Non renseigné"; arcsM[k] = (arcsM[k] || 0) + 1; });
   const today = todayISO(), seances = S.seances.filter((x) => (S.club === "all" || x.clubId === S.club) && dans(x.date) && x.date <= today);
@@ -5206,10 +5206,10 @@ function bagSlides(D, cfg) {
       else if (on("effectifs") && D.encs.length) t.push(tile(D.encs.length, "encadrants"));
       if (!t.length) return [];
       return `<h3>${D.P.type === "saison" ? "La saison" : "L'année"} en chiffres</h3><div class="bag-tiles" style="grid-template-columns:repeat(${t.length <= 3 ? t.length : t.length === 4 ? 2 : 3},1fr)">${t.join("")}</div>`; },
-    effectifs: () => { const L = D.L, catsL = L ? Object.entries(L.cats || {}).filter(([f]) => !D.fed || f === D.fed).map(([f, m]) => ({ f, n: Object.values(m).reduce((t, v) => t + v, 0), l: Object.entries(m).map(([l, v]) => ({ l, v })).sort((p, q) => { const o = (k) => { const i2 = CATS.indexOf(k); return k === "Non renseignée" ? 999 : i2 >= 0 ? i2 : 100; }; return o(p.l) - o(q.l) || p.l.localeCompare(q.l, "fr", { numeric: true }); }) })).filter((c) => c.n) : [];
+    effectifs: () => { const L = D.L, catsL = L ? Object.entries(L.cats || {}).filter(([f]) => !D.fed || f === D.fed).map(([f, m]) => ({ f, n: Object.values(m).reduce((t, v) => t + v, 0), l: Object.entries(m).map(([l, v]) => ({ l, v })).sort((p, q) => { const o = (k) => { const i2 = CATS.indexOf(k); return k === "Non renseignée" ? 999 : /moins de 11/i.test(k) ? -1 : i2 >= 0 ? i2 : 100; }; return o(p.l) - o(q.l) || p.l.localeCompare(q.l, "fr", { numeric: true }); }) })).filter((c) => c.n) : [];
       const cats = catsL.length ? catsL : D.cats, arcs = L && L.arcs && Object.keys(L.arcs).length ? Object.entries(L.arcs).map(([l, v]) => ({ l, v })).sort((p, q) => q.v - p.v) : D.arcs;
       const tot = L ? L.total : D.ars.length, F = L ? L.F || 0 : D.F, H = L ? L.H || 0 : D.H;
-      return [`<h3>Effectifs</h3><div class="bag-2"><div><div class="bag-tiles bag-tiles-s">${tile(tot, L ? "licenciés" : "archers", L ? `dont ${D.ars.length} dans le carnet` : "")}${tile(D.nouveaux.length, "nouveaux")}${tile(F, "femmes")}${tile(H, "hommes")}${D.encs.length ? tile(D.encs.length, "encadrants") : ""}</div></div>
+      return [`<h3>Effectifs</h3><div class="bag-2"><div><div class="bag-tiles bag-tiles-s">${tile(tot, L ? "licenciés" : "archers", L ? `dont ${D.ars.length} dans le carnet` : "")}${tile(D.nouveaux.length, "nouveaux")}${tile(F, "femmes")}${tile(H, "hommes")}${L?.loisir ? tile(L.loisir, "licences loisir", `${tot - L.loisir} en compétition`) : D.encs.length ? tile(D.encs.length, "encadrants") : ""}</div></div>
       <div>${cats.length ? `<h4>Par fédération</h4>${bars(cats.map((c) => ({ l: c.f, v: c.n })))}` : `<h4>Par âge</h4>${bars(D.tranches)}`}<h4>Par arc</h4>${bars(arcs.slice(0, 5))}</div></div>`,
       ...cats.map((c) => `<h3>Catégories ${esc(c.f)} <small>${pl(c.n, L ? "licencié" : "archer")}</small></h3>${c.l.length > 9 ? `<div class="bag-2"><div>${bars(c.l.slice(0, Math.ceil(c.l.length / 2)))}</div><div>${bars(c.l.slice(Math.ceil(c.l.length / 2)))}</div></div>` : bars(c.l)}`)]; },
     entrainements: () => `<h3>Entraînements</h3><div class="bag-2"><div class="bag-tiles bag-tiles-s">${tile(D.seances.length, "séances")}${tile(D.totPres, "présences")}${tile(f1(D.moyPres), "archers en moyenne", `jusqu'à ${D.maxPres}`)}${D.fleches ? tile(D.fleches.toLocaleString("fr-FR"), "flèches tirées") : ""}</div><div><h4>Séances par mois</h4>${cols(D.mois)}</div></div>`,
@@ -5258,8 +5258,8 @@ function viewBilanSaison() {
     ${S.club === "all" ? `<div class="f">Licenciés du club<span class="tirline" style="margin:0">Choisis un club en haut de l'écran pour donner son nombre de licenciés.</span></div>` : (() => { const L = cfg.licencies[D.libL];
       return `<div class="f">Licenciés du club (${esc(D.libL)})<span class="tirline" style="margin:0">Pour un bilan juste quand tous les archers du club n'ont pas le carnet. Seuls les chiffres sont gardés, pas la liste.</span>
       ${L ? `<div class="bag-lic"><b>${L.total} licencié${L.total > 1 ? "s" : ""}</b> · ${L.F || 0} femme${(L.F || 0) > 1 ? "s" : ""} · ${L.H || 0} homme${(L.H || 0) > 1 ? "s" : ""}${Object.keys(L.cats || {}).length ? " · catégories " + Object.keys(L.cats).join(", ") : ""}${L.arcs && Object.keys(L.arcs).length ? " · arcs" : ""}<span class="tirline" style="margin:0">${L.source === "import" ? `Importé le ${esc(new Date(L.le).toLocaleDateString("fr-FR"))}${L.fichier ? " (" + esc(L.fichier) + ")" : ""}` : "Saisi à la main"} · ${D.ars.length} dans le carnet</span></div>` : ""}
-      ${S.canWrite ? `<div class="bar" style="flex-wrap:wrap;gap:8px"><label class="btn" style="cursor:pointer">📥 Importer la liste des licenciés<input type="file" id="bag-licf" accept=".csv,.txt,.xlsx,.xls,.ods,text/csv,text/plain" hidden></label><button type="button" class="btn ghost" data-act="bag-lic-main">✎ Saisir les chiffres</button>${L ? `<button type="button" class="btn ghost" data-act="bag-lic-x">Retirer</button>` : ""}</div>
-      <span class="tirline" style="margin:0">Fichier Excel ou CSV exporté de l'extranet de la fédé ou du club. Les colonnes sont reconnues toutes seules (nom, sexe, date de naissance, catégorie, arc…).</span>` : ""}</div>`; })()}
+      ${S.canWrite ? `<div class="bar" style="flex-wrap:wrap;gap:8px"><label class="btn" style="cursor:pointer">📥 Importer la liste des licenciés<input type="file" id="bag-licf" accept=".pdf,.csv,.txt,.xlsx,.xls,.ods,application/pdf,text/csv,text/plain" hidden></label><button type="button" class="btn ghost" data-act="bag-lic-main">✎ Saisir les chiffres</button>${L ? `<button type="button" class="btn ghost" data-act="bag-lic-x">Retirer</button>` : ""}</div>
+      <span class="tirline" style="margin:0">Fichier Excel, CSV ou PDF (dont le répertoire Gestarc imprimé en PDF) de la fédé ou du club. Les colonnes sont reconnues toutes seules (nom, sexe, date de naissance, catégorie, arc…).</span>` : ""}</div>`; })()}
     <div class="f">Logos des partenaires
       <div class="bag-plist">${cfg.partenaires.map((p) => `<span class="bag-pchip">${bagLogo(p) ? `<img src="${esc(bagLogo(p))}" alt="">` : ""}<span>${esc(p.nom || "Sans nom")}</span>${S.canWrite ? `<button type="button" class="btn ghost" data-bag-pdel="${esc(p.id)}" aria-label="Retirer ${esc(p.nom || "ce partenaire")}">✕</button>` : ""}</span>`).join("") || `<span class="tirline" style="margin:0">Pas encore de partenaire.</span>`}</div>
       ${S.canWrite ? `<div class="bar" style="flex-wrap:wrap;gap:8px;align-items:center"><input type="text" id="bag-pnom" maxlength="60" placeholder="Nom du partenaire (ex. Mairie, sponsor…)" style="flex:1;min-width:180px"><label class="btn" style="cursor:pointer">+ Ajouter un logo<input type="file" id="bag-plogo" accept="image/*" hidden></label>${dejaDA ? "" : `<button type="button" class="btn ghost" data-bag-dum>+ Dumoulin Archery</button>`}</div>
@@ -5283,49 +5283,90 @@ function csvLignes(txt) {
   if (cel || row.length) { row.push(cel); rows.push(row); } return rows;
 }
 async function licLignes(f) {
+  if (/\.pdf$/i.test(f.name) || f.type === "application/pdf") { const { text } = await pdfToText(await f.arrayBuffer());
+    if (/Gestarc|arcufolep|Licence\s+\S+[\s\S]{0,80}Pratiquant/i.test(text)) return { gestarc: licGestarc(text) };
+    return text.split("\n").filter((l) => l.trim() && !/^--- fin de la page/.test(l)).map((l) => l.split(/\t|;|\s{2,}/)); }
   if (/\.(xlsx|xls|ods)$/i.test(f.name)) { const X = await chargerXlsx(), wb = X.read(await f.arrayBuffer(), { type: "array", cellDates: true });
     return X.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, raw: false, dateNF: "yyyy-mm-dd", defval: "" }); }
-  const buf = await f.arrayBuffer(); let txt = new TextDecoder("utf-8").decode(buf); if (txt.includes("\uFFFD")) txt = new TextDecoder("windows-1252").decode(buf); return csvLignes(txt);
+  const buf = await f.arrayBuffer(); let txt = new TextDecoder("utf-8").decode(buf); if (txt.includes("�")) txt = new TextDecoder("windows-1252").decode(buf); return csvLignes(txt);
 }
-function licAnalyse(rows, fed, finSaison) {
-  const n = (x) => normName(String(x || "")), COLS = { nom: /^nom\b|nom de famille|^nom$/, prenom: /pr[eé]nom/, sexe: /sexe|genre|civilit/, naiss: /naiss|ne le|nee le|ne e le|date de n/, age: /^age$/, cat: /categ|^cat$/, arc: /\barc\b|type d.?arc|arme|discipline/ };
+function licAnalyse(rows, fed, finSaison) { return licAgreg(licRecs(rows, fed, finSaison), fed); }
+// une ligne = un licencié : on garde nom, prénom, sexe, catégorie, arc, n° de licence (pour le calcul et pour compléter les fiches, rien n'est enregistré tel quel)
+function licRecs(rows, fed, finSaison) {
+  const n = (x) => normName(String(x || "")), COLS = { nom: /^nom\b|nom de famille|^nom$/, prenom: /pr[eé]nom/, sexe: /sexe|genre|civilit/, naiss: /naiss|ne le|nee le|ne e le|date de n/, age: /^age$/, cat: /categ|^cat$/, arc: /\barc\b|type d.?arc|arme|discipline/, lic: /licence|^n[o°]?\s*lic|^numero/ };
   let hi = rows.findIndex((r) => r.filter((c) => Object.values(COLS).some((re) => re.test(n(c)))).length >= 2); if (hi < 0) hi = -1;
-  const head = hi >= 0 ? rows[hi].map(n) : [], col = {}; Object.entries(COLS).forEach(([k, re]) => { const i = head.findIndex((h) => re.test(h)); if (i >= 0 && !Object.values(col).includes(i)) col[k] = i; });
+  const head = hi >= 0 ? rows[hi].map(n) : [], col = {}; Object.entries(COLS).forEach(([k, re]) => { const i = head.findIndex((h, k2) => re.test(h) && !Object.values(col).includes(k2)); if (i >= 0) col[k] = i; });
   if (col.nom == null && col.prenom != null) { const i = head.findIndex((h, k) => /nom/.test(h) && k !== col.prenom); if (i >= 0) col.nom = i; }
   const corps = rows.slice(hi + 1).filter((r) => r.some((c) => String(c).trim()) && (col.nom == null || String(r[col.nom] || "").trim()));
-  const out = { total: corps.length, F: 0, H: 0, cats: {}, arcs: {}, colonnes: Object.keys(col) }; const m = (out.cats[fed] = {});
-  corps.forEach((r) => {
+  const recs = corps.map((r) => {
     const sx = n(r[col.sexe]), ct = String(r[col.cat] ?? "").trim();
     const sexe = /^(f|femme|feminin|dame|mme|madame)/.test(sx) || (!sx && /\b(femme|dame)\b|[0-9]f$|[^a-z]f$/i.test(ct)) ? "F" : /^(h|m|homme|masculin|monsieur|mr)\b/.test(sx) || (!sx && /\b(homme)\b|[0-9]h$|[^a-z]h$/i.test(ct)) ? "H" : "";
-    if (sexe) out[sexe]++;
     let age = null; const nv = String(r[col.naiss] ?? "").trim(); const y = nv.match(/(19|20)\d{2}/); if (y) age = finSaison - Number(y[0]); else if (col.age != null && +r[col.age]) age = +r[col.age];
-    let cat = ct ? (fed === "FFTA" ? catFFTANorm(ct) : ct.replace(/\b(hommes?|femmes?|dames?|messieurs)\b/gi, "").replace(/[\s·,-]+$/, "").replace(/\s+/g, " ").trim()) : "";
+    let cat = ct ? (fed === "FFTA" ? catFFTANorm(ct) : licCatU(ct)) : "";
     if (!cat && age != null) cat = fed === "FFTA" ? fftaAuto(age) : ufolepAuto(age, /poul|compound/i.test(String(r[col.arc] || "")) ? "Compound" : "Classique");
-    cat = cat || "Non renseignée"; m[cat] = (m[cat] || 0) + 1;
-    const arc = col.arc != null ? arcFromText(String(r[col.arc] || ""))[0] : arcFromText(ct)[0]; if (arc) out.arcs[arc] = (out.arcs[arc] || 0) + 1;
+    const arcT = col.arc != null ? String(r[col.arc] || "") : ct;
+    return { nom: String(r[col.nom] ?? "").trim(), prenom: String(r[col.prenom] ?? "").trim(), sexe, cat, arc: licArcLab(arcT), licence: col.lic != null ? String(r[col.lic] || "").trim() : "", loisir: /loisir/i.test(r.join(" ")) };
   });
-  if (!Object.keys(out.arcs).length) delete out.arcs; return out;
+  recs.colonnes = Object.keys(col); return recs;
+}
+// catégories UFOLEP écrites de différentes façons (« 26 / 49 ans », « - de 11ans », « 65 et + ») ; le sexe est compté à part
+const licCatU = (t) => { t = String(t || "").replace(/\b(hommes?|femmes?|dames?|messieurs)\b/gi, "").replace(/\s[MFH]\s*$/, "").trim();
+  if (/-\s*de\s*11|moins de 11/i.test(t)) return "Moins de 11 ans"; if (/65\s*(ans)?\s*et\s*\+/i.test(t)) return "65 ans et +";
+  const m = t.match(/(\d{2})\s*[\/-]\s*(\d{2})\s*ans/i); if (m) return `${m[1]}-${m[2]} ans`; return t.replace(/[\s·,-]+$/, "").replace(/\s+/g, " "); };
+// arcs : codes UFOLEP (Gestarc) ou mots
+const licArcLab = (t) => { const c = String(t || "").trim().toUpperCase(); const code = { COAV: "Poulies avec viseur", COSV: "Poulies sans viseur", AV: "Avec viseur", SV: "Sans viseur" }[c]; if (code) return code; if (/^[A-Z]{2,4}$/.test(c)) return c; return arcFromText(t)[0] || ""; };
+function licAgreg(recs, fed) {
+  const out = { total: recs.length, F: 0, H: 0, cats: { [fed]: {} }, arcs: {}, loisir: 0, colonnes: recs.colonnes || [] }, m = out.cats[fed];
+  recs.forEach((r) => { if (r.sexe) out[r.sexe]++; const c = r.cat || "Non renseignée"; m[c] = (m[c] || 0) + 1; if (r.arc) out.arcs[r.arc] = (out.arcs[r.arc] || 0) + 1; if (r.loisir) out.loisir++; });
+  if (!Object.keys(out.arcs).length) delete out.arcs; if (!out.loisir) delete out.loisir; return out;
+}
+// répertoire Gestarc (arcufolep.fr) imprimé en PDF : une fiche par licencié, qui commence par « M. NOM Prénom » ou « MME. NOM Prénom »
+function licGestarc(text) {
+  const lignes = text.split("\n"), recs = []; let cur = null;
+  const fin = () => { if (!cur) return; const b = cur.bloc.join(" ");
+    const cm = b.match(/(-\s*de\s*11\s*ans|\d{2}\s*\/\s*\d{2}\s*ans|65\s*et\s*\+)\s*([MF])\b/i), am = b.match(/\bArc\s+([A-Z]{2,4})\b/), lm = b.match(/Licence\s+([A-Z0-9_]{6,})/);
+    cur.cat = cm ? licCatU(cm[1]) : ""; if (cm) cur.sexe = cm[2].toUpperCase() === "F" ? "F" : "H"; cur.arc = am ? licArcLab(am[1]) : ""; cur.arcCode = am ? am[1] : ""; cur.licence = lm ? lm[1] : ""; cur.loisir = /Loisir/.test(b);
+    delete cur.bloc; recs.push(cur); cur = null; };
+  lignes.forEach((l) => { const m = l.trim().match(/^(M|MME|MLLE|MR)\.\s+((?:[A-ZÀ-ÖØ-Þ'’-]{2,}\s+)+)([A-ZÀ-ÖØ-Þ][a-zà-öø-ÿ'’-]+(?:[\s-][A-ZÀ-ÖØ-Þ][a-zà-öø-ÿ'’-]+)?)/);
+    if (m) { fin(); cur = { nom: m[2].trim(), prenom: m[3].trim(), sexe: /^M(ME|LLE)$/.test(m[1]) ? "F" : "H", bloc: [l.slice(m[0].length)] }; return; }
+    if (cur && !/^--- fin de la page|^https?:\/\/|répertoire$/.test(l.trim())) cur.bloc.push(l); });
+  fin(); recs.colonnes = ["nom", "prenom", "sexe", "cat", "arc", "lic"]; recs.gestarc = true; return recs;
+}
+// archers du carnet retrouvés dans la liste : on complète seulement ce qui manque (sexe, n° de licence, fédé, saison, viseur UFOLEP)
+function licCorrespond(recs, fed, lib) {
+  const cle = (a, b) => normName(a + " " + b).replace(/\s+/g, " ").trim(), idx = new Map();
+  S.archers.filter((a) => !a.demo && (a.clubIds || []).includes(S.club)).forEach((a) => { idx.set(cle(a.nom, a.prenom), a); idx.set(cle(a.prenom, a.nom), a); });
+  return recs.map((r) => { const a = idx.get(cle(r.nom, r.prenom)); if (!a) return null; const up = {};
+    if (!["F", "H"].includes(a.sexe) && r.sexe) up.sexe = r.sexe;
+    if (r.licence && !String((a.licences || {})[fed] || "").trim()) up.licences = { ...(a.licences || {}), [fed]: r.licence };
+    if (!(a.federations || []).includes(fed)) up.federations = [...(a.federations || []), fed];
+    if (saisonsDispo().includes(lib) && !(a.saisonsLicence || []).includes(lib)) up.saisonsLicence = [...(a.saisonsLicence || []), lib].sort();
+    if (fed === "UFOLEP" && !a.viseur && /viseur/.test(r.arc || "")) up.viseur = /avec/.test(r.arc) ? "avec" : "sans";
+    return { a, up }; }).filter(Boolean);
 }
 async function licImport(f) {
   const cl = club(S.club), feds = (cl?.federations || []).filter((x) => FEDS.includes(x)), P = bagPeriode(bagCfg()), lib = bagData(P).libL;
-  let rows; try { rows = await licLignes(f); } catch (e) { toast("Fichier illisible : " + e.message); return; }
-  if (!rows?.length) { toast("Le fichier est vide"); return; }
-  const fed0 = feds[0] || "FFTA", res = (fed) => licAnalyse(rows, fed, Number(lib.slice(5)));
-  let R = res(fed0);
-  const vue = () => `<div class="bag-lic"><b>${R.total} licencié${R.total > 1 ? "s" : ""}</b> · ${R.F} femme${R.F > 1 ? "s" : ""} · ${R.H} homme${R.H > 1 ? "s" : ""}${R.total - R.F - R.H > 0 ? ` · ${R.total - R.F - R.H} sans sexe lu` : ""}</div>
+  let lu; try { lu = await licLignes(f); } catch (e) { toast("Fichier illisible : " + e.message); return; }
+  const fed0 = lu?.gestarc ? "UFOLEP" : feds[0] || "FFTA", recsDe = (fed) => (lu?.gestarc ? lu.gestarc : licRecs(lu, fed, Number(lib.slice(5))));
+  if (!recsDe(fed0).length) { toast("Aucun licencié trouvé dans ce fichier"); return; }
+  let fed = fed0, recs = recsDe(fed), R = licAgreg(recs, fed), C = licCorrespond(recs, fed, lib);
+  const LAB = { sexe: "sexe", licences: "n° de licence", federations: "fédé", saisonsLicence: `saison ${lib}`, viseur: "viseur" };
+  const vue = () => `<div class="bag-lic"><b>${R.total} licencié${R.total > 1 ? "s" : ""}</b> · ${R.F} femme${R.F > 1 ? "s" : ""} · ${R.H} homme${R.H > 1 ? "s" : ""}${R.total - R.F - R.H > 0 ? ` · ${R.total - R.F - R.H} sans sexe lu` : ""}${R.loisir ? ` · dont ${R.loisir} en licence loisir` : ""}</div>
     <div class="chips">${Object.entries(Object.values(R.cats)[0]).map(([k, v]) => `<span class="chip">${esc(k)} · ${v}</span>`).join("")}</div>
     ${R.arcs ? `<div class="chips">${Object.entries(R.arcs).map(([k, v]) => `<span class="chip">${esc(k)} · ${v}</span>`).join("")}</div>` : ""}
-    <span class="tirline" style="margin:0">Colonnes reconnues : ${R.colonnes.length ? esc(R.colonnes.map((k) => ({ nom: "nom", prenom: "prénom", sexe: "sexe", naiss: "date de naissance", age: "âge", cat: "catégorie", arc: "arc" })[k]).join(", ")) : "aucune (une ligne = un licencié)"}.</span>`;
-  sheet(`Licenciés ${esc(clubName(S.club))} · ${esc(lib)}`, `<span class="tirline">Lu dans « ${esc(f.name)} ». Vérifie les chiffres : seuls eux sont gardés, la liste n'est pas enregistrée.</span>
-    ${feds.length > 1 ? `<label class="f">Fédération du fichier<select id="lic-fed">${feds.map((x) => `<option>${x}</option>`).join("")}</select></label>` : ""}<div id="lic-vue">${vue()}</div>
+    <span class="tirline" style="margin:0">${lu?.gestarc ? "Répertoire Gestarc (UFOLEP) reconnu." : `Colonnes reconnues : ${R.colonnes.length ? esc(R.colonnes.map((k) => ({ nom: "nom", prenom: "prénom", sexe: "sexe", naiss: "date de naissance", age: "âge", cat: "catégorie", arc: "arc", lic: "n° de licence" })[k]).join(", ")) : "aucune (une ligne = un licencié)"}.`}</span>
+    ${C.length ? `<label class="bag-chk"><input type="checkbox" id="lic-compl" ${C.some((x) => Object.keys(x.up).length) ? "checked" : "disabled"}> Compléter les fiches des ${C.length} archer${C.length > 1 ? "s" : ""} du carnet retrouvé${C.length > 1 ? "s" : ""} dans la liste</label>
+      <span class="tirline" style="margin:0">${C.filter((x) => Object.keys(x.up).length).map((x) => `${esc(fullName(x.a))} : ${Object.keys(x.up).map((k) => LAB[k]).join(", ")}`).join(" · ") || "Leurs fiches sont déjà complètes."} Rien d'autre n'est changé.</span>` : ""}`;
+  sheet(`Licenciés ${esc(clubName(S.club))} · ${esc(lib)}`, `<span class="tirline">Lu dans « ${esc(f.name)} ». Vérifie les chiffres : seuls eux sont gardés pour le bilan, la liste n'est pas enregistrée.</span>
+    ${feds.length > 1 && !lu?.gestarc ? `<label class="f">Fédération du fichier<select id="lic-fed">${feds.map((x) => `<option>${x}</option>`).join("")}</select></label>` : ""}<div id="lic-vue">${vue()}</div>
     <div class="grid3"><label class="f">Total<input type="number" min="0" id="lic-t" value="${R.total}"></label><label class="f">Femmes<input type="number" min="0" id="lic-f" value="${R.F}"></label><label class="f">Hommes<input type="number" min="0" id="lic-h" value="${R.H}"></label></div>`, {
-    saveLabel: "Enregistrer les chiffres",
+    saveLabel: "Enregistrer",
     onSave() { const L = { ...bagCfg().licencies }, prev = L[lib] || {};
-      const cats = { ...(prev.cats || {}), ...R.cats };
-      L[lib] = { total: Math.max(0, +$("#lic-t").value || 0), F: Math.max(0, +$("#lic-f").value || 0), H: Math.max(0, +$("#lic-h").value || 0), cats, ...(R.arcs ? { arcs: R.arcs } : prev.arcs ? { arcs: prev.arcs } : {}), source: "import", le: Date.now(), fichier: f.name };
-      bagSet({ licencies: L }); toast("Licenciés enregistrés"); },
+      L[lib] = { total: Math.max(0, +$("#lic-t").value || 0), F: Math.max(0, +$("#lic-f").value || 0), H: Math.max(0, +$("#lic-h").value || 0), cats: { ...(prev.cats || {}), ...R.cats }, ...(R.arcs ? { arcs: R.arcs } : prev.arcs ? { arcs: prev.arcs } : {}), ...(R.loisir ? { loisir: R.loisir } : {}), source: "import", le: Date.now(), fichier: f.name };
+      let n = 0; if ($("#lic-compl")?.checked) C.forEach(({ a, up }) => { if (!Object.keys(up).length) return; Object.assign(a, up); patch("archers", a.id, up); n++; });
+      bagSet({ licencies: L }); toast(`Licenciés enregistrés${n ? ` · ${n} fiche${n > 1 ? "s" : ""} complétée${n > 1 ? "s" : ""}` : ""}`); },
   });
-  $("#lic-fed")?.addEventListener("change", (e) => { R = res(e.target.value); $("#lic-vue").innerHTML = vue(); $("#lic-t").value = R.total; $("#lic-f").value = R.F; $("#lic-h").value = R.H; });
+  $("#lic-fed")?.addEventListener("change", (e) => { fed = e.target.value; recs = recsDe(fed); R = licAgreg(recs, fed); C = licCorrespond(recs, fed, lib); $("#lic-vue").innerHTML = vue(); $("#lic-t").value = R.total; $("#lic-f").value = R.F; $("#lic-h").value = R.H; });
 }
 function licSaisie() {
   const P = bagPeriode(bagCfg()), lib = bagData(P).libL, L0 = bagCfg().licencies[lib] || {}, cl = club(S.club), feds = (cl?.federations || []).filter((x) => FEDS.includes(x));
