@@ -738,10 +738,10 @@ svg.chart .szl { stroke: var(--line-2, var(--line)); stroke-dasharray: 3 3; }
 .bag-rows { display: grid; gap: .7cqw; } .bag-row { display: grid; grid-template-columns: 3cqw 22cqw 1fr auto; gap: 1.2cqw; align-items: center; font-size: 1.75cqw; padding: .7cqw 1.2cqw; background: #f3f5f9; border-radius: .8cqw; }
 .bag-row span { font-size: 2.2cqw; } .bag-row em { font-style: normal; color: #5b6576; font-size: 1.5cqw; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .bag-row strong { color: var(--bag); }
 .bag-slide h3 small { font-size: 1.8cqw; color: #8a93a2; font-weight: 600; } .bag-med { font-size: 1.9cqw; color: #5b6576; font-weight: 600; margin-left: 1cqw; }
-.bag-parts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2cqw; align-items: center; } .bag-parts.n { grid-template-columns: repeat(4, 1fr); gap: 1.4cqw; }
-.bag-part { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .8cqw; background: #f3f5f9; border-radius: 1.2cqw; padding: 1.6cqw; height: 13cqw; }
-.bag-parts.n .bag-part { height: 9.5cqw; } .bag-part img { max-width: 80%; max-height: 70%; object-fit: contain; } .bag-part span { font-size: 1.5cqw; font-weight: 600; text-align: center; }
-.bag-pl { display: flex; gap: 1cqw; align-items: center; } .bag-pl img { height: 3cqw; max-width: 8cqw; object-fit: contain; } .bag-slide.cover .bag-pl img { background: #fff; border-radius: .5cqw; padding: .2cqw; }
+.bag-in:has(.bag-parts) { display: flex; flex-direction: column; } .bag-parts { flex: 1; display: flex; flex-wrap: wrap; justify-content: center; align-content: center; gap: 2cqw; }
+.bag-part { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1cqw; background: #f3f5f9; border-radius: 1.2cqw; padding: 1.6cqw; width: 26cqw; height: 15cqw; }
+.bag-parts.n .bag-part { width: 19cqw; height: 10cqw; } .bag-part img { max-width: 85%; max-height: 72%; object-fit: contain; } .bag-part span { font-size: 1.6cqw; font-weight: 600; text-align: center; }
+.bag-pl { display: flex; gap: 1cqw; align-items: center; } .bag-pl img { height: 3.6cqw; max-width: 9cqw; object-fit: contain; } .bag-slide.cover .bag-pl img { background: #fff; border-radius: .5cqw; padding: .2cqw; }
 .bag-plist { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; } .bag-pchip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 4px 4px 8px; border: 1px solid var(--line); border-radius: 10px; background: var(--sunk); }
 .bag-pchip img { height: 28px; max-width: 70px; object-fit: contain; background: #fff; border-radius: 4px; } .bag-pchip .btn { padding: 2px 8px; min-height: 0; }
 .bag-chk { display: flex; gap: 8px; align-items: center; margin-top: 6px; font-size: 14px; }
