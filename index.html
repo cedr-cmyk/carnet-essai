@@ -10920,7 +10920,7 @@ render();
   S.db = db;
   if (user) { const w = await user.can("data.write"); if (w === false) S.canWrite = false; }
   S.seesData = user ? (user.isOwner() || user.canEdit()) : null;
-  ["clubs", "archers", "seances", "evaluations", "dossiers", "documents", "fiches", "animations", "carnets", "parametres", "attributions", "concours", "materiel", "annonces", "reponses", "mots", "retours", "filPartenaires", "pointsTirArcher", "inscriptions", "rgpd", "badgesPerso", "coDeclarations"].forEach(subscribe);
+  ["clubs", "archers", "seances", "evaluations", "dossiers", "documents", "fiches", "animations", "carnets", "parametres", "attributions", "concours", "materiel", "annonces", "reponses", "mots", "retours", "filPartenaires", "pointsTirArcher", "inscriptions", "rgpd", "badgesPerso", "coDeclarations"].forEach(subscribe); estAdmin(); saisonsDispo(); // V.1.10.99 : rôle et saisons chargés dès l'ouverture
   claude.use("assets").then((as) => { S.assets = as; render(); });
   render();
 })();
