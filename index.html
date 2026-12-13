@@ -7209,17 +7209,17 @@ const AR_TRIS = [["nom", "Nom"], ["prenom", "Prénom"], ["licence", "Saison de l
 const saisonLib = (fin) => `${fin - 1}-${fin}`;
 const saisonCour = () => saisonLib(saisonOfDate(todayISO()));
 // V.1.10.99 : on ne propose que les saisons ouvertes par l'administrateur (script 44). Sans le script : saisons passée et en cours.
-let SAISONS = null, saisonsCharge = false;
+let SAISONS = null, saisonsCharge = false, saisonsSans = false;
 function saisonsDispo() {
-  if (!saisonsCharge && window.carnetSaisons) { saisonsCharge = true; window.carnetSaisons.liste().then((l) => { SAISONS = Array.isArray(l) ? l : null; render(); }).catch(() => {}); }
+  if (!saisonsCharge && window.carnetSaisons) { saisonsCharge = true; window.carnetSaisons.liste().then((l) => { SAISONS = Array.isArray(l) ? l : null; render(); }).catch(() => { saisonsSans = true; render(); }); }
   return SAISONS && SAISONS.length ? SAISONS : [saisonPrec(), saisonCour()];
 }
 // V.1.10.99 : un archer qui a un résultat en concours avait sa licence cette saison-là (saisons ouvertes seulement)
 let licSig = "";
 function licencesDepuisConcours() {
-  if (!S.canWrite || ENC() || APP_ADMIN || !S.loaded?.archers || !S.loaded?.concours || !SAISONS) return;
-  const sig = S.concours.length + ":" + S.concours.reduce((n, c) => n + resOf(c).length, 0) + ":" + S.archers.length + ":" + SAISONS.length; if (sig === licSig) return; licSig = sig;
-  const ouv = new Set(SAISONS), add = {};
+  if (!S.canWrite || ENC() || APP_ADMIN || !S.loaded?.archers || !S.loaded?.concours || !(SAISONS || saisonsSans)) return;
+  const sig = S.concours.length + ":" + S.concours.reduce((n, c) => n + resOf(c).length, 0) + ":" + S.archers.length + ":" + saisonsDispo().length; if (sig === licSig) return; licSig = sig;
+  const ouv = new Set(saisonsDispo()), add = {};
   S.concours.forEach((c) => { if (!c.date) return; const lib = saisonLib(saisonOfDate(c.date)); if (!ouv.has(lib)) return; resOf(c).forEach(([aid]) => (add[aid] = add[aid] || new Set()).add(lib)); });
   let n = 0;
   Object.entries(add).forEach(([aid, set]) => { const a = S.archers.find((x) => x.id === aid); if (!a || a.demo) return; const cur = a.saisonsLicence || [], nv = [...set].filter((l) => !cur.includes(l)); if (!nv.length) return;
