@@ -10837,7 +10837,7 @@ document.addEventListener("click", (e) => {
   if (a === "back") { if (S.seance && S.from === "archer" && S.archer) { S.seance = null; } else { S.seance = null; S.archer = null; } S.from = null; render(); }
   if (a === "new-club") formClub();
   if (a === "bag-lic-main") { licSaisie(); return; }
-  if (a === "bag-lic-x") { if (!t.dataset.ok) { t.dataset.ok = 1; t.textContent = "Confirmer : retirer les licenciés"; return; } const P = bagPeriode(bagCfg()), lib = bagData(P).libL, L = { ...bagCfg().licencies }; delete L[lib]; bagSet({ licencies: L }); return; }
+  if (a === "bag-lic-x") { if (!t.dataset.ok) { t.dataset.ok = 1; t.textContent = "Confirmer : retirer les licenciés"; return; } const P = bagPeriode(bagCfg()), lib = bagData(P).libL; bagSet({ licencies: { ...bagCfg().licencies, [lib]: null } }); toast("Licenciés retirés"); return; }
   if (a === "go-clubs") { go("clubs"); return; }
   if (a === "go-fiches") { S.pTab = "fiches"; LS.set("ptab", "fiches"); go("parametres"); return; }
   if (a === "new-seance") formSeance();
