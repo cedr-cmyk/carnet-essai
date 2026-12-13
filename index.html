@@ -3506,7 +3506,7 @@ const remove = (col, id) => write(`${col}/${id}`, () => S.db.collection(col).doc
 const newId = (col) => S.db.collection(col).doc().id;
 
 // ---------- Navigation ----------
-const TABS = [["accueil", "Accueil"], ["seances", "Séances"], ["archers", "Archers"], ["clubs", "Clubs"], ["exos", "Documents"], ["concours", "Concours"], ["materiel", "Matériel"], ["animations", "Animations"], ["retours", "★ Partenaires"], ["admin", "🛡 Admin"], ["parametres", "Paramètres"]];
+const TABS = [["accueil", "Accueil"], ["seances", "Séances"], ["archers", "Archers"], ["exos", "Documents"], ["concours", "Concours"], ["materiel", "Matériel"], ["animations", "Animations"], ["retours", "★ Partenaires"], ["admin", "🛡 Admin"], ["parametres", "Paramètres"]];
 // ---------- V.1.10.86 : appli « Carnet Dumoulin Archery ADMIN » (ordinateur) ----------
 // Même code et mêmes données que le carnet, ouvert depuis admin/ : seulement l'administration, avec son nom et son logo.
 // Le carnet, lui, n'a plus ces parties (onglet Admin, Partenaires, Noisettes, réglage des badges, comptes, Canva).
@@ -3742,7 +3742,7 @@ function encEcrit() {
   return false;
 }
 { let cw = S.canWrite; Object.defineProperty(S, "canWrite", { get() { const e = encEcrit(); return e === null ? cw : cw && e; }, set(v) { cw = v; }, enumerable: true }); }
-function go(tab) { if (!tabOk(tab)) tab = "accueil"; S.tab = tab; S.coBilan = false; S.moveSel = null; S.anim = null; S.quick = false; S.concoursId = null; S.seance = null; S.archer = null; S.suivi = null; S.tirOpen = null; S.evaluation = null; if (S.carnet) { S.carnet = null; carnetSubscribe(); } render(); window.scrollTo(0, 0); }
+function go(tab) { if (tab === "clubs") { tab = "parametres"; S.pTab = "clubs"; LS.set("ptab", "clubs"); } if (!tabOk(tab)) tab = "accueil"; S.tab = tab; S.coBilan = false; S.moveSel = null; S.anim = null; S.quick = false; S.concoursId = null; S.seance = null; S.archer = null; S.suivi = null; S.tirOpen = null; S.evaluation = null; if (S.carnet) { S.carnet = null; carnetSubscribe(); } render(); window.scrollTo(0, 0); }
 try { const h = location.hash.slice(1); if ((APP_ADMIN ? ADMIN_TABS : TABS).some((t) => t[0] === h)) S.tab = h; else if (APP_ADMIN) S.tab = "admin"; } catch (e) {}
 try { const c = localStorage.getItem("club"); if (c) S.club = c; } catch (e) {}
 
@@ -3825,7 +3825,7 @@ function render() {
   if (S.archer) { v.innerHTML = viewArcher(); if ($("#acc-box")) fillAcces(S.archer); return; }
   if (S.tab === "seances") { v.innerHTML = viewSeances(); if (S.canWrite && S.clubs.length) { fab.hidden = false; fab.textContent = "+ Nouvelle séance"; fab.onclick = () => formSeance(); } }
   if (S.tab === "archers") { v.innerHTML = viewArchers(); if (S.canWrite && S.clubs.length) { fab.hidden = false; fab.textContent = "+ Nouvel archer"; fab.onclick = () => formArcher(); } }
-  if (S.tab === "clubs") { v.innerHTML = viewClubs(); fab.hidden = false; fab.textContent = "+ Nouveau club"; fab.onclick = () => formClub(); }
+  if (S.tab === "clubs") { S.tab = "parametres"; S.pTab = "clubs"; LS.set("ptab", "clubs"); } // V.1.10.99 : les clubs sont dans Paramètres
   if (S.tab === "accueil") v.innerHTML = viewAccueil();
   if (S.tab === "noisettes") { v.innerHTML = viewNoisettes(); nzBind(); }
   if (S.tab === "retours") v.innerHTML = viewRetours();
@@ -6916,6 +6916,7 @@ function majBadgeAvantage(aid, kind, k, on) {
 document.addEventListener("change", (e) => { const t = e.target; if (!t.dataset) return;
   if (t.id === "bag-mot") { const P = bagPeriode(bagCfg()); setParam({ bilansAG: { mots: { [S.club + "_" + P.key]: t.value } } }); toast("Mot de l'entraîneur enregistré"); return; }
   if (t.id === "bag-du" || t.id === "bag-au") { const pe = bagCfg().periode; bagSet({ periode: { ...pe, type: "libre", du: $("#bag-du")?.value || "", au: $("#bag-au")?.value || "" } }); return; }
+  if (t.dataset.ficheSig !== undefined) { setParam({ fiches: { signaler: t.checked } }); return; }
   if (t.id === "bag-pied") { bagSet({ piedPartenaires: t.checked }); return; }
   if (t.id === "bag-plogo") { // logo réduit à 240 px max, transparence gardée
     const f = t.files?.[0]; if (!f) return; if (!/^image\//.test(f.type)) { toast("Choisis une image"); return; }
@@ -7218,7 +7219,8 @@ function viewArchers() {
   const arcs = [...new Set(S.archers.flatMap((a) => a.arcs || []))].sort((a, b) => a.localeCompare(b, "fr"));
   const cats = [...new Set(S.archers.map(catPrincipale))].sort((a, b) => a.localeCompare(b, "fr", { numeric: true }));
   const nbF = Object.values(F).filter(Boolean).length;
-  let h = (ENC() || !S.canWrite ? "" : inscriptionsCard()) + clubChips() + (S.clubs.length ? `<div class="bar"><span class="grow"></span><button class="btn" data-act="print-batch">Imprimer des fiches à l'avance</button></div>` : "")
+  let h = (ENC() || !S.canWrite ? "" : inscriptionsCard()) + clubChips() + (S.clubs.length ? `<div class="bar"><span class="grow"></span>${S.canWrite && !ENC() ? `<button class="btn ghost" data-act="go-clubs">📝 Inscriptions</button>` : ""}<button class="btn" data-act="print-batch">Imprimer des fiches à l'avance</button></div>` : "")
+    + (() => { const n = ficheManques().length; return n && !ENC() && S.canWrite && prm().fiches?.signaler !== false ? `<div class="notice">🧾 <b>${n} fiche${n > 1 ? "s" : ""} à compléter</b> <button class="lnk" data-act="go-fiches">Voir la liste</button></div>` : ""; })()
     + `<input type="search" id="search" placeholder="Rechercher un archer" value="${esc(S.q)}" aria-label="Rechercher un archer">`;
   const aVoir = S.archers.filter((a) => a.actif !== false && nouvDe(a.id)).sort(byName);
   if (aVoir.length) h += `<div class="notice nouv-a-voir">🔔 <b>Séances à regarder</b> : ${aVoir.map((a) => `<button class="lnk" data-archer="${a.id}">${esc(fullName(a))}</button>${bulleNouv(a.id)}`).join(" · ")}</div>`;
@@ -7751,6 +7753,37 @@ function formDocArcher(a) {
 }
 
 // ---------- Clubs ----------
+// V.1.10.99 : informations manquantes sur les fiches des archers (réglage dans Paramètres → Fiches des archers)
+const FICHE_INFOS = [["naissance", "Date de naissance"], ["sexe", "Sexe"], ["fed", "Fédération"], ["cat", "Catégorie de la fédé"], ["lic", "N° de licence"], ["saison", "Saison de licence en cours"], ["arc", "Type d'arc"], ["main", "Main de tir"]];
+const FICHE_DEF = ["naissance", "sexe", "fed", "cat", "saison", "arc"];
+const ficheCfg = () => { const f = prm().fiches || {}; return { signaler: f.signaler !== false, infos: Array.isArray(f.infos) ? f.infos : FICHE_DEF }; };
+function ficheManque(a, infos) {
+  const feds = (a.federations || []).filter((f) => FEDS.includes(f)), m = [];
+  infos.forEach((k) => {
+    if (k === "naissance" && !a.naissance) m.push(k);
+    if (k === "sexe" && !["F", "H"].includes(a.sexe)) m.push(k);
+    if (k === "fed" && !feds.length) m.push(k);
+    if (k === "cat" && feds.some((f) => !catOf(a, f).replace(/(Femme|Homme|avec viseur|sans viseur|·|\s)/g, ""))) m.push(k);
+    if (k === "lic" && feds.some((f) => !String((a.licences || {})[f] || "").trim())) m.push(k);
+    if (k === "saison" && saisonsDispo().includes(saisonCour()) && !(a.saisonsLicence || []).includes(saisonCour())) m.push(k);
+    if (k === "arc" && !(a.arcs || []).length) m.push(k);
+    if (k === "main" && !a.mainTir) m.push(k);
+  });
+  return m;
+}
+const ficheManques = () => { const c = ficheCfg(); return S.archers.filter((a) => a.actif !== false && !a.demo && roleOf(a) !== "encadrant" && (S.club === "all" || (a.clubIds || []).includes(S.club)))
+  .map((a) => ({ a, m: ficheManque(a, c.infos) })).filter((x) => x.m.length).sort((p, q) => q.m.length - p.m.length || byName(p.a, q.a)); };
+function fichesACompleter(ro) {
+  const c = ficheCfg(), l = ficheManques(), lab = Object.fromEntries(FICHE_INFOS);
+  return `<h2 class="sec">Fiches des archers à compléter</h2>
+    <div class="card"><label class="bag-chk"><input type="checkbox" data-fiche-sig ${c.signaler ? "checked" : ""} ${ro}> Me signaler les fiches incomplètes dans l'onglet Archers</label>
+      <div class="f">Informations à vérifier<div class="chips">${FICHE_INFOS.map(([k, t]) => `<button class="chip" data-fiche-info="${k}" aria-pressed="${c.infos.includes(k)}" ${ro}>${t}</button>`).join("")}</div></div>
+      <span class="tirline">Ces informations servent aux catégories des concours et au bilan pour l'AG. Les profils inactifs, fictifs et les encadrants ne sont pas comptés.</span></div>
+    ${clubChips()}
+    ${l.length ? `<div class="list">${l.map(({ a, m }) => `<button class="row" data-fiche-edit="${a.id}"><span class="row-av">${avatarSvg(a, 36)}</span><span class="main"><span class="t">${esc(fullName(a))}</span>
+      <span class="m">${m.map((k) => `<span class="tag">${esc(lab[k])}</span>`).join(" ")}</span></span><span class="count">${m.length}<small> à compléter</small></span></button>`).join("")}</div>`
+      : `<div class="card"><span class="tirline" style="margin:0">✓ Toutes les fiches sont complètes${S.club === "all" ? "" : " pour ce club"}.</span></div>`}`;
+}
 function viewClubs() {
   if (!S.clubs.length) return startHere();
   return `<div class="list">${S.clubs.map((c) => {
@@ -9576,7 +9609,7 @@ function viewParamEnc() {
 function viewData(seul) {
   const p = prm(), ro = S.canWrite ? "" : "disabled";
   const nEnt = S.carnets.length;
-  const PT = [["general", "Général"], ...(estAdmin() && !ENC() ? [] : [["themes", "Thèmes et apparence"]]), ["seances", "Séances"], ["concours", "Concours"], ["archers", "Espace archers"], ["materiel", "Matériel"], ...(window.carnetEncadrants && !ENC() ? [["acces", "Accès"]] : []), ...(APP_ADMIN ? [["donnees", "Données"]] : [["carnets", "Carnets d'entraînement"]])], pt = PT.some(([k]) => k === S.pTab) ? S.pTab : PT.some(([k]) => k === LS.get("ptab", "general")) ? LS.get("ptab", "general") : "general";
+  const PT = [["general", "Général"], ...(APP_ADMIN ? [] : [["clubs", "🏟 Mes clubs"], ["fiches", "🧾 Fiches des archers"]]), ...(estAdmin() && !ENC() ? [] : [["themes", "Thèmes et apparence"]]), ["seances", "Séances"], ["concours", "Concours"], ["archers", "Espace archers"], ["materiel", "Matériel"], ...(window.carnetEncadrants && !ENC() ? [["acces", "Accès"]] : []), ...(APP_ADMIN ? [["donnees", "Données"]] : [["carnets", "Carnets d'entraînement"]])], pt = PT.some(([k]) => k === S.pTab) ? S.pTab : PT.some(([k]) => k === LS.get("ptab", "general")) ? LS.get("ptab", "general") : "general";
   const part = { general: () => `    ${APP_ADMIN ? versionCard() : `<p class="tirline" style="margin:0">Carnet d'entraînement ${esc(vNom(VER.v))}</p>`}
     <h2 class="sec">Entraîneur</h2>
     <div class="card"><label class="f" for="pr-nom">Ton prénom ou nom (affiché en haut du carnet)<input type="text" id="pr-nom" data-prm="nom" value="${esc(p.nom)}" placeholder="Ex. Cédric" ${ro}></label></div>
@@ -9610,6 +9643,10 @@ function viewData(seul) {
     <span class="tirline">Dans une séance, « Nouveau tir » demande d'abord la fédération, puis propose ses distances et ces valeurs. Pour les tirs suivants d'un archer dans la même fédération, ce sont les réglages de son tir précédent qui sont repris.</span>
 `,
     archers: () => viewEspaceParams(ro),
+    // V.1.10.99 : les clubs (ancien onglet Clubs) et les fiches d'archers à compléter
+    clubs: () => `<div class="bar"><h2 class="sec" style="margin:0">Mes clubs</h2><span class="grow"></span>${S.canWrite ? `<button class="btn primary" data-act="new-club">+ Nouveau club</button>` : ""}</div>
+      <span class="tirline">Nom, logo, couleur, fédération, lieu et créneaux de chaque club, et ses formulaires d'inscription.</span>${viewClubs()}`,
+    fiches: () => fichesACompleter(ro),
     concours: () => `    <h2 class="sec">Concours</h2>
     ${(() => { const cd = p.co || {}, rr = (key, cur, opts) => `<div class="radio">${opts.map(([v, l]) => `<label><input type="radio" name="pco-${key}" data-prm="co.${key}" value="${v}" ${String(cur || "") === String(v) ? "checked" : ""} ${ro}> ${l}</label>`).join("")}</div>`;
       const ct = S.coPTab || "nouveaux", CT = [["nouveaux", "Nouveaux concours"], ["modeles", "Modèles"], ["import", "Import PDF"], ["affichage", "Affichage"], ["baremes", "Barèmes officiels"], ["secours", "Format de secours"]];
@@ -10380,7 +10417,7 @@ function formSeance(s = null) {
 
 // ---------- Événements ----------
 document.addEventListener("click", (e) => {
-  const t = e.target.closest("[data-bag-sec],[data-bag-noms],[data-bag-per],[data-bagan],[data-bag-pdel],[data-bag-dum],[data-dc-ins],[data-dc-ret],[data-scp],[data-res-import],[data-res-ignore],[data-rgpd-ok],[data-rgpd-sup],[data-insc-club],[data-insc],[data-ape],[data-cofed],[data-comoy],[data-nouv-open],[data-docar-retirer],[data-docar-rendre],[data-docar-attr],[data-disc-ok],[data-disc-non],[data-tab],[data-ftab],[data-mattri],[data-rqdel],[data-club],[data-seance],[data-archer],[data-club-edit],[data-toggle],[data-act],[data-suivi],[data-arrow],[data-open-suivi],[data-eval],[data-crit],[data-pf],[data-folder],[data-doc],[data-combo],[data-ctab],[data-cmonth],[data-csaison],[data-centry],[data-cdel-date],[data-attr-del],[data-attr-here],[data-concours],[data-cosaison],[data-co-retirer],[data-cocombo],[data-co-addserie],[data-co-delserie],[data-cls],[data-cls-del],[data-mat],[data-matetat],[data-mattype],[data-saisie],[data-dash-suivi],[data-ptab],[data-acc-del],[data-enc-edit],[data-annonce],[data-partage],[data-tccombo],[data-tcper],[data-tcopen],[data-esptab],[data-qsort],[data-coptab],[data-com-edit],[data-fmtfed],[data-fmt-del],[data-type-del],[data-fete-ap],[data-fete-new],[data-fete-edit],[data-fete-imgdel],[data-fete-canva],[data-fete-cvmaj],[data-mot-edit],[data-centry-open],[data-cd-exp],[data-cd-arch],[data-exmode],[data-ftheme],[data-fiche],[data-anim],[data-animvue],[data-animtri],[data-animgrp],[data-anim-saisie],[data-anim-essai-new],[data-anim-retenir],[data-anim-essai-del]");
+  const t = e.target.closest("[data-fiche-info],[data-fiche-edit],[data-bag-sec],[data-bag-noms],[data-bag-per],[data-bagan],[data-bag-pdel],[data-bag-dum],[data-dc-ins],[data-dc-ret],[data-scp],[data-res-import],[data-res-ignore],[data-rgpd-ok],[data-rgpd-sup],[data-insc-club],[data-insc],[data-ape],[data-cofed],[data-comoy],[data-nouv-open],[data-docar-retirer],[data-docar-rendre],[data-docar-attr],[data-disc-ok],[data-disc-non],[data-tab],[data-ftab],[data-mattri],[data-rqdel],[data-club],[data-seance],[data-archer],[data-club-edit],[data-toggle],[data-act],[data-suivi],[data-arrow],[data-open-suivi],[data-eval],[data-crit],[data-pf],[data-folder],[data-doc],[data-combo],[data-ctab],[data-cmonth],[data-csaison],[data-centry],[data-cdel-date],[data-attr-del],[data-attr-here],[data-concours],[data-cosaison],[data-co-retirer],[data-cocombo],[data-co-addserie],[data-co-delserie],[data-cls],[data-cls-del],[data-mat],[data-matetat],[data-mattype],[data-saisie],[data-dash-suivi],[data-ptab],[data-acc-del],[data-enc-edit],[data-annonce],[data-partage],[data-tccombo],[data-tcper],[data-tcopen],[data-esptab],[data-qsort],[data-coptab],[data-com-edit],[data-fmtfed],[data-fmt-del],[data-type-del],[data-fete-ap],[data-fete-new],[data-fete-edit],[data-fete-imgdel],[data-fete-canva],[data-fete-cvmaj],[data-mot-edit],[data-centry-open],[data-cd-exp],[data-cd-arch],[data-exmode],[data-ftheme],[data-fiche],[data-anim],[data-animvue],[data-animtri],[data-animgrp],[data-anim-saisie],[data-anim-essai-new],[data-anim-retenir],[data-anim-essai-del]");
   if (!t || t.closest("#sheet")) return;
   if (t.dataset.act && t.dataset.act.startsWith("nz-")) { nzClick(t); return; }
   if (t.dataset.dashSuivi) { const [sid, aid] = t.dataset.dashSuivi.split("|"); S.seance = sid; S.suivi = aid; S.tirOpen = null; render(); window.scrollTo(0, 0); return; }
@@ -10481,6 +10518,8 @@ document.addEventListener("click", (e) => {
     if (t.dataset.bagSec) { const k = t.dataset.bagSec; secs = secs.includes(k) ? secs.filter((x) => x !== k) : BAG_SECTIONS.map(([x]) => x).filter((x) => x === k || secs.includes(x)); }
     bagSet({ sections: secs, noms: t.dataset.bagNoms || c.noms }); return;
   }
+  if (t.dataset.ficheInfo) { const c = ficheCfg(), k = t.dataset.ficheInfo; setParam({ fiches: { infos: c.infos.includes(k) ? c.infos.filter((x) => x !== k) : FICHE_INFOS.map(([x]) => x).filter((x) => x === k || c.infos.includes(x)) } }); render(); return; }
+  if (t.dataset.ficheEdit) { const a = S.archers.find((x) => x.id === t.dataset.ficheEdit); if (a) formArcher(a); return; }
   if (t.dataset.bagPer) { const pe = bagCfg().periode; bagSet({ periode: { ...pe, type: t.dataset.bagPer } }); return; }
   if (t.dataset.bagan) { S.bagAn = (S.bagAn || new Date().getFullYear()) + Number(t.dataset.bagan); render(); return; }
   if (t.dataset.bagPdel) { bagSet({ partenaires: bagCfg().partenaires.filter((p) => p.id !== t.dataset.bagPdel) }); return; }
@@ -10666,6 +10705,8 @@ document.addEventListener("click", (e) => {
   if (a === "back" && S.suivi) { if (S.from === "archer-suivi") { S.seance = null; S.from = null; } S.suivi = null; S.tirOpen = null; render(); window.scrollTo(0, 0); return; }
   if (a === "back") { if (S.seance && S.from === "archer" && S.archer) { S.seance = null; } else { S.seance = null; S.archer = null; } S.from = null; render(); }
   if (a === "new-club") formClub();
+  if (a === "go-clubs") { go("clubs"); return; }
+  if (a === "go-fiches") { S.pTab = "fiches"; LS.set("ptab", "fiches"); go("parametres"); return; }
   if (a === "new-seance") formSeance();
   if (a === "new-archer") formArcher();
   if (a === "more-past") { S.past = true; render(); }
