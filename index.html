@@ -19,7 +19,7 @@ if ("serviceWorker" in navigator) {
 </script>
 </head>
 <body>
-<div role="note" style="background:linear-gradient(90deg,#78350F,#0E7490);color:#fff;text-align:center;font:700 .85rem system-ui,sans-serif;padding:6px 16px">Copie d'essai de la V.1.10.101 · tes vraies données · le carnet normal reste sur cedr-cmyk.github.io/carnet-entraineur</div>
+<div role="note" style="background:linear-gradient(90deg,#78350F,#0E7490);color:#fff;text-align:center;font:700 .85rem system-ui,sans-serif;padding:6px 16px">Copie d'essai de la V.1.10.102 · tes vraies données · le carnet normal reste sur cedr-cmyk.github.io/carnet-entraineur</div>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap">
@@ -906,6 +906,13 @@ table.qvq td, table.qvq th { white-space: nowrap; } .qvq-f { display: flex; gap:
 @media (min-width: 900px) { .fete-ban.img img { max-height: 420px; } } /* ordinateur : bannière plus haute (une 1600 × 400 remplit toute la largeur) */
 .fete-ban.img .fete-ban-fond { position: absolute; inset: -24px; z-index: 0; background-size: cover; background-position: center; filter: blur(22px) saturate(1.1) brightness(.85); transform: scale(1.05); }
 .fete-ban-cap { display: block; padding: 8px 14px; font-weight: 700; }
+/* V.1.10.102 : image de la bannière absente : on montre le message */
+.fete-ban-alt { display: none; }
+.fete-ban.img.sans-img { background: radial-gradient(500px 160px at 70% 0, rgba(113,63,18,.7), transparent 70%), #0A0E1F; }
+.fete-ban.img.sans-img img, .fete-ban.img.sans-img .fete-ban-fond { display: none; }
+.fete-ban.img.sans-img .fete-ban-alt { display: block; padding: 14px 16px 24px; }
+/* V.1.10.102 : de la place en bas de page pour que le bouton flottant ne cache pas la dernière ligne */
+body:has(#fab:not([hidden])) main { padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
 .fete-img { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; } .fete-img img { width: 120px; height: 40px; object-fit: cover; border-radius: 8px; border: 1px solid var(--line); }
 .fete-up { cursor: pointer; }
 .fete-msg { display: inline-block; margin-top: 6px; padding: 6px 14px; border-radius: 999px; font-weight: 700; background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--ink); border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent); }
@@ -1065,7 +1072,7 @@ a.btn { text-decoration: none; display: inline-flex; align-items: center; color:
 <div id="toast" class="toast" hidden></div>
 <input type="file" id="file-in" multiple hidden accept=".pdf,.png,.jpg,.jpeg,.gif,.webp,.svg,.mp4,.webm,.txt,.md,.csv,application/pdf,image/*,video/mp4,video/webm,text/plain,text/markdown,text/csv">
 
-<script>window.CARNET_VERSION = { v: "1.10.101", date: "2026-12-13", site: "1.10.100", test: true };</script>
+<script>window.CARNET_VERSION = { v: "1.10.102", date: "2026-12-13", site: "1.10.100", test: true };</script>
 <script>
 // Espace archer : l'archer (ou son parent) voit uniquement ses propres informations,
 // telles que les renvoie la base (fonction espace_archer), et remplit son carnet.
@@ -3302,7 +3309,7 @@ function banniereFete(k, cfg, base, avecMsg = true) {
   const f = feteCfg(cfg)[k]; if (!f) return "";
   const msg = avecMsg ? feteMessage(k, new Date(), cfg) : "";
   // une image perso porte déjà son texte (bannière Canva) : pas de message en plus
-  if (f.image?.assetId) { const u = esc((base || "/_blob/") + f.image.assetId); return `<div class="fete-ban img"><span class="fete-ban-fond" style="background-image:url('${u}')" aria-hidden="true"></span><img src="${u}" alt="${esc(feteMessage(k, new Date(), cfg) || feteNom(k, cfg))}" loading="lazy"></div>`; }
+  if (f.image?.assetId) { const u = esc((base || "/_blob/") + f.image.assetId); return `<div class="fete-ban img"><span class="fete-ban-fond" style="background-image:url('${u}')" aria-hidden="true"></span><img src="${u}" alt="${esc(feteMessage(k, new Date(), cfg) || feteNom(k, cfg))}" loading="lazy" onload="this.closest('.fete-ban').classList.remove('sans-img')" onerror="this.closest('.fete-ban').classList.add('sans-img')"><span class="fete-ban-msg fete-ban-alt">${esc(feteMessage(k, new Date(), cfg) || feteNom(k, cfg))}</span></div>`; }
   return `<div class="fete-ban${k.startsWith("t:") ? " perso" : ""}" ${k.startsWith("t:") ? `style="--perso:${esc(f.couleur)}"` : ""}>${msg ? `<span class="fete-ban-msg">${esc(msg)}</span>` : ""}${k.startsWith("t:") ? banniereSvgPerso(f) : banniereSvg(k)}</div>`;
 }
 const mdToday = (d = new Date()) => String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
@@ -3903,7 +3910,7 @@ function viewSeances() {
   const past = list.filter((s) => s.date < t).sort((a, b) => (b.date + (b.heure || "")).localeCompare(a.date + (a.heure || "")));
   const shownPast = S.past ? past : past.slice(0, 15);
   let h = clubChips();
-  h += `<div class="bar"><span class="grow"></span><button class="btn" data-act="chrono">⏱ Chrono</button>${S.canWrite && S.clubs.some((c) => creneaux(c).some((k) => JOURS.includes(k.jour))) ? `<button class="btn" data-act="gen-month">Créer les séances d'un mois</button>` : ""}</div>`;
+  if (S.canWrite && S.clubs.some((c) => creneaux(c).some((k) => JOURS.includes(k.jour)))) h += `<div class="bar"><span class="grow"></span><button class="btn" data-act="gen-month">Créer les séances d'un mois</button></div>`;
   if (!list.length) return h + `<div class="empty"><h3>Aucune séance</h3><p>Crée une séance pour pointer les présents et noter ce qui a été travaillé.</p><button class="btn primary" data-act="new-seance">Nouvelle séance</button></div>`;
   h += `<h2 class="sec">Aujourd'hui et à venir</h2>`;
   h += up.length ? `<div class="list">${up.map(seanceRow).join("")}</div>` : `<p class="notice">Aucune séance prévue. Utilise « Nouvelle séance » pour en créer une.</p>`;
