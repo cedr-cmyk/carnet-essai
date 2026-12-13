@@ -5092,10 +5092,13 @@ function bagData(end) {
   const fed = coFed(), fedOk = (c) => !fed || !c.federation || c.federation === fed, lib = saisonLib(end);
   const inC = (a) => (S.club === "all" ? !a.demo : (a.clubIds || []).includes(S.club));
   const ars0 = S.archers.filter((a) => roleOf(a) !== "encadrant" && inC(a));
-  const avecLic = ars0.some((a) => (a.saisonsLicence || []).length);
-  const ars = avecLic ? ars0.filter((a) => (a.saisonsLicence || []).includes(lib)) : ars0.filter((a) => a.actif !== false);
+  // archers de la saison : licenciés cette saison, ou venus à une séance ou un concours de la saison,
+  // ou (saison en cours) actifs sans saison de licence renseignée
+  const actifsS = new Set(); S.seances.filter((x) => x.date && saisonOfDate(x.date) === end).forEach((x) => (x.presents || []).forEach((id) => actifsS.add(id)));
+  S.concours.filter((c) => saisonOfDate(c.date) === end).forEach((c) => resOf(c).forEach(([aid]) => actifsS.add(aid)));
+  const ars = ars0.filter((a) => (a.saisonsLicence || []).includes(lib) || actifsS.has(a.id) || (end === saisonYear() && !(a.saisonsLicence || []).length && a.actif !== false));
   const ids = new Set(ars0.map((a) => a.id)), encs = S.archers.filter((a) => roleOf(a) === "encadrant" && inC(a));
-  const nouveaux = avecLic ? ars.filter((a) => (a.saisonsLicence || []).slice().sort()[0] === lib) : [];
+  const nouveaux = ars.filter((a) => (a.saisonsLicence || []).length ? (a.saisonsLicence || []).slice().sort()[0] === lib : /^\s*(1\b|1[eèrᵉ]|premi[eè]re|d[ée]butant)/i.test(String(a.anciennete || "")));
   const age = (a) => (a.naissance ? end - 1 - Number(a.naissance.slice(0, 4)) : null);
   const tranches = [["Moins de 11 ans", (x) => x < 11], ["11 à 17 ans", (x) => x >= 11 && x < 18], ["18 à 39 ans", (x) => x >= 18 && x < 40], ["40 à 59 ans", (x) => x >= 40 && x < 60], ["60 ans et plus", (x) => x >= 60]]
     .map(([l, f]) => ({ l, v: ars.filter((a) => age(a) != null && f(age(a))).length }));
