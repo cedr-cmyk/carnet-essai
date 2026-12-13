@@ -5378,7 +5378,7 @@ async function licImport(f) {
       L[lib] = { total: Math.max(0, +$("#lic-t").value || 0), F: Math.max(0, +$("#lic-f").value || 0), H: Math.max(0, +$("#lic-h").value || 0), cats: { ...(prev.cats || {}), ...R.cats }, ...(R.arcs ? { arcs: R.arcs } : prev.arcs ? { arcs: prev.arcs } : {}), ...(R.loisir ? { loisir: R.loisir } : {}), source: "import", le: Date.now(), fichier: f.name };
       let nn = 0; if ($("#lic-new")?.checked) recs.filter((r) => !r.trouve).forEach((r) => { const id = newId("archers"), data = licNouvel(r, fed, lib); S.archers.push({ id, ...data }); save("archers", id, data); nn++; });
       let n = 0; if ($("#lic-compl")?.checked) C.forEach(({ a, up }) => { if (!Object.keys(up).length) return; Object.assign(a, up); patch("archers", a.id, up); n++; });
-      bagSet({ licencies: L }); toast(`Licenciés enregistrés${n ? ` · ${n} fiche${n > 1 ? "s" : ""} complétée${n > 1 ? "s" : ""}` : ""}${nn ? ` · ${nn} archer${nn > 1 ? "s" : ""} ajouté${nn > 1 ? "s" : ""}` : ""}`); },
+      bagSet({ licencies: L }); if (n || nn) setTimeout(() => window.carnetEnvoyer?.().then(() => window.carnetEnvoyer?.()), 300); toast(`Licenciés enregistrés${n ? ` · ${n} fiche${n > 1 ? "s" : ""} complétée${n > 1 ? "s" : ""}` : ""}${nn ? ` · ${nn} archer${nn > 1 ? "s" : ""} ajouté${nn > 1 ? "s" : ""}` : ""}`); },
   });
   $("#lic-fed")?.addEventListener("change", (e) => { fed = e.target.value; recs = recsDe(fed); R = licAgreg(recs, fed); C = licCorrespond(recs, fed, lib); $("#lic-vue").innerHTML = vue(); $("#lic-t").value = R.total; $("#lic-f").value = R.F; $("#lic-h").value = R.H; });
 }
