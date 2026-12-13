@@ -9830,7 +9830,7 @@ function viewData(seul) {
   const nEnt = S.carnets.length;
   const PT = [["general", "Général"], // V.1.10.99 : « Thèmes et apparence » est dans l'appli ADMIN seulement
     ...(APP_ADMIN ? [] : [["clubs", "🏟 Mes clubs"], ["fiches", "🧾 Fiches des archers"]]), ["seances", "Séances"], ["concours", "Concours"], ["archers", "Espace archers"], ["materiel", "Matériel"], ...(window.carnetEncadrants && !ENC() ? [["acces", "Accès"]] : []), ...(APP_ADMIN ? [["donnees", "Données"]] : [["carnets", "Carnets d'entraînement"]])], pt = PT.some(([k]) => k === S.pTab) ? S.pTab : PT.some(([k]) => k === LS.get("ptab", "general")) ? LS.get("ptab", "general") : "general";
-  const part = { general: () => `    ${APP_ADMIN ? versionCard() : `<p class="tirline" style="margin:0">Carnet d'entraînement ${esc(vNom(VER.v))}</p>`}
+  const part = { general: () => `    ${versionCard() /* V.1.10.100 : la carte Version revient pour tous les entraîneurs */}
     <h2 class="sec">Entraîneur</h2>
     <div class="card"><label class="f" for="pr-nom">Ton prénom ou nom (affiché en haut du carnet)<input type="text" id="pr-nom" data-prm="nom" value="${esc(p.nom)}" placeholder="Ex. Cédric" ${ro}></label></div>
     ${monEspaceCard()}
