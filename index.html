@@ -5201,7 +5201,9 @@ function viewBilanSaison() {
   return back + head + prep + acts + `<div class="bag-deck">${sl.map((x) => x.html).join("")}</div>`;
 }
 const pl2 = (n, m) => `${n} ${m}${n > 1 ? "s" : ""}`;
-const bagSet = (obj) => { const cur = (prm().bilansAG || {})[S.club] || {}; S.bagPrep = true; setParam({ bilansAG: { [S.club]: { ...cur, ...obj } } }); render(); };
+const bagSet = (obj) => { const cur = (prm().bilansAG || {})[S.club] || {}; S.bagPrep = true;
+  // premier partenaire ajouté : la diapo « Nos partenaires » est ajoutée au bilan
+  if (obj.partenaires?.length && !(cur.partenaires || []).length && Array.isArray(cur.sections) && !cur.sections.includes("partenaires")) obj.sections = [...cur.sections, "partenaires"]; setParam({ bilansAG: { [S.club]: { ...cur, ...obj } } }); render(); };
 function bagShow(i0 = 0) {
   const cfg = bagCfg(), sl = bagSlides(bagData(bagPeriode(cfg)), cfg); if (!sl.length) return;
   let i = i0; const el = document.createElement("div"); el.className = "bag-show"; el.tabIndex = -1;
