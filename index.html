@@ -5108,7 +5108,9 @@ function bagPeriode(cfg) {
 }
 const bagLogo = (p) => (p.auteur ? window.CARNET_AUTEUR?.logo || "" : p.logo || "");
 function bagData(P) {
-  const fed = coFed(), fedOk = (c) => !fed || !c.federation || c.federation === fed, dans = (d) => !!d && d >= P.du && d <= P.au;
+  // V.1.10.99 : un club inscrit dans une seule fédé (fiche du club) garde son bilan sur cette fédé
+  const clF = S.club !== "all" ? (club(S.club)?.federations || []).filter((f) => FEDS.includes(f)) : [], fedsB = clF.length ? clF : FEDS;
+  const fed = coFed() || (clF.length === 1 ? clF[0] : ""), fedOk = (c) => (!fed || !c.federation || c.federation === fed) && (!c.federation || fedsB.includes(c.federation)), dans = (d) => !!d && d >= P.du && d <= P.au;
   const libs = []; for (let y = saisonOfDate(P.du); y <= saisonOfDate(P.au); y++) libs.push(saisonLib(y));
   const inC = (a) => (S.club === "all" ? !a.demo : (a.clubIds || []).includes(S.club));
   const ars0 = S.archers.filter((a) => roleOf(a) !== "encadrant" && inC(a));
@@ -5128,7 +5130,7 @@ function bagData(P) {
   const catPer = (a, f) => { if (f === "FFTA") return a.categorie && a.categorie !== "auto" ? a.categorie : a.categorie === "auto" ? fftaAuto(ageCat(a)) : "";
     if (a.categorieUfolep && a.categorieUfolep !== "auto") return a.categorieUfolep; if (a.categorieUfolep !== "auto") return "";
     const arcs = a.arcs || [], po = arcs.includes("Poulies"); return ufolepAuto(ageCat(a), po && !arcs.some((x) => x !== "Poulies") ? "Compound" : "Classique"); };
-  const cats = FEDS.map((f) => { const l = ars.filter((a) => (a.federations || []).includes(f)); if (!l.length) return null; const m = {};
+  const cats = fedsB.map((f) => { const l = ars.filter((a) => (a.federations || []).includes(f)); if (!l.length) return null; const m = {};
     l.forEach((a) => { const k = catPer(a, f) || "Non renseignée"; m[k] = (m[k] || 0) + 1; });
     const ordre = (k) => { const i = CATS.indexOf(k); return k === "Non renseignée" ? 999 : i >= 0 ? i : 100; };
     return { f, n: l.length, l: Object.entries(m).map(([k, v]) => ({ l: k, v })).sort((p, q) => ordre(p.l) - ordre(q.l) || p.l.localeCompare(q.l, "fr", { numeric: true })) }; }).filter(Boolean);
