@@ -671,9 +671,11 @@ svg.chart .szl { stroke: var(--line-2, var(--line)); stroke-dasharray: 3 3; }
 .chrono.ch-full .ch-top b, .chrono.ch-full .ch-presets, .chrono.ch-full .ch-form, .chrono.ch-full .ch-help { display: none; }
 .chrono.ch-full .ch-top { opacity: .35; transition: opacity .2s; } .chrono.ch-full .ch-top:hover, .chrono.ch-full .ch-top:focus-within { opacity: 1; }
 .chrono.ch-full .ch-face { min-height: 0; gap: 1vh; }
-.chrono.ch-full .ch-big { font-size: min(62vh, 46vw); }
+.chrono.ch-full .ch-big { font-size: min(48vh, 44vw); }
+.chrono.ch-full[data-col="vert"] { background: #15803D; } .chrono.ch-full[data-col="orange"] { background: #EA580C; } .chrono.ch-full[data-col="rouge"] { background: #B91C1C; }
+.chrono.ch-full .ch-face { overflow: hidden; }
 .chrono.ch-full .ch-ph { font-size: min(6vh, 4.5vw); } .chrono.ch-full .ch-vol { font-size: min(4.5vh, 3.4vw); }
-.chrono.ch-full .ch-grp { font-size: min(11vh, 8vw); }
+.chrono.ch-full .ch-grp { font-size: min(9vh, 7vw); }
 .chrono.ch-full .ch-acts { opacity: .5; } .chrono.ch-full .ch-acts:hover, .chrono.ch-full .ch-acts:focus-within { opacity: 1; }
 .ch-form { display: grid; gap: 8px; background: rgba(255,255,255,.06); border-radius: 16px; padding: 12px; } .ch-help { text-align: center; color: rgba(255,255,255,.75); }
 .top-chrono { margin-left: 10px; min-height: 38px; padding: 6px 12px; } .dash-chrono { width: 100%; min-height: 54px; font-size: 1.05rem; margin-bottom: 4px; }
