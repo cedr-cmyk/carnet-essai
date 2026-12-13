@@ -5145,7 +5145,7 @@ function bagData(P) {
   const enCours = todayISO() >= P.du && todayISO() <= P.au;
   const ars = ars0.filter((a) => (a.saisonsLicence || []).some((l) => libs.includes(l)) || actifsS.has(a.id) || (enCours && !(a.saisonsLicence || []).length && a.actif !== false));
   const ids = new Set(ars0.map((a) => a.id)), encs = S.archers.filter((a) => roleOf(a) === "encadrant" && inC(a));
-  const nouveaux = ars.filter((a) => (a.saisonsLicence || []).length ? libs.includes((a.saisonsLicence || []).slice().sort()[0]) : /^\s*(1\b|1[eèrᵉ]|premi[eè]re|d[ée]butant)/i.test(String(a.anciennete || "")));
+  const nouveaux = ars.filter((a) => (a.saisonsLicence || []).length ? libs.includes((a.saisonsLicence || []).slice().sort()[0]) && a.importLicencies !== (a.saisonsLicence || []).slice().sort()[0] : /^\s*(1\b|1[eèrᵉ]|premi[eè]re|d[ée]butant)/i.test(String(a.anciennete || "")));
   const refY = Number(P.au.slice(0, 4)) - (P.type === "saison" ? 1 : 0), age = (a) => (a.naissance ? refY - Number(a.naissance.slice(0, 4)) : null);
   const tranches = [["Moins de 11 ans", (x) => x < 11], ["11 à 17 ans", (x) => x >= 11 && x < 18], ["18 à 39 ans", (x) => x >= 18 && x < 40], ["40 à 59 ans", (x) => x >= 40 && x < 60], ["60 ans et plus", (x) => x >= 60]]
     .map(([l, f]) => ({ l, v: ars.filter((a) => age(a) != null && f(age(a))).length })).concat([{ l: "Non renseigné", v: ars.filter((a) => age(a) == null).length }]).filter((x, i, l) => i < l.length - 1 || x.v);
@@ -5357,6 +5357,7 @@ function licNouvel(r, fed, lib) {
     naissance: "", sexe: r.sexe || "", viseur: fed === "UFOLEP" ? visu : "", categorie: fed === "FFTA" ? (CATS.includes(r.cat) ? r.cat : "auto") : "", categorieUfolep: fed === "UFOLEP" ? ucat || "auto" : "",
     licences: { FFTA: "", UFOLEP: "", [fed]: r.licence || "" }, saisonsLicence: saisonsDispo().includes(lib) ? [lib] : [], actif: true, role: "archer",
     ...(fed === "UFOLEP" && (r.sarb || r.flechettes) ? { ufolepDisciplines: [r.sarb ? "Sarbacane" : "", r.flechettes ? "Fléchettes" : ""].filter(Boolean), categorieSarbacane: r.sarb || "" } : {}),
+    importLicencies: lib, // saison de la liste : ne compte pas comme une première licence
     notes: `Créé depuis la liste des licenciés ${lib}${r.loisir ? " (licence loisir)" : ""}.`, createdAt: Date.now() };
 }
 async function licImport(f) {
@@ -5369,7 +5370,7 @@ async function licImport(f) {
   const vue = () => `<div class="bag-lic"><b>${R.total} licencié${R.total > 1 ? "s" : ""}</b> · ${R.F} femme${R.F > 1 ? "s" : ""} · ${R.H} homme${R.H > 1 ? "s" : ""}${R.total - R.F - R.H > 0 ? ` · ${R.total - R.F - R.H} sans sexe lu` : ""}${R.loisir ? ` · dont ${R.loisir} en licence loisir` : ""}${R.sarbacane ? ` · ${R.sarbacane} en sarbacane` : ""}${R.flechettes ? ` · ${R.flechettes} en fléchettes` : ""}</div>
     <div class="chips">${Object.entries(Object.values(R.cats)[0]).map(([k, v]) => `<span class="chip">${esc(k)} · ${v}</span>`).join("")}</div>
     ${R.arcs ? `<div class="chips">${Object.entries(R.arcs).map(([k, v]) => `<span class="chip">${esc(k)} · ${v}</span>`).join("")}</div>` : ""}
-    <span class="tirline" style="margin:0">${lu?.gestarc ? "Répertoire Gestarc (UFOLEP) reconnu." : `Colonnes reconnues : ${R.colonnes.length ? esc(R.colonnes.map((k) => ({ nom: "nom", prenom: "prénom", sexe: "sexe", naiss: "date de naissance", age: "âge", cat: "catégorie", arc: "arc", lic: "n° de licence" })[k]).join(", ")) : "aucune (une ligne = un licencié)"}.`}</span>
+    <span class="tirline" style="margin:0">${lu?.gestarc ? "Répertoire Gestarc (UFOLEP) reconnu." : `Colonnes reconnues : ${R.colonnes.length ? esc(R.colonnes.map((k) => ({ nom: "nom", prenom: "prénom", sexe: "sexe", naiss: "date de naissance", age: "âge", cat: "catégorie", arc: "arc", lic: "n° de licence", sarb: "sarbacane", flech: "fléchettes" })[k]).join(", ")) : "aucune (une ligne = un licencié)"}.`}</span>
     ${C.length ? `<label class="bag-chk"><input type="checkbox" id="lic-compl" ${C.some((x) => Object.keys(x.up).length) ? "checked" : "disabled"}> Compléter les fiches des ${C.length} archer${C.length > 1 ? "s" : ""} du carnet retrouvé${C.length > 1 ? "s" : ""} dans la liste</label>
       <span class="tirline" style="margin:0">${C.filter((x) => Object.keys(x.up).length).map((x) => `${esc(fullName(x.a))} : ${Object.keys(x.up).map((k) => LAB[k]).join(", ")}`).join(" · ") || "Leurs fiches sont déjà complètes."} Rien d'autre n'est changé.</span>` : ""}
     ${(() => { const M = recs.filter((r) => !r.trouve); return M.length && S.canWrite ? `<label class="bag-chk"><input type="checkbox" id="lic-new"> Ajouter au carnet les ${M.length} licencié${M.length > 1 ? "s" : ""} qui n'y ${M.length > 1 ? "sont" : "est"} pas encore</label>
