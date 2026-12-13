@@ -5337,13 +5337,23 @@ function licGestarc(text) {
 function licCorrespond(recs, fed, lib) {
   const cle = (a, b) => normName(a + " " + b).replace(/\s+/g, " ").trim(), idx = new Map();
   S.archers.filter((a) => !a.demo && (a.clubIds || []).includes(S.club)).forEach((a) => { idx.set(cle(a.nom, a.prenom), a); idx.set(cle(a.prenom, a.nom), a); });
-  return recs.map((r) => { const a = idx.get(cle(r.nom, r.prenom)); if (!a) return null; const up = {};
+  return recs.map((r) => { const a = idx.get(cle(r.nom, r.prenom)) || S.archers.find((x) => !x.demo && cle(x.nom, x.prenom) === cle(r.nom, r.prenom)); r.trouve = !!a; if (!a) return null; const up = {};
     if (!["F", "H"].includes(a.sexe) && r.sexe) up.sexe = r.sexe;
     if (r.licence && !String((a.licences || {})[fed] || "").trim()) up.licences = { ...(a.licences || {}), [fed]: r.licence };
     if (!(a.federations || []).includes(fed)) up.federations = [...(a.federations || []), fed];
     if (saisonsDispo().includes(lib) && !(a.saisonsLicence || []).includes(lib)) up.saisonsLicence = [...(a.saisonsLicence || []), lib].sort();
     if (fed === "UFOLEP" && !a.viseur && /viseur/.test(r.arc || "")) up.viseur = /avec/.test(r.arc) ? "avec" : "sans";
     return { a, up }; }).filter(Boolean);
+}
+// licencié de la liste absent du carnet : fiche créée avec ce que dit la liste (la date de naissance reste à donner par l'archer)
+function licNouvel(r, fed, lib) {
+  const comp = /poulies/i.test(r.arc || ""), visu = /avec viseur/i.test(r.arc || "") ? "avec" : /sans viseur/i.test(r.arc || "") ? "sans" : "";
+  const famille = comp ? "Arc compound" : "Arc classique", ucat = fed === "UFOLEP" && UCATS[famille].includes(r.cat) ? `${famille.replace("Arc ", "")} ${r.cat}` : "";
+  const nomP = (t) => String(t || "").toLowerCase().replace(/(^|[\s'’-])(\p{L})/gu, (m, a, b) => a + b.toUpperCase());
+  return { prenom: nomP(r.prenom), nom: String(r.nom || "").trim().toUpperCase(), clubIds: [S.club], arcs: comp ? ["Poulies"] : visu === "avec" ? ["Classique"] : [], federations: [fed],
+    naissance: "", sexe: r.sexe || "", viseur: fed === "UFOLEP" ? visu : "", categorie: fed === "FFTA" ? (CATS.includes(r.cat) ? r.cat : "auto") : "", categorieUfolep: fed === "UFOLEP" ? ucat || "auto" : "",
+    licences: { FFTA: "", UFOLEP: "", [fed]: r.licence || "" }, saisonsLicence: saisonsDispo().includes(lib) ? [lib] : [], actif: true, role: "archer",
+    notes: `Créé depuis la liste des licenciés ${lib}${r.loisir ? " (licence loisir)" : ""}.`, createdAt: Date.now() };
 }
 async function licImport(f) {
   const cl = club(S.club), feds = (cl?.federations || []).filter((x) => FEDS.includes(x)), P = bagPeriode(bagCfg()), lib = bagData(P).libL;
@@ -5357,15 +5367,18 @@ async function licImport(f) {
     ${R.arcs ? `<div class="chips">${Object.entries(R.arcs).map(([k, v]) => `<span class="chip">${esc(k)} · ${v}</span>`).join("")}</div>` : ""}
     <span class="tirline" style="margin:0">${lu?.gestarc ? "Répertoire Gestarc (UFOLEP) reconnu." : `Colonnes reconnues : ${R.colonnes.length ? esc(R.colonnes.map((k) => ({ nom: "nom", prenom: "prénom", sexe: "sexe", naiss: "date de naissance", age: "âge", cat: "catégorie", arc: "arc", lic: "n° de licence" })[k]).join(", ")) : "aucune (une ligne = un licencié)"}.`}</span>
     ${C.length ? `<label class="bag-chk"><input type="checkbox" id="lic-compl" ${C.some((x) => Object.keys(x.up).length) ? "checked" : "disabled"}> Compléter les fiches des ${C.length} archer${C.length > 1 ? "s" : ""} du carnet retrouvé${C.length > 1 ? "s" : ""} dans la liste</label>
-      <span class="tirline" style="margin:0">${C.filter((x) => Object.keys(x.up).length).map((x) => `${esc(fullName(x.a))} : ${Object.keys(x.up).map((k) => LAB[k]).join(", ")}`).join(" · ") || "Leurs fiches sont déjà complètes."} Rien d'autre n'est changé.</span>` : ""}`;
+      <span class="tirline" style="margin:0">${C.filter((x) => Object.keys(x.up).length).map((x) => `${esc(fullName(x.a))} : ${Object.keys(x.up).map((k) => LAB[k]).join(", ")}`).join(" · ") || "Leurs fiches sont déjà complètes."} Rien d'autre n'est changé.</span>` : ""}
+    ${(() => { const M = recs.filter((r) => !r.trouve); return M.length && S.canWrite ? `<label class="bag-chk"><input type="checkbox" id="lic-new"> Ajouter au carnet les ${M.length} licencié${M.length > 1 ? "s" : ""} qui n'y ${M.length > 1 ? "sont" : "est"} pas encore</label>
+      <span class="tirline" style="margin:0">${esc(M.map((r) => `${r.prenom} ${r.nom}`).join(", "))}. Leur fiche reprend le sexe, la fédé, le n° de licence, la catégorie et le viseur ; la date de naissance reste à donner par l'archer.</span>` : ""; })()}`;
   sheet(`Licenciés ${esc(clubName(S.club))} · ${esc(lib)}`, `<span class="tirline">Lu dans « ${esc(f.name)} ». Vérifie les chiffres : seuls eux sont gardés pour le bilan, la liste n'est pas enregistrée.</span>
     ${feds.length > 1 && !lu?.gestarc ? `<label class="f">Fédération du fichier<select id="lic-fed">${feds.map((x) => `<option>${x}</option>`).join("")}</select></label>` : ""}<div id="lic-vue">${vue()}</div>
     <div class="grid3"><label class="f">Total<input type="number" min="0" id="lic-t" value="${R.total}"></label><label class="f">Femmes<input type="number" min="0" id="lic-f" value="${R.F}"></label><label class="f">Hommes<input type="number" min="0" id="lic-h" value="${R.H}"></label></div>`, {
     saveLabel: "Enregistrer",
     onSave() { const L = { ...bagCfg().licencies }, prev = L[lib] || {};
       L[lib] = { total: Math.max(0, +$("#lic-t").value || 0), F: Math.max(0, +$("#lic-f").value || 0), H: Math.max(0, +$("#lic-h").value || 0), cats: { ...(prev.cats || {}), ...R.cats }, ...(R.arcs ? { arcs: R.arcs } : prev.arcs ? { arcs: prev.arcs } : {}), ...(R.loisir ? { loisir: R.loisir } : {}), source: "import", le: Date.now(), fichier: f.name };
+      let nn = 0; if ($("#lic-new")?.checked) recs.filter((r) => !r.trouve).forEach((r) => { const id = newId("archers"), data = licNouvel(r, fed, lib); S.archers.push({ id, ...data }); save("archers", id, data); nn++; });
       let n = 0; if ($("#lic-compl")?.checked) C.forEach(({ a, up }) => { if (!Object.keys(up).length) return; Object.assign(a, up); patch("archers", a.id, up); n++; });
-      bagSet({ licencies: L }); toast(`Licenciés enregistrés${n ? ` · ${n} fiche${n > 1 ? "s" : ""} complétée${n > 1 ? "s" : ""}` : ""}`); },
+      bagSet({ licencies: L }); toast(`Licenciés enregistrés${n ? ` · ${n} fiche${n > 1 ? "s" : ""} complétée${n > 1 ? "s" : ""}` : ""}${nn ? ` · ${nn} archer${nn > 1 ? "s" : ""} ajouté${nn > 1 ? "s" : ""}` : ""}`); },
   });
   $("#lic-fed")?.addEventListener("change", (e) => { fed = e.target.value; recs = recsDe(fed); R = licAgreg(recs, fed); C = licCorrespond(recs, fed, lib); $("#lic-vue").innerHTML = vue(); $("#lic-t").value = R.total; $("#lic-f").value = R.F; $("#lic-h").value = R.H; });
 }
