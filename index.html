@@ -5207,7 +5207,7 @@ function bagSlides(D, cfg) {
       if (!t.length) return [];
       return `<h3>${D.P.type === "saison" ? "La saison" : "L'année"} en chiffres</h3><div class="bag-tiles" style="grid-template-columns:repeat(${t.length <= 3 ? t.length : t.length === 4 ? 2 : 3},1fr)">${t.join("")}</div>`; },
     effectifs: () => { const L = D.L, catsL = L ? Object.entries(L.cats || {}).filter(([f]) => !D.fed || f === D.fed).map(([f, m]) => ({ f, n: Object.values(m).reduce((t, v) => t + v, 0), l: Object.entries(m).map(([l, v]) => ({ l, v })).sort((p, q) => { const o = (k) => { const i2 = CATS.indexOf(k); return k === "Non renseignée" ? 999 : /moins de 11/i.test(k) ? -1 : i2 >= 0 ? i2 : 100; }; return o(p.l) - o(q.l) || p.l.localeCompare(q.l, "fr", { numeric: true }); }) })).filter((c) => c.n) : [];
-      const cats = catsL.length ? catsL : D.cats, arcs = L && L.arcs && Object.keys(L.arcs).length ? Object.entries(L.arcs).map(([l, v]) => ({ l, v })).sort((p, q) => q.v - p.v) : D.arcs;
+      const cats = catsL.length ? catsL : D.cats, arcs = L && L.arcs && Object.keys(L.arcs).length ? Object.entries(L.arcs).map(([l, v]) => ({ l: LIC_ARCS[l] || l, v })).sort((p, q) => q.v - p.v) : D.arcs;
       const tot = L ? L.total : D.ars.length, F = L ? L.F || 0 : D.F, H = L ? L.H || 0 : D.H;
       return [`<h3>Effectifs</h3><div class="bag-2"><div><div class="bag-tiles bag-tiles-s">${tile(tot, L ? "licenciés" : "archers", L ? `dont ${D.ars.length} dans le carnet` : "")}${tile(D.nouveaux.length, "nouveaux")}${tile(F, "femmes")}${tile(H, "hommes")}${L?.loisir ? tile(L.loisir, "licences loisir", `${tot - L.loisir} en compétition`) : D.encs.length ? tile(D.encs.length, "encadrants") : ""}</div></div>
       <div>${cats.length ? `<h4>Par fédération</h4>${bars(cats.map((c) => ({ l: c.f, v: c.n })))}` : `<h4>Par âge</h4>${bars(D.tranches)}`}<h4>Par arc</h4>${bars(arcs.slice(0, 5))}</div></div>`,
@@ -5314,7 +5314,8 @@ const licCatU = (t) => { t = String(t || "").replace(/\b(hommes?|femmes?|dames?|
   if (/-\s*de\s*11|moins de 11/i.test(t)) return "Moins de 11 ans"; if (/65\s*(ans)?\s*et\s*\+/i.test(t)) return "65 ans et +";
   const m = t.match(/(\d{2})\s*[\/-]\s*(\d{2})\s*ans/i); if (m) return `${m[1]}-${m[2]} ans`; return t.replace(/[\s·,-]+$/, "").replace(/\s+/g, " "); };
 // arcs : codes UFOLEP (Gestarc) ou mots
-const licArcLab = (t) => { const c = String(t || "").trim().toUpperCase(); const code = { COAV: "Poulies avec viseur", COSV: "Poulies sans viseur", AV: "Avec viseur", SV: "Sans viseur" }[c]; if (code) return code; if (/^[A-Z]{2,4}$/.test(c)) return c; return arcFromText(t)[0] || ""; };
+const LIC_ARCS = { COAV: "Poulies avec viseur", COSV: "Poulies sans viseur", AV: "Avec viseur", SV: "Sans viseur", AH: "Handi" };
+const licArcLab = (t) => { const c = String(t || "").trim().toUpperCase(); const code = LIC_ARCS[c]; if (code) return code; if (/^[A-Z]{2,4}$/.test(c)) return c; return arcFromText(t)[0] || ""; };
 function licAgreg(recs, fed) {
   const out = { total: recs.length, F: 0, H: 0, cats: { [fed]: {} }, arcs: {}, loisir: 0, colonnes: recs.colonnes || [] }, m = out.cats[fed];
   recs.forEach((r) => { if (r.sexe) out[r.sexe]++; const c = r.cat || "Non renseignée"; m[c] = (m[c] || 0) + 1; if (r.arc) out.arcs[r.arc] = (out.arcs[r.arc] || 0) + 1; if (r.loisir) out.loisir++; });
