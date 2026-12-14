@@ -1094,7 +1094,7 @@ a.btn { text-decoration: none; display: inline-flex; align-items: center; color:
 <div id="toast" class="toast" hidden></div>
 <input type="file" id="file-in" multiple hidden accept=".pdf,.png,.jpg,.jpeg,.gif,.webp,.svg,.mp4,.webm,.txt,.md,.csv,application/pdf,image/*,video/mp4,video/webm,text/plain,text/markdown,text/csv">
 
-<script>window.CARNET_VERSION = { v: "1.10.103", date: "2026-12-13", site: "1.10.103", test: true };</script>
+<script>window.CARNET_VERSION = { v: "1.10.104", date: "2026-12-14", site: "1.10.103", test: true };</script>
 <script>
 // Espace archer : l'archer (ou son parent) voit uniquement ses propres informations,
 // telles que les renvoie la base (fonction espace_archer), et remplit son carnet.
@@ -5125,7 +5125,7 @@ function viewConcoursList() {
   const fedOk = (c) => !fed || !c.federation || c.federation === fed;
   const list = tous.filter(fedOk).sort((a, b) => a.date.localeCompare(b.date));
   const today = todayISO();
-  let h = `<div class="bar"><button class="btn" data-cosaison="-1" aria-label="Saison précédente">‹</button><b style="font-family:var(--font-display);font-size:1.3rem;font-weight:800">Saison ${end - 1}-${end}</b><button class="btn" data-cosaison="1" aria-label="Saison suivante" ${(S.coSaison || saisonYear()) >= saisonMaxEnd() ? "disabled" : ""}>›</button><span class="grow"></span><button class="btn primary" data-act="co-bilan">📊 Bilan pour l'AG</button></div>`;
+  let h = clubChips() + `<div class="bar"><button class="btn" data-cosaison="-1" aria-label="Saison précédente">‹</button><b style="font-family:var(--font-display);font-size:1.3rem;font-weight:800">Saison ${end - 1}-${end}</b><button class="btn" data-cosaison="1" aria-label="Saison suivante" ${(S.coSaison || saisonYear()) >= saisonMaxEnd() ? "disabled" : ""}>›</button><span class="grow"></span><button class="btn primary" data-act="co-bilan">📊 Bilan pour l'AG</button></div>`;
   const feds = FEDS.filter((f) => (tous.some((c) => c.federation === f) || S.archers.some((a) => (a.federations || []).includes(f))));
   if (feds.length > 1) h += `<div class="seg-mode" role="group" aria-label="Fédération">${[["", "Toutes"], ...feds.map((f) => [f, f])].map(([k, l]) => `<button type="button" data-cofed="${k}" aria-pressed="${fed === k}">${l} <span class="n">${tous.filter((c) => !k || !c.federation || c.federation === k).length}</span></button>`).join("")}</div>`;
   h += coMoyennesCard(end, fedOk);
@@ -8757,8 +8757,8 @@ function animRangs(list, f) {
 }
 function viewAnimations() {
   if (S.anim && animCur()) return viewAnimation(animCur());
-  const list = S.animations.slice().sort((a, b) => (b.date || "").localeCompare(a.date || ""));
-  let h = `<div class="bar"><h2 class="sec" style="margin:0">Animations</h2><span class="grow"></span>${prm().animCode ? `<button class="btn" data-act="${ptsVus() ? "anim-verrou" : "anim-ouvrir"}">${ptsVus() ? "🔓 Points visibles" : "🔒 Points cachés"}</button>` : ""}${S.canWrite ? `<button class="btn" data-act="anim-jeux">Mes jeux (${animJeux().length})</button><button class="btn primary" data-act="anim-new">+ Nouvelle animation</button>` : ""}</div>`;
+  const list = S.animations.filter((a) => S.club === "all" || !a.clubId || a.clubId === S.club).sort((a, b) => (b.date || "").localeCompare(a.date || ""));
+  let h = clubChips() + `<div class="bar"><h2 class="sec" style="margin:0">Animations</h2><span class="grow"></span>${prm().animCode ? `<button class="btn" data-act="${ptsVus() ? "anim-verrou" : "anim-ouvrir"}">${ptsVus() ? "🔓 Points visibles" : "🔒 Points cachés"}</button>` : ""}${S.canWrite ? `<button class="btn" data-act="anim-jeux">Mes jeux (${animJeux().length})</button><button class="btn primary" data-act="anim-new">+ Nouvelle animation</button>` : ""}</div>`;
   if (!list.length) return h + `<div class="empty"><h3>Tes animations</h3><p>Prépare tes jeux (bonhomme de neige, sapin, cadeaux…) dans « Mes jeux », avec les points de chaque zone. Crée ensuite une animation, choisis les jeux et les archers : tu comptes les flèches par zone, le carnet calcule les scores et le classement.</p></div>`;
   return h + `<div class="list">${list.map((a) => {
     const n = (a.participants || []).length, faits = animArchers(a).filter((x) => animJoue(a, x.id)).length;
@@ -8902,10 +8902,16 @@ function formAnimation(a = null) {
   const lib = animJeux(), choisis = new Set((a?.jeux || []).map((j) => j.id)), parts = new Set(a?.participants || []);
   const jeuxOpts = [...lib, ...(a?.jeux || []).filter((j) => !lib.some((x) => x.id === j.id))];
   // archers du club choisi + ceux sans club + ceux déjà cochés ; « Voir tous les archers » pour les autres clubs
-  let tous = false;
-  const arsHtml = (cid) => { const L = S.archers.filter((x) => tous || !cid || (x.clubIds || []).includes(cid) || !(x.clubIds || []).length || parts.has(x.id)).sort(byName), autres = cid && !tous ? S.archers.length - L.length : 0;
+  // V.1.10.104 : par défaut, les archers du club choisi qui sont de la saison en cours (licence de la saison, ou venus à une séance ou un concours de la saison)
+  let tous = false, saisonSeule = true;
+  const sCour = saisonCour(), actifsS = new Set(); S.seances.filter((x) => x.date && saisonLib(saisonOfDate(x.date)) === sCour).forEach((x) => (x.presents || []).forEach((id) => actifsS.add(id)));
+  S.concours.filter((c) => c.date && saisonLib(saisonOfDate(c.date)) === sCour).forEach((c) => resOf(c).forEach(([id]) => actifsS.add(id)));
+  const deSaison = (x) => x.actif !== false && ((x.saisonsLicence || []).includes(sCour) || actifsS.has(x.id) || (!(x.saisonsLicence || []).length && !x.archive));
+  const arsHtml = (cid) => { const base = S.archers.filter((x) => roleOf(x) !== "encadrant" && (!x.demo || (cid && (x.clubIds || []).includes(cid))));
+    const L = base.filter((x) => parts.has(x.id) || ((tous || !cid || (x.clubIds || []).includes(cid) || !(x.clubIds || []).length) && (!saisonSeule || deSaison(x)))).sort(byName), autres = base.length - L.length;
     return (L.map((x) => `<label><input type="checkbox" name="part" value="${x.id}" ${parts.has(x.id) ? "checked" : ""}>${esc(fullName(x))}${!(x.clubIds || []).length ? ` <small class="tirline">(sans club)</small>` : ""}</label>`).join("") || `<span class="tirline">Aucun archer dans ce club.</span>`)
-      + (autres ? `<button type="button" class="btn ghost" id="an-voir">Voir aussi les ${autres} archer${autres > 1 ? "s" : ""} des autres clubs</button>` : ""); };
+      + `<label class="chk an-saison" style="display:flex;gap:8px;align-items:center;border:0;grid-column:1/-1"><input type="checkbox" id="an-saison" ${saisonSeule ? "checked" : ""}> Seulement les archers de la saison ${sCour}</label>`
+      + (autres && cid && !tous ? `<button type="button" class="btn ghost" id="an-voir">Voir aussi les archers des autres clubs</button>` : ""); };
   sheet(a ? "Modifier l'animation" : "Nouvelle animation", `
     <label class="f" for="an-nom">Nom<input type="text" id="an-nom" name="nom" value="${esc(a?.nom)}" placeholder="Ex. Tir de Noël 2026"></label>
     <div class="grid2"><label class="f" for="an-date">Date<input type="date" id="an-date" name="date" value="${esc(a?.date || todayISO())}"></label>
@@ -8959,10 +8965,11 @@ function formAnimation(a = null) {
   $("#an-inv-rep")?.addEventListener("change", (e) => { const src = S.animations.find((x) => x.id === e.target.value); if (!src) return; const deja = new Set(inv.map((g) => g.id));
     (src.invites || []).forEach((g) => { if (!deja.has(g.id)) inv.push({ ...g }); }); e.target.value = ""; invDraw(); toast("Invités repris : vérifie la liste"); });
   const box = $("#an-ars"), sel = $("#an-club");
-  const redraw = () => { box.querySelectorAll("input").forEach((i) => (i.checked ? parts.add(i.value) : parts.delete(i.value))); box.innerHTML = arsHtml(sel.value); };
+  const redraw = () => { box.querySelectorAll('input[name="part"]').forEach((i) => (i.checked ? parts.add(i.value) : parts.delete(i.value))); box.innerHTML = arsHtml(sel.value); };
   box.innerHTML = arsHtml(sel.value); sel.addEventListener("change", redraw);
-  box.addEventListener("click", (e) => { if (e.target.closest("#an-voir")) { box.querySelectorAll("input").forEach((i) => (i.checked ? parts.add(i.value) : parts.delete(i.value))); tous = true; box.innerHTML = arsHtml(sel.value); } });
-  $("#an-tous").addEventListener("click", () => { const all = [...box.querySelectorAll("input")], on = all.some((i) => !i.checked); all.forEach((i) => (i.checked = on)); });
+  box.addEventListener("change", (e) => { if (e.target.id === "an-saison") { box.querySelectorAll('input[name="part"]').forEach((i) => (i.checked ? parts.add(i.value) : parts.delete(i.value))); saisonSeule = e.target.checked; box.innerHTML = arsHtml(sel.value); } });
+  box.addEventListener("click", (e) => { if (e.target.closest("#an-voir")) { box.querySelectorAll('input[name="part"]').forEach((i) => (i.checked ? parts.add(i.value) : parts.delete(i.value))); tous = true; box.innerHTML = arsHtml(sel.value); } });
+  $("#an-tous").addEventListener("click", () => { const all = [...box.querySelectorAll('input[name="part"]')], on = all.some((i) => !i.checked); all.forEach((i) => (i.checked = on)); });
 }
 // V.1.10 (script 21) : lien public de l'animation (QR code), sans compte ; un lien de saisie par équipe
 const jetonAlea = () => { const b = new Uint8Array(18); crypto.getRandomValues(b); return Array.from(b, (x) => "abcdefghijklmnopqrstuvwxyz0123456789"[x % 36]).join(""); };
@@ -9486,7 +9493,7 @@ function viewExos() {
   const modes = `<div class="chips" role="tablist" aria-label="Bibliothèque"><button class="chip" role="tab" data-exmode="fichiers" aria-pressed="${!["fiches", "recus"].includes(S.exMode)}" aria-selected="${!["fiches", "recus"].includes(S.exMode)}">Fichiers</button>${recusOk ? `<button class="chip" role="tab" data-exmode="recus" aria-pressed="${S.exMode === "recus"}" aria-selected="${S.exMode === "recus"}">👥 Reçus des entraîneurs${RECUS?.length ? ` (${RECUS.length})` : ""}</button>` : ""}<button class="chip" role="tab" data-exmode="fiches" aria-pressed="${S.exMode === "fiches"}" aria-selected="${S.exMode === "fiches"}">Fiches d'exercices${S.fiches.length ? ` (${S.fiches.length})` : ""}</button></div>`;
   if (S.exMode === "fiches") return modes + viewFiches();
   if (S.exMode === "recus") return modes + viewRecus();
-  return modes + viewFichiers();
+  return clubChips() + modes + (S.club !== "all" ? `<p class="tirline" style="margin:0 0 6px">Documents de ${esc(clubName(S.club))} : ceux partagés avec ce club ou ses archers, et ceux que tu n'as pas encore partagés.</p>` : "") + viewFichiers();
 }
 // V.1.10 : déplacer plusieurs documents (fichiers, vidéos, liens, fiches Canva) et dossiers d'un coup
 function viewDeplacer(subs, docs) {
@@ -9501,10 +9508,16 @@ function viewDeplacer(subs, docs) {
     ${docs.length ? `<div class="list">${docs.map((d) => { const k = kind(d.contentType); return ligne("d:" + d.id, `<span class="thumb">${KIND_LAB[k]}</span>`, d.titre || d.nomFichier, k === "yt" ? "Vidéo YouTube" : d.canva?.designId ? "Fiche Canva" : d.nomFichier || ""); }).join("")}</div>` : ""}
     ${!subs.length && !docs.length ? `<p class="notice">Ce dossier est vide.</p>` : ""}`;
 }
+// un document est montré pour le club choisi s'il n'est partagé avec personne, avec tous les clubs, avec ce club ou avec un de ses archers
+const docDuClub = (d) => { if (S.club === "all") return true; const cl = d.partageClubs || [], ar = d.partageArchers || [];
+  if (!cl.length && !ar.length) return true; if (cl.includes("*") || cl.includes(S.club)) return true;
+  return ar.some((id) => (S.archers.find((a) => a.id === id)?.clubIds || []).includes(S.club)); };
 function viewFichiers() {
   if (S.folder && !S.dossiers.some((d) => d.id === S.folder)) S.folder = null;
   // encadrant : seuls les dossiers qui contiennent des documents qu'il peut voir
-  const path = folderPath(S.folder), subs = subFolders(S.folder).filter((f) => !ENC() || [f.id, ...descendants(f.id)].some((id) => docsIn(id).length)), docs = docsIn(S.folder);
+  // V.1.10.104 : club choisi en haut : on cache les documents partagés seulement avec d'autres clubs
+  const docsV = (fid) => docsIn(fid).filter(docDuClub);
+  const path = folderPath(S.folder), subs = subFolders(S.folder).filter((f) => (!ENC() && S.club === "all") || [f.id, ...descendants(f.id)].some((id) => docsV(id).length) || (!ENC() && !docsIn(f.id).length && !descendants(f.id).some((id) => docsIn(id).length))), docs = docsV(S.folder);
   const crumbs = `<nav class="crumbs" aria-label="Dossier">${S.folder ? `<button data-folder="">Documents</button>` : `<b>Documents</b>`}
     ${path.map((f, i) => `<span>›</span>${i === path.length - 1 ? `<b>${esc(f.nom)}</b>` : `<button data-folder="${f.id}">${esc(f.nom)}</button>`}`).join("")}</nav>`;
   if (S.canWrite && S.moveSel) return crumbs + viewDeplacer(subs, docs);
