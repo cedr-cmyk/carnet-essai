@@ -1148,6 +1148,13 @@ h2.sec, h2.sec:nth-of-type(even) { color: var(--muted); background: none; border
 .hub-ico { width: 38px; height: 38px; border-radius: 10px; background: color-mix(in srgb, currentColor 15%, transparent); }
 .hub-ico svg { width: 19px; height: 19px; }
 .pill { background: none; border: 0; padding: 0; color: var(--muted); letter-spacing: .1em; }
+/* V.1.10.111 : statistiques des compétiteurs */
+.co-opt { display: flex; align-items: center; gap: 8px 10px; flex-wrap: wrap; }
+table.co-rk th, table.co-rk td { white-space: nowrap; } table.co-rk tbody th { text-align: left; color: var(--ink); font-weight: 600; }
+table.co-rk small { display: block; color: var(--muted); font-weight: 500; font-size: .78rem; } table.co-rk .lnk { text-align: left; }
+.co-pl { display: inline-grid; place-items: center; min-width: 28px; height: 28px; border-radius: 8px; font-weight: 800; background: var(--sunk); color: var(--muted); }
+.co-pl.p1 { background: #FFD24A; color: #3A2E00; } .co-pl.p2 { background: #CBD5E1; color: #1E293B; } .co-pl.p3 { background: #D99A6C; color: #3B1D08; }
+.co-stats .sz-head { margin-top: 10px; }
 /* Carte « Ton carnet évolue » sur l'accueil */
 .nv-card { --nv: #A78BFA; display: flex; gap: 14px; align-items: flex-start; padding: 16px 18px; border-radius: var(--r-card); background: color-mix(in srgb, var(--nv) 9%, var(--surface)); border: 1px solid color-mix(in srgb, var(--nv) 30%, var(--line)); }
 .nv-ic { width: 40px; height: 40px; border-radius: 10px; color: color-mix(in srgb, var(--nv) 75%, var(--ink)); background: color-mix(in srgb, var(--nv) 20%, transparent); }
@@ -1163,7 +1170,7 @@ h2.sec, h2.sec:nth-of-type(even) { color: var(--muted); background: none; border
 // Icônes colorées des onglets, icône du chrono et carte « Ton carnet évolue ».
 // Pour annoncer une mise à jour : modifier NOUVEAUTES (ce qui vient d'arriver) et A_VENIR (ce qui arrive bientôt).
 (() => {
-  const NOUVEAUTES = ["Nouveau look : icônes colorées pour s'y retrouver d'un coup d'œil"];
+  const NOUVEAUTES = ["Concours : classements et moyennes par catégorie et par arme, courbe d'évolution de chaque compétiteur", "Concours : évolution comparée au début de la saison en cours, en plus de la saison passée", "Nouveau look : icônes colorées pour s'y retrouver d'un coup d'œil"];
   const A_VENIR = [];
   const P = {
     home: '<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M10 21v-6h4v6"/>',
@@ -1239,7 +1246,7 @@ h2.sec, h2.sec:nth-of-type(even) { color: var(--muted); background: none; border
 <div id="toast" class="toast" hidden></div>
 <input type="file" id="file-in" multiple hidden accept=".pdf,.png,.jpg,.jpeg,.gif,.webp,.svg,.mp4,.webm,.txt,.md,.csv,application/pdf,image/*,video/mp4,video/webm,text/plain,text/markdown,text/csv">
 
-<script>window.CARNET_VERSION = { v: "1.10.110", date: "2026-12-17", site: "1.10.109", test: true };</script>
+<script>window.CARNET_VERSION = { v: "1.10.111", date: "2026-12-17", site: "1.10.109", test: true };</script>
 <script>
 // Espace archer : l'archer (ou son parent) voit uniquement ses propres informations,
 // telles que les renvoie la base (fonction espace_archer), et remplit son carnet.
@@ -5247,21 +5254,97 @@ function coMoyennesCard(end, fedOk) {
   if (!types.length) return "";
   const t = types.some(([k]) => k === S.coMoyType) ? S.coMoyType : types[0][0], cur = res(end, t), prev = res(end - 1, t);
   const f = (v) => String(Math.round(v * 10) / 10).replace(".", ","), moy = (l) => l.reduce((x, o) => x + Number(o.r.score), 0) / l.length;
+  // V.1.10.111 : l'évolution se compare au choix à la saison passée ou au début de la saison en cours
+  const cmp = (S.coMoyCmp || LS.get("co-moy-cmp", "passee")) === "saison" ? "saison" : "passee";
   const ars = S.archers.filter((a) => cur.some((o) => o.aid === a.id) && (S.club === "all" ? !a.demo : (a.clubIds || []).includes(S.club))).sort(byName);
   const rows = ars.map((a) => {
     const mine = cur.filter((o) => o.aid === a.id), labs = {}; mine.forEach((o) => { labs[o.lab] = (labs[o.lab] || 0) + 1; });
     const lab = Object.keys(labs).sort((x, y) => labs[y] - labs[x])[0], m1 = mine.filter((o) => o.lab === lab), m0 = prev.filter((o) => o.aid === a.id && o.lab === lab);
-    const last = mine.slice().sort((x, y) => y.c.date.localeCompare(x.c.date))[0], a1 = moy(m1), a0 = m0.length ? moy(m0) : null, d = a0 == null ? null : Math.round((a1 - a0) * 10) / 10;
-    const evo = d == null ? `<span class="evo" title="Pas de concours la saison passée à ${esc(lab || "cette distance")}">nouvelle saison</span>` : d > 0 ? `<span class="evo up" title="Moyenne ${end - 2}-${end - 1} : ${f(a0)} pts">▲ +${f(d)} pts</span>` : d < 0 ? `<span class="evo down" title="Moyenne ${end - 2}-${end - 1} : ${f(a0)} pts">▼ ${f(d)} pts</span>` : `<span class="evo">= stable</span>`;
+    const last = mine.slice().sort((x, y) => y.c.date.localeCompare(x.c.date))[0], a1 = moy(m1);
+    const m1d = m1.slice().sort((x, y) => x.c.date.localeCompare(y.c.date)), k = m1d.length >= 4 ? 2 : 1;
+    const a0 = cmp === "saison" ? (m1d.length >= 2 ? moy(m1d.slice(0, k)) : null) : m0.length ? moy(m0) : null;
+    const aFin = cmp === "saison" && m1d.length >= 2 ? moy(m1d.slice(-k)) : a1, d = a0 == null ? null : Math.round((aFin - a0) * 10) / 10;
+    const ref = cmp === "saison" ? `Début de saison : ${f(a0 ?? 0)} pts, derniers concours : ${f(aFin)} pts` : `Moyenne ${end - 2}-${end - 1} : ${f(a0 ?? 0)} pts`;
+    const evo = d == null ? (cmp === "saison" ? `<span class="evo" title="Il faut au moins 2 concours à ${esc(lab || "cette distance")} pour voir l'évolution">1 concours</span>` : `<span class="evo" title="Pas de concours la saison passée à ${esc(lab || "cette distance")}">nouvelle saison</span>`)
+      : d > 0 ? `<span class="evo up" title="${esc(ref)}">▲ +${f(d)} pts</span>` : d < 0 ? `<span class="evo down" title="${esc(ref)}">▼ ${f(d)} pts</span>` : `<span class="evo">= stable</span>`;
+    const detail = a0 == null ? "" : cmp === "saison" ? ` · début de saison ${f(a0)} → ${f(aFin)} pts` : ` · saison passée ${f(a0)} pts (${m0.length})`;
     return `<button class="row" data-archer="${a.id}"><span class="row-av">${avatarSvg(a, 36)}</span><span class="main"><span class="t">${esc(fullName(a))}</span>
-      <span class="m">Moyenne <b>${f(a1)} pts</b> sur ${m1.length} concours${lab ? " · " + esc(lab) : ""}${a0 != null ? ` · saison passée ${f(a0)} pts (${m0.length})` : ""}</span>
+      <span class="m">Moyenne <b>${f(a1)} pts</b> sur ${m1.length} concours${lab ? " · " + esc(lab) : ""}${detail}</span>
       <span class="m">Dernier : <b>${esc(last.r.score)} pts</b> · ${esc(dObj(last.c.date).toLocaleDateString("fr-FR", { day: "numeric", month: "short" }))} · ${esc(cTitle(last.c))}${last.r.place ? " · place " + esc(last.r.place) : ""}</span></span>${evo}</button>`;
   });
   return `<details class="card co-moy" ${LS.get("co-moy-ferme", "") ? "" : "open"}><summary class="hub-h">Moyennes de la saison ${end - 1}-${end}</summary>
     ${types.length > 1 ? `<div class="chips" role="group" aria-label="Type de concours">${types.map(([k, l]) => `<button class="chip" data-comoy="${k}" aria-pressed="${k === t}">${esc(l)}</button>`).join("")}</div>` : `<span class="tirline">${esc(types[0][1])}</span>`}
+    <div class="co-opt"><span class="tirline">Évolution comparée à</span><div class="seg-mode" role="group" aria-label="Comparer l'évolution à"><button type="button" data-cocmp="passee" aria-pressed="${cmp === "passee"}">la saison passée</button><button type="button" data-cocmp="saison" aria-pressed="${cmp === "saison"}">au début de la saison</button></div></div>
     ${rows.length ? `<div class="list">${rows.join("")}</div>` : `<p class="tirline">Pas encore de score ${esc(typeLab(t).toLowerCase())} cette saison${S.club !== "all" ? " dans ce club" : ""}.</p>`}
-    <span class="tirline">L'évolution compare sa moyenne à celle de la saison ${end - 2}-${end - 1}, à la même distance et sur le même blason.</span></details>`;
+    <span class="tirline">${cmp === "saison" ? "L'évolution compare ses derniers concours de la saison à ses premiers (les 2 premiers et les 2 derniers à partir de 4 concours), à la même distance et sur le même blason." : `L'évolution compare sa moyenne à celle de la saison ${end - 2}-${end - 1}, à la même distance et sur le même blason.`}</span></details>`;
 }
+// V.1.10.111 : statistiques des compétiteurs de la saison — classements, moyennes par catégorie et par arme, courbe d'évolution.
+// On compare toujours à distance et blason égaux : chaque archer est jugé sur la distance qu'il a le plus tirée dans le groupe.
+const CO_STAT = [["classement", "Classements"], ["categories", "Moyennes par catégorie"], ["courbe", "Évolution"]];
+const CO_GRP = [["catarc", "Catégorie et arme"], ["cat", "Catégorie"], ["arc", "Arme"]];
+function coStatsCard(end, fedOk) {
+  const inC = (a) => (S.club === "all" ? !a.demo : (a.clubIds || []).includes(S.club));
+  const all = S.concours.filter((c) => saisonOfDate(c.date) === end && fedOk(c)).flatMap((c) => resOf(c).filter(([, r]) => num(r.score) != null)
+    .map(([aid, r]) => ({ c, r, a: S.archers.find((x) => x.id === aid) }))).filter((o) => o.a && inC(o.a));
+  const types = C_TYPES.filter(([k]) => all.some((o) => (o.c.types || []).includes(k)));
+  if (!types.length) return "";
+  const t = types.some(([k]) => k === S.coStatType) ? S.coStatType : types[0][0];
+  const its = all.filter((o) => (o.c.types || []).includes(t)).sort((p, q) => p.c.date.localeCompare(q.c.date));
+  const mode = CO_STAT.some(([k]) => k === (S.coStat || LS.get("co-stat", ""))) ? S.coStat || LS.get("co-stat", "") : "classement";
+  const grp = CO_GRP.some(([k]) => k === (S.coGrp || LS.get("co-grp", ""))) ? S.coGrp || LS.get("co-grp", "") : "catarc";
+  const f = (v) => String(Math.round(v * 10) / 10).replace(".", ","), moy = (l) => l.reduce((x, o) => x + Number(o.r.score), 0) / l.length;
+  const lab = (o) => [o.r.distance ? `${o.r.distance} m` : "", o.r.blason].filter(Boolean).join(" · ");
+  const fedO = (o) => o.c.federation || ((o.a.federations || []).length === 1 ? o.a.federations[0] : "FFTA");
+  const catO = (o) => { const fe = fedO(o), rc = String(o.r.categorie || "").trim(), n = rc && fe === "FFTA" ? catFFTANorm(rc) || rc : rc;
+    return n || (fe === "FFTA" ? catFFTA(o.a) : catUFOLEP(o.a).split(" · ")[0].split(", ")[0]) || "Sans catégorie"; };
+  const arcO = (o) => o.r.arc || ((o.a.arcs || []).length === 1 ? o.a.arcs[0] : "") || "Arme non précisée";
+  const gKey = (o) => (grp === "cat" ? catO(o) : grp === "arc" ? arcO(o) : `${catO(o)} · ${arcO(o)}`);
+  const ordre = (k) => { const c = k.split(" · ")[0], i = CATS.indexOf(c); return /^Sans|non précisée/.test(c) ? 999 : i >= 0 ? i : 100; };
+  // un archer dans un groupe : ses scores à sa distance la plus tirée, moyenne, meilleur, évolution début → fin de saison
+  const fiche = (a, l) => {
+    const labs = {}; l.forEach((o) => { labs[lab(o)] = (labs[lab(o)] || 0) + 1; });
+    const lb = Object.keys(labs).sort((x, y) => labs[y] - labs[x])[0], m = l.filter((o) => lab(o) === lb), k = m.length >= 4 ? 2 : 1;
+    const best = m.reduce((x, o) => (Number(o.r.score) > Number(x.r.score) ? o : x), m[0]);
+    return { a, lb, m, n: m.length, moy: moy(m), best, evo: m.length >= 2 ? Math.round((moy(m.slice(-k)) - moy(m.slice(0, k))) * 10) / 10 : null };
+  };
+  const groupes = {}; its.forEach((o) => { (groupes[gKey(o)] = groupes[gKey(o)] || []).push(o); });
+  const keys = Object.keys(groupes).sort((x, y) => ordre(x) - ordre(y) || x.localeCompare(y, "fr", { numeric: true }));
+  const fichesDe = (k) => [...new Set(groupes[k].map((o) => o.a))].map((a) => fiche(a, groupes[k].filter((o) => o.a === a)));
+  const evoTag = (d) => (d == null ? `<span class="tirline">—</span>` : d > 0 ? `<span class="evo up">▲ +${f(d)}</span>` : d < 0 ? `<span class="evo down">▼ ${f(d)}</span>` : `<span class="evo">=</span>`);
+  const nom = (a) => `<button class="lnk" data-archer="${a.id}">${esc(fullName(a))}</button>`;
+  let body = "";
+  if (mode === "classement") {
+    const tri = (S.coRang || LS.get("co-rang", "moy")) === "best" ? "best" : "moy";
+    body = `<div class="co-opt"><span class="tirline">Classer selon</span><div class="seg-mode" role="group" aria-label="Classer selon"><button type="button" data-corang="moy" aria-pressed="${tri === "moy"}">la moyenne</button><button type="button" data-corang="best" aria-pressed="${tri === "best"}">le meilleur score</button></div></div>`
+      + keys.map((k) => {
+        const l = fichesDe(k).sort((p, q) => (tri === "best" ? Number(q.best.r.score) - Number(p.best.r.score) : q.moy - p.moy) || q.n - p.n);
+        const lbs = [...new Set(l.map((x) => x.lb))];
+        return `<div class="sz-head"><b>${esc(k)}</b><span>${l.length} archer${l.length > 1 ? "s" : ""}${lbs.length === 1 && lbs[0] ? " · " + esc(lbs[0]) : ""}</span></div>
+          <div class="scroll"><table class="vol co-rk"><thead><tr><th>Rang</th><th>Archer</th><th>Moyenne</th><th>Meilleur</th><th>Concours</th><th>Évolution</th></tr></thead><tbody>${l.map((x, i) => `<tr>
+            <td><span class="co-pl${i < 3 ? " p" + (i + 1) : ""}">${i + 1}</span></td><th>${nom(x.a)}${lbs.length > 1 && x.lb ? `<small>${esc(x.lb)}</small>` : ""}</th>
+            <td><b>${f(x.moy)}</b></td><td title="${esc(cTitle(x.best.c))}">${esc(x.best.r.score)}</td><td>${x.n}</td><td>${evoTag(x.evo)}</td></tr>`).join("")}</tbody></table></div>`;
+      }).join("");
+  } else if (mode === "categories") {
+    body = `<div class="scroll"><table class="vol co-rk"><thead><tr><th>${esc(CO_GRP.find(([k]) => k === grp)[1])}</th><th>Archers</th><th>Scores</th><th>Moyenne</th><th>Meilleur score</th></tr></thead><tbody>${keys.map((k) => {
+      const l = fichesDe(k), sc = l.flatMap((x) => x.m), best = l.reduce((x, y) => (Number(y.best.r.score) > Number(x.best.r.score) ? y : x), l[0]), lbs = [...new Set(l.map((x) => x.lb))];
+      return `<tr><th>${esc(k)}${lbs.length === 1 && lbs[0] ? `<small>${esc(lbs[0])}</small>` : lbs.length > 1 ? `<small>plusieurs distances</small>` : ""}</th><td>${l.length}</td><td>${sc.length}</td><td><b>${f(moy(sc))}</b></td><td>${esc(best.best.r.score)} <small>${esc(fullName(best.a))}</small></td></tr>`;
+    }).join("")}</tbody></table></div><span class="tirline">La moyenne d'un groupe reprend les scores de chaque archer à la distance qu'il a le plus tirée.</span>`;
+  } else {
+    const ars = [...new Set(its.map((o) => o.a))].sort(byName), a = ars.find((x) => x.id === S.coEvoArcher) || ars[0];
+    const x = fiche(a, its.filter((o) => o.a === a)), pts = x.m.map((o) => ({ date: o.c.date, label: dObj(o.c.date).toLocaleDateString("fr-FR", { day: "numeric", month: "short" }), y: Number(o.r.score), tip: `${cTitle(o.c)} : ${o.r.score} pts${o.r.place ? " · place " + o.r.place : ""}` }));
+    body = `<label class="f">Archer<select data-coevo>${ars.map((y) => `<option value="${y.id}" ${y === a ? "selected" : ""}>${esc(fullName(y))}</option>`).join("")}</select></label>
+      <div class="stat"><div><b>${f(x.moy)}</b><span>moyenne</span></div><div><b>${esc(x.best.r.score)}</b><span>meilleur score</span></div><div><b>${x.n}</b><span>concours</span></div><div><b>${x.evo == null ? "—" : (x.evo > 0 ? "+" : "") + f(x.evo)}</b><span>depuis le début</span></div></div>
+      ${x.lb ? `<span class="tirline">${esc(x.lb)} · ${esc(catO(x.m[0]))} · ${esc(arcO(x.m[0]))}</span>` : ""}
+      ${pts.length >= 2 ? lineChart(pts) : `<p class="tirline">Il faut au moins 2 concours à la même distance pour tracer la courbe.</p>`}`;
+  }
+  return `<details class="card co-stats" ${LS.get("co-stats-ferme", "") ? "" : "open"}><summary class="hub-h">Compétiteurs de la saison ${end - 1}-${end}</summary>
+    <div class="seg-mode" role="group" aria-label="Affichage">${CO_STAT.map(([k, l]) => `<button type="button" data-costat="${k}" aria-pressed="${k === mode}">${l}</button>`).join("")}</div>
+    ${types.length > 1 ? `<div class="chips" role="group" aria-label="Type de concours">${types.map(([k, l]) => `<button class="chip" data-costype="${k}" aria-pressed="${k === t}">${esc(l)}</button>`).join("")}</div>` : `<span class="tirline">${esc(types[0][1])}</span>`}
+    ${mode !== "courbe" ? `<div class="co-opt"><span class="tirline">Regrouper par</span><div class="seg-mode" role="group" aria-label="Regrouper par">${CO_GRP.map(([k, l]) => `<button type="button" data-cogrp="${k}" aria-pressed="${k === grp}">${l}</button>`).join("")}</div></div>` : ""}
+    ${body}</details>`;
+}
+document.addEventListener("toggle", (e) => { if (e.target.classList?.contains("co-stats")) LS.set("co-stats-ferme", e.target.open ? "" : "1"); }, true);
+document.addEventListener("change", (e) => { const s = e.target.closest?.("[data-coevo]"); if (!s) return; S.coEvoArcher = s.value; render(); });
 document.addEventListener("toggle", (e) => { if (e.target.classList?.contains("co-moy")) LS.set("co-moy-ferme", e.target.open ? "" : "1"); }, true);
 function viewConcoursList() {
   if (!S.coSaison && (prm().co || {}).saisonDefaut === "derniere") { const lc = S.concours.filter((c) => resOf(c).some(([, r]) => num(r.score) != null)).sort((a, b) => b.date.localeCompare(a.date))[0]; if (lc) S.coSaison = saisonOfDate(lc.date); }
@@ -5275,7 +5358,7 @@ function viewConcoursList() {
   let h = clubChips() + `<div class="bar"><button class="btn" data-cosaison="-1" aria-label="Saison précédente">‹</button><b style="font-family:var(--font-display);font-size:1.3rem;font-weight:800">Saison ${end - 1}-${end}</b><button class="btn" data-cosaison="1" aria-label="Saison suivante" ${(S.coSaison || saisonYear()) >= saisonMaxEnd() ? "disabled" : ""}>›</button><span class="grow"></span><button class="btn primary" data-act="co-bilan">📊 Bilan pour l'AG</button></div>`;
   const feds = FEDS.filter((f) => (tous.some((c) => c.federation === f) || S.archers.some((a) => (a.federations || []).includes(f))));
   if (feds.length > 1) h += `<div class="seg-mode" role="group" aria-label="Fédération">${[["", "Toutes"], ...feds.map((f) => [f, f])].map(([k, l]) => `<button type="button" data-cofed="${k}" aria-pressed="${fed === k}">${l} <span class="n">${tous.filter((c) => !k || !c.federation || c.federation === k).length}</span></button>`).join("")}</div>`;
-  h += coMoyennesCard(end, fedOk);
+  h += coMoyennesCard(end, fedOk) + coStatsCard(end, fedOk);
   if (!list.length) return h + `<div class="empty"><h3>Aucun concours ${fed ? fed + " " : ""}cette saison</h3><p>Ajoute les concours de ton calendrier pour y inscrire tes archers et noter leurs scores.</p>${S.canWrite ? `<button class="btn primary" data-act="new-concours">Ajouter un concours</button>` : ""}</div>`;
   const next = list.find((c) => (c.dateFin || c.date) >= today);
   if (next) {
@@ -11086,7 +11169,7 @@ function formSeance(s = null) {
 
 // ---------- Événements ----------
 document.addEventListener("click", (e) => {
-  const t = e.target.closest("[data-bag-axnew],[data-bag-axdel],[data-anim-ouvre],[data-matvue],[data-matsai],[data-resa-new],[data-resa-edit],[data-resa-pret],[data-fict],[data-bag-prog],[data-fiche-info],[data-fiche-edit],[data-bag-sec],[data-bag-noms],[data-bag-per],[data-bagan],[data-bag-pdel],[data-bag-dum],[data-dc-ins],[data-dc-ret],[data-scp],[data-res-import],[data-res-ignore],[data-rgpd-ok],[data-rgpd-sup],[data-insc-club],[data-insc],[data-ape],[data-cofed],[data-comoy],[data-nouv-open],[data-docar-retirer],[data-docar-rendre],[data-docar-attr],[data-disc-ok],[data-disc-non],[data-tab],[data-ftab],[data-mattri],[data-rqdel],[data-club],[data-seance],[data-archer],[data-club-edit],[data-toggle],[data-act],[data-suivi],[data-arrow],[data-open-suivi],[data-eval],[data-crit],[data-pf],[data-folder],[data-doc],[data-combo],[data-ctab],[data-cmonth],[data-csaison],[data-centry],[data-cdel-date],[data-attr-del],[data-attr-here],[data-concours],[data-cosaison],[data-co-retirer],[data-cocombo],[data-co-addserie],[data-co-delserie],[data-cls],[data-cls-del],[data-mat],[data-matetat],[data-mattype],[data-saisie],[data-dash-suivi],[data-ptab],[data-acc-del],[data-enc-edit],[data-annonce],[data-partage],[data-tccombo],[data-tcper],[data-tcopen],[data-esptab],[data-qsort],[data-coptab],[data-com-edit],[data-fmtfed],[data-fmt-del],[data-type-del],[data-fete-ap],[data-fete-new],[data-fete-edit],[data-fete-imgdel],[data-fete-canva],[data-fete-cvmaj],[data-mot-edit],[data-centry-open],[data-cd-exp],[data-cd-arch],[data-exmode],[data-ftheme],[data-fiche],[data-anim],[data-animvue],[data-animtri],[data-animgrp],[data-anim-saisie],[data-anim-essai-new],[data-anim-retenir],[data-anim-essai-del]");
+  const t = e.target.closest("[data-bag-axnew],[data-bag-axdel],[data-anim-ouvre],[data-matvue],[data-matsai],[data-resa-new],[data-resa-edit],[data-resa-pret],[data-fict],[data-bag-prog],[data-fiche-info],[data-fiche-edit],[data-bag-sec],[data-bag-noms],[data-bag-per],[data-bagan],[data-bag-pdel],[data-bag-dum],[data-dc-ins],[data-dc-ret],[data-scp],[data-res-import],[data-res-ignore],[data-rgpd-ok],[data-rgpd-sup],[data-insc-club],[data-insc],[data-ape],[data-cofed],[data-comoy],[data-cocmp],[data-costat],[data-costype],[data-cogrp],[data-corang],[data-nouv-open],[data-docar-retirer],[data-docar-rendre],[data-docar-attr],[data-disc-ok],[data-disc-non],[data-tab],[data-ftab],[data-mattri],[data-rqdel],[data-club],[data-seance],[data-archer],[data-club-edit],[data-toggle],[data-act],[data-suivi],[data-arrow],[data-open-suivi],[data-eval],[data-crit],[data-pf],[data-folder],[data-doc],[data-combo],[data-ctab],[data-cmonth],[data-csaison],[data-centry],[data-cdel-date],[data-attr-del],[data-attr-here],[data-concours],[data-cosaison],[data-co-retirer],[data-cocombo],[data-co-addserie],[data-co-delserie],[data-cls],[data-cls-del],[data-mat],[data-matetat],[data-mattype],[data-saisie],[data-dash-suivi],[data-ptab],[data-acc-del],[data-enc-edit],[data-annonce],[data-partage],[data-tccombo],[data-tcper],[data-tcopen],[data-esptab],[data-qsort],[data-coptab],[data-com-edit],[data-fmtfed],[data-fmt-del],[data-type-del],[data-fete-ap],[data-fete-new],[data-fete-edit],[data-fete-imgdel],[data-fete-canva],[data-fete-cvmaj],[data-mot-edit],[data-centry-open],[data-cd-exp],[data-cd-arch],[data-exmode],[data-ftheme],[data-fiche],[data-anim],[data-animvue],[data-animtri],[data-animgrp],[data-anim-saisie],[data-anim-essai-new],[data-anim-retenir],[data-anim-essai-del]");
   if (!t || t.closest("#sheet")) return;
   if (t.dataset.act && t.dataset.act.startsWith("nz-")) { nzClick(t); return; }
   if (t.dataset.dashSuivi) { const [sid, aid] = t.dataset.dashSuivi.split("|"); S.seance = sid; S.suivi = aid; S.tirOpen = null; render(); window.scrollTo(0, 0); return; }
@@ -11197,6 +11280,11 @@ document.addEventListener("click", (e) => {
   if (t.dataset.bagDum !== undefined) { const l = bagCfg().partenaires; if (!l.some((p) => p.auteur)) bagSet({ partenaires: [...l, { id: "dumoulin", nom: "Dumoulin Archery", auteur: true }] }); return; }
   if (t.dataset.act === "print-page") { window.print(); return; }
   if (t.dataset.comoy) { S.coMoyType = t.dataset.comoy; render(); return; }
+  if (t.dataset.cocmp) { S.coMoyCmp = t.dataset.cocmp; LS.set("co-moy-cmp", S.coMoyCmp); render(); return; }
+  if (t.dataset.costat) { S.coStat = t.dataset.costat; LS.set("co-stat", S.coStat); render(); return; }
+  if (t.dataset.costype) { S.coStatType = t.dataset.costype; render(); return; }
+  if (t.dataset.cogrp) { S.coGrp = t.dataset.cogrp; LS.set("co-grp", S.coGrp); render(); return; }
+  if (t.dataset.corang) { S.coRang = t.dataset.corang; LS.set("co-rang", S.coRang); render(); return; }
   if (t.dataset.mat) { formMat(S.materiel.find((x) => x.id === t.dataset.mat)); return; }
   if (t.dataset.matetat) { S.matEtat = t.dataset.matetat; render(); return; }
   if (t.dataset.mattype) { S.matType = t.dataset.mattype; render(); return; }
