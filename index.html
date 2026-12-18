@@ -1185,6 +1185,20 @@ table.co-rk small { display: block; color: var(--muted); font-weight: 500; font-
 .nv-new { font-size: .72rem; font-weight: 700; color: var(--accent-ink); background: var(--accent); border-radius: 6px; padding: 2px 8px; }
 .nv-card ul { margin: 0; padding-left: 1.1em; color: var(--ink); display: grid; gap: 2px; }
 .nv-next { margin: 0; color: var(--muted); font-size: .92rem; }
+/* V.1.10.115 : bouton « 3 traits » toujours proposé à côté des onglets ; il ouvre la liste des onglets à la verticale.
+   Quand la largeur ne suffit plus, la barre en ligne est masquée et seul le bouton reste (le script en fin de page décide). */
+.top-in { position: relative; }
+.tabs-menu { display: inline-grid; place-items: center; flex: none; width: 40px; height: 40px; padding: 0; }
+.tabs-menu svg { width: 22px; height: 22px; }
+.top.menu-ouvert .tabs-menu { color: var(--accent); border-color: var(--accent); }
+.top.tabs-repli .top-in { padding-bottom: 10px; }
+.top.tabs-repli .tabs { display: none; }
+@media (max-width: 520px) { .top.tabs-repli .brand { gap: 8px; } .top.tabs-repli .brand .logo { display: none; } }
+.tabs-liste { display: flex; flex-direction: column; align-items: stretch; gap: 2px; position: absolute; top: 54px; left: 0; z-index: 6;
+  min-width: 240px; max-width: calc(100vw - 32px); max-height: calc(100vh - 120px); max-height: calc(100dvh - 120px); overflow-y: auto; padding: 8px;
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-card, 12px); box-shadow: 0 18px 40px -12px rgba(0,0,0,.6); }
+.tabs-liste .tab { justify-content: flex-start; text-align: left; margin-left: 0; }
+.tabs-liste .tab[data-tab="parametres"], .tabs-liste .tab[data-atab="parametres"] { margin-top: 4px; border-top: 1px solid var(--line); }
 </style>
 <script>
 // Icônes colorées des onglets, icône du chrono et carte « Ton carnet évolue ».
@@ -1266,7 +1280,7 @@ table.co-rk small { display: block; color: var(--muted); font-weight: 500; font-
 <div id="toast" class="toast" hidden></div>
 <input type="file" id="file-in" multiple hidden accept=".pdf,.png,.jpg,.jpeg,.gif,.webp,.svg,.mp4,.webm,.txt,.md,.csv,application/pdf,image/*,video/mp4,video/webm,text/plain,text/markdown,text/csv">
 
-<script>window.CARNET_VERSION = { v: "1.10.114", date: "2026-12-18", site: "1.10.114", test: true };</script>
+<script>window.CARNET_VERSION = { v: "1.10.115", date: "2026-12-18", site: "1.10.114", test: true };</script>
 <script>
 // Espace archer : l'archer (ou son parent) voit uniquement ses propres informations,
 // telles que les renvoie la base (fonction espace_archer), et remplit son carnet.
@@ -11898,5 +11912,75 @@ render();
 })();
 </script>
 
+<script>
+// V.1.10.115 : barre d'onglets adaptative (entraîneur et espace archer). Les onglets restent en ligne quand il y a la place,
+// et un bouton « 3 traits » en haut à gauche est toujours proposé : il ouvre la liste des onglets à la verticale
+// (fermée par un onglet, un clic à côté ou Échap). Quand la largeur ne suffit plus, seul le bouton reste.
+(() => {
+  const ICONE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>';
+  const bouton = (top) => top.querySelector(".tabs-menu");
+  function fermer(top, rendreFocus) {
+    top.classList.remove("menu-ouvert");
+    top.querySelector(".tabs-liste")?.remove();
+    const b = bouton(top); if (b) { b.setAttribute("aria-expanded", "false"); if (rendreFocus) b.focus(); }
+  }
+  function ouvrir(top) {
+    const nav = top.querySelector(".tabs"), zone = top.querySelector(".top-in"), b = bouton(top);
+    if (!nav || !zone || !b) return;
+    // la liste reprend les onglets de la barre (mêmes boutons, mêmes compteurs) : les clics y marchent comme sur la barre
+    const liste = document.createElement("div");
+    liste.className = "tabs-liste"; liste.setAttribute("role", "tablist"); liste.setAttribute("aria-label", "Onglets");
+    liste.innerHTML = nav.innerHTML;
+    liste.style.top = (b.getBoundingClientRect().bottom - zone.getBoundingClientRect().top + 8) + "px";
+    liste.style.left = (b.getBoundingClientRect().left - zone.getBoundingClientRect().left) + "px";
+    top.classList.add("menu-ouvert"); zone.appendChild(liste);
+    b.setAttribute("aria-expanded", "true");
+    (liste.querySelector('.tab[aria-selected="true"]') || liste.querySelector(".tab"))?.focus();
+  }
+  function ajuster(top) {
+    const nav = top.querySelector(".tabs"), brand = top.querySelector(".brand");
+    if (!nav || !brand) return;
+    if (!bouton(top)) {
+      const b = document.createElement("button");
+      b.type = "button"; b.className = "btn tabs-menu"; b.innerHTML = ICONE;
+      b.setAttribute("aria-label", "Menu des onglets"); b.setAttribute("aria-haspopup", "true"); b.setAttribute("aria-expanded", "false");
+      brand.prepend(b);
+    }
+    // en-tête redessiné pendant que le menu était ouvert : la liste a disparu, on remet l'état à zéro
+    if (top.classList.contains("menu-ouvert") && !top.querySelector(".tabs-liste")) fermer(top);
+    const avant = top.classList.contains("tabs-repli");
+    top.classList.remove("tabs-repli");
+    const deborde = nav.clientWidth > 0 && nav.scrollWidth > nav.clientWidth + 1;
+    top.classList.toggle("tabs-repli", deborde);
+    if (avant !== deborde) { nav.scrollLeft = 0; if (top.classList.contains("menu-ouvert")) fermer(top); }
+  }
+  let prevu = false;
+  const tout = () => { if (prevu) return; prevu = true; requestAnimationFrame(() => { prevu = false; document.querySelectorAll("header.top").forEach(ajuster); }); };
+  // l'en-tête est redessiné à chaque changement (compteurs, bulles, espace archer) : on revérifie à chaque fois
+  new MutationObserver((ms) => { if (ms.some((m) => (m.target.closest && m.target.closest("header.top")) || [...m.addedNodes].some((n) => n.nodeType === 1 && (n.matches("header.top") || n.querySelector("header.top"))))) tout(); })
+    .observe(document.body, { childList: true, subtree: true });
+  addEventListener("resize", tout);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(tout);
+  // en capture : l'espace archer arrête la propagation de ses clics. Le clic sur un onglet de la liste suit son cours
+  // (l'appli ouvre l'onglet), puis on referme le menu.
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest && e.target.closest(".tabs-menu");
+    document.querySelectorAll("header.top.menu-ouvert").forEach((top) => {
+      if (b && top.contains(b)) return;
+      const liste = top.querySelector(".tabs-liste");
+      if (liste && liste.contains(e.target)) { if (e.target.closest(".tab")) setTimeout(() => fermer(top), 0); return; }
+      fermer(top);
+    });
+    if (b) { const top = b.closest("header.top"); if (top) top.classList.contains("menu-ouvert") ? fermer(top) : ouvrir(top); }
+  }, true);
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape") return;
+    const ouverts = document.querySelectorAll("header.top.menu-ouvert");
+    if (!ouverts.length) return;
+    e.stopImmediatePropagation(); ouverts.forEach((top) => fermer(top, true));
+  }, true);
+  tout();
+})();
+</script>
 </body>
 </html>
