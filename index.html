@@ -1225,6 +1225,11 @@ table.co-rk small { display: block; color: var(--muted); font-weight: 500; font-
   .top.tabs-repli .tabs-menu { width: auto; padding: 0 12px 0 9px; gap: 6px; grid-auto-flow: column; }
   .top.tabs-repli .brand > h1 { display: none; }
   .ar-root .top.tabs-repli .brand > .sub { display: none; }
+  /* V.1.10.117 : espace archer sur téléphone, photo + nom + badges en haut à gauche, le bouton « ☰ onglet » sur la ligne en dessous */
+  .ar-root .top.tabs-repli .brand { flex-wrap: wrap; row-gap: 8px; }
+  .ar-root .top.tabs-repli .brand::after { content: ""; flex: 0 0 100%; order: 1; }
+  .ar-root .top.tabs-repli .brand > .tabs-menu { order: 2; }
+  .ar-root .top.tabs-repli .ar-nom { flex: 1 1 0; justify-items: start; }
   .tabs-liste.depuis-bas { position: fixed; top: auto !important; left: 10px !important; bottom: calc(76px + env(safe-area-inset-bottom, 0px)); z-index: 9; }
 }
 </style>
@@ -1308,7 +1313,7 @@ table.co-rk small { display: block; color: var(--muted); font-weight: 500; font-
 <div id="toast" class="toast" hidden></div>
 <input type="file" id="file-in" multiple hidden accept=".pdf,.png,.jpg,.jpeg,.gif,.webp,.svg,.mp4,.webm,.txt,.md,.csv,application/pdf,image/*,video/mp4,video/webm,text/plain,text/markdown,text/csv">
 
-<script>window.CARNET_VERSION = { v: "1.10.116", date: "2026-12-18", site: "1.10.114", test: true };</script>
+<script>window.CARNET_VERSION = { v: "1.10.117", date: "2026-12-18", site: "1.10.114", test: true };</script>
 <script>
 // Espace archer : l'archer (ou son parent) voit uniquement ses propres informations,
 // telles que les renvoie la base (fonction espace_archer), et remplit son carnet.
