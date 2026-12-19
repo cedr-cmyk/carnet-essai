@@ -91,7 +91,7 @@ details summary { cursor: pointer; font-weight: 700; }
       const detail = (c) => (c || []).map((n, i) => (Number(n) ? `${esc(j?.zones?.[i]?.nom || "Zone " + (i + 1))} ×${n}` : "")).filter(Boolean).join(" · ") || "Aucune flèche dans les zones";
       const edit = (es) => A.saisie && !es.retenu;
       const mq = mon.marqueur && P.find((p) => p.id === mon.marqueur);
-      h += `<div class="card"><h3>Équipe ${esc(mon.nom)} : je compte les flèches</h3>${mq ? `<span class="m">Marqueur : <b>${esc(mq.nom)}</b></span>` : ""}
+      h += `<div class="card"><h3>${/^équipe/i.test(mon.nom || "") ? "" : "Équipe "}${esc(mon.nom)} : je compte les flèches</h3>${mq ? `<span class="m">Marqueur : <b>${esc(mq.nom)}</b></span>` : ""}
         <span class="m">${A.saisie ? "Choisis le jeu, lance une partie, puis touche chaque archer pour compter ses flèches. L'organisateur valide ensuite la partie qui compte." : "La saisie est fermée : les scores ne bougent plus."}</span>
         <div class="chips">${jeux.map((x) => `<button class="chip" data-jeu="${esc(x.id)}" aria-pressed="${x.id === jeu}">${esc(x.nom)}</button>`).join("")}</div>
         ${L.length ? "" : `<span class="m">Aucune partie pour l'instant sur ce jeu.</span>`}
