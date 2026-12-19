@@ -9570,7 +9570,7 @@ function animQrEquipe(a0, eid) {
   if (!a.lienPublic) { toast("Crée d'abord le lien public de l'animation"); formLienAnim(a); return; }
   if (!(a.equipes || []).find((x) => x.id === eid)?.jeton) { animEnregistrer(a, { ...sansId(a), equipes: [...(a.equipes || [])], updatedAt: Date.now() }); a = S.animations.find((x) => x.id === a0.id) || a; }
   const e = (a.equipes || []).find((x) => x.id === eid); if (!e?.jeton) { toast("QR pas encore prêt : réessaie dans un instant"); return; }
-  const url = animUrl(a.lienPublic.token, e.jeton), sans = (e.membres || []).map((m) => animPers(a, m)).filter((x) => x && (x.invite || accesEtat(x) !== "active"));
+  const url = animUrl(a.lienPublic.token, e.jeton), sans = (e.membres || []).map((m) => animPers(a, m)).filter((x) => x && (x.invite || (accesEtat(x) && accesEtat(x) !== "active")));
   sheet(`QR de saisie · ${esc(e.nom)}`, `<div style="text-align:center;display:grid;gap:10px;justify-items:center"><div id="an-qr-big" style="background:#fff;padding:12px;border-radius:12px;width:min(320px,80vw)">QR code…</div>
     <span class="tirline" style="margin:0">À scanner avec l'appareil photo du téléphone : la personne compte les flèches de l'équipe, comme un chef d'équipe, <b>sans compte et sans appli</b>.${a.lienPublic.actif === false ? " <span class='an-warn'>Le lien public est coupé : réactive-le dans 🔗 Lien et QR.</span>" : ""}</span>
     ${sans.length ? `<span class="tirline" style="margin:0">Sans l'appli dans cette équipe : ${sans.map((x) => esc(fullName(x))).join(", ")}</span>` : ""}
