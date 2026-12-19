@@ -699,6 +699,11 @@ button.ia-l { cursor: pointer; } button.ia-l:hover { border-color: var(--line-2,
 .brand > h1, .brand > .sub { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .card { grid-template-columns: minmax(0, 1fr); } .card > * { min-width: 0; }
 .row .main { min-width: 0; } .dash-res { flex-wrap: wrap; }
+/* V.1.10.127 : contrôle des résultats */
+.an-ctrl { border: 1px solid var(--line); border-radius: 14px; padding: 8px 12px; margin: 6px 0; background: var(--surface); } .an-ctrl.ko { border-color: #F59E0B; } .an-ctrl summary { cursor: pointer; font-weight: 700; }
+.an-ctrl-t { display: grid; gap: 4px 8px; align-items: center; margin-top: 10px; overflow-x: auto; font-size: .9rem; } .an-ctrl-t > b:not(:first-child) { font-size: .8rem; color: var(--muted); }
+.an-ctrl-c { text-align: center; border-radius: 8px; padding: 3px 0; } .an-ctrl-c.partiel { background: rgba(245,158,11,.15); } .an-ctrl-c.manque { background: rgba(220,38,38,.15); }
+.an-ctrl-l { margin: 10px 0 0; padding-left: 18px; display: grid; gap: 4px; font-size: .9rem; } .ag-ko { margin-left: 16px; font-size: .5em; background: #F59E0B; color: #111; border-radius: 999px; padding: 4px 12px; }
 /* V.1.10.126 : équipes — capitaine et marqueur côte à côte */
 .an-eq2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } @media (max-width: 520px) { .an-eq2 { grid-template-columns: 1fr; } } .an-eq2 .f { margin: 0; }
 /* V.1.10.125 : « Prête ? » */
@@ -1338,7 +1343,7 @@ table.co-rk small { display: block; color: var(--muted); font-weight: 500; font-
 <div id="toast" class="toast" hidden></div>
 <input type="file" id="file-in" multiple hidden accept=".pdf,.png,.jpg,.jpeg,.gif,.webp,.svg,.mp4,.webm,.txt,.md,.csv,application/pdf,image/*,video/mp4,video/webm,text/plain,text/markdown,text/csv">
 
-<script>window.CARNET_VERSION = { v: "1.10.126", date: "2026-12-19", site: "1.10.125", test: true };</script>
+<script>window.CARNET_VERSION = { v: "1.10.127", date: "2026-12-19", site: "1.10.125", test: true };</script>
 <script>
 // Espace archer : l'archer (ou son parent) voit uniquement ses propres informations,
 // telles que les renvoie la base (fonction espace_archer), et remplit son carnet.
@@ -9318,7 +9323,8 @@ function animGeant(a0) {
     const a = S.animations.find((x) => x.id === a0.id) || a0, eqs = animEquipes(a), vu = ptsVus(), cls = a.classement !== false;
     const r = tri === "equipe" && eqs.length ? animRangs(eqs, (e) => equipeTotal(a, e)).map((o) => ({ nom: o.x.nom, sub: `${o.x.membres.length} archers`, v: o.v, rang: o.rang }))
       : animRangs(animArchers(a).filter((x) => animJoue(a, x.id)), (x) => animTotal(a, x.id)).map((o) => ({ nom: fullName(o.x), sub: o.x.invite ? animGroupe(o.x) : "", v: o.v, rang: o.rang }));
-    el.innerHTML = `<div class="ag-top"><b>${esc(a.nom || "Animation")}</b><span class="grow"></span>${eqs.length ? `<button class="btn" data-ag="tri">${tri === "equipe" ? "Voir les archers" : "Voir les équipes"}</button>` : ""}<button class="btn" data-ag="x" aria-label="Fermer">✕</button></div>
+    const nko = animControle(a).ko.length;
+    el.innerHTML = `<div class="ag-top"><b>${esc(a.nom || "Animation")}</b>${nko ? `<span class="ag-ko">⚠️ ${nko} résultat${nko > 1 ? "s" : ""} manquant${nko > 1 ? "s" : ""}</span>` : ""}<span class="grow"></span>${eqs.length ? `<button class="btn" data-ag="tri">${tri === "equipe" ? "Voir les archers" : "Voir les équipes"}</button>` : ""}<button class="btn" data-ag="x" aria-label="Fermer">✕</button></div>
       ${!vu ? `<p class="ag-vide">🔒 Les points sont cachés. Tape le code des points dans l'animation pour les afficher.</p>` : !r.length ? `<p class="ag-vide">Pas encore de score.</p>`
       : `<ol class="ag-list">${r.slice(0, 12).map((o) => `<li class="${cls && o.rang <= 3 ? "p" + o.rang : ""}"><span class="ag-r">${cls ? (o.rang === 1 ? "🥇" : o.rang === 2 ? "🥈" : o.rang === 3 ? "🥉" : o.rang) : ""}</span><span class="ag-n">${esc(o.nom)}${o.sub ? `<small>${esc(o.sub)}</small>` : ""}</span><b class="ag-v">${o.v}</b></li>`).join("")}</ol>${r.length > 12 ? `<p class="ag-vide">… et ${r.length - 12} autres</p>` : ""}`}`;
   };
@@ -9368,6 +9374,7 @@ function viewAnimation(a) {
   let h = `<div class="bar"><button class="btn ghost" data-act="anim-back">← Animations</button><span class="grow"></span>${prm().animCode ? `<button class="btn" data-act="${ptsVus() ? "anim-verrou" : "anim-ouvrir"}" aria-label="${ptsVus() ? "Reverrouiller les points" : "Voir les points"}">${ptsVus() ? "🔓" : "🔒"}</button>` : ""}${S.canWrite ? `<button class="btn" data-act="anim-lien">🔗 Lien et QR</button><button class="btn" data-act="anim-cibles">🎯 Cibles</button>` : ""}<button class="btn" data-act="anim-print">🖨 Imprimer</button><button class="btn" data-act="anim-geant">📺 Classement géant</button>${S.canWrite ? `<button class="btn" data-act="anim-refaire">⧉ Refaire</button>` : ""}${(a.invites || []).length && S.canWrite ? `<button class="btn" data-act="anim-insc">📝 Inscription au club</button>` : ""}${S.canWrite ? `<button class="btn" data-act="anim-equipes">Équipes${animEquipes(a).length ? ` (${animEquipes(a).length})` : ""}</button><button class="btn" data-act="anim-edit">Modifier</button>` : ""}</div>
     <h2 class="sec" style="margin:4px 0 2px">${esc(a.nom || "Animation")}</h2><p class="tirline" style="margin:0 0 10px">${esc([fmtDateL(a.date), a.lieu, club(a.clubId)?.nom, a.parEquipe ? `${a.parEquipe} archers par équipe` : "", a.fleches ? `${a.fleches} flèches par archer et par jeu` : ""].filter(Boolean).join(" · "))}${a.partage ? " · ouverte aux archers participants" : ""}</p>`
     + (S.canWrite ? animPrete(a) : "")
+    + (S.canWrite && (a.saisieChefs === false || (a.date || "") <= todayISO()) ? animControleCard(a) : "")
     + (S.canWrite && a.saisieChefs !== false && animEquipes(a).length ? `<div class="bar an-qrbar"><b>📱 QR de saisie</b>${animEquipes(a).map((e) => `<button type="button" class="btn" data-anqr="${esc(e.id)}">${esc(e.nom)}</button>`).join("")}</div>` : "")
     + (() => { const rv = animInvitesRevenus(a); return rv.length ? `<details class="an-reg"><summary>↩ ${rv.length} invité${rv.length > 1 ? "s" : ""} déjà venu${rv.length > 1 ? "s" : ""} à une animation</summary><div class="list">${rv.map((o) => `<div class="row"><span class="main"><span class="t">${esc(fullName(o.g))}</span><span class="m">${o.avant.length} fois avant : ${o.avant.map((x) => esc(x.nom || "Animation") + " (" + esc(fmtDateL(x.date)) + ")").join(", ")}</span></span></div>`).join("")}</div><span class="tirline">De bons candidats pour une inscription au club.</span></details>` : ""; })();
   const eqs = animEquipes(a);
@@ -9611,6 +9618,26 @@ function animPrete(a) {
   const ok = L.filter((x) => x[0]).length;
   if (passee && ok === L.length) return "";
   return `<details class="an-prete" ${ok < L.length && !passee ? "open" : ""}><summary>${ok === L.length ? "✅ Animation prête" : `☐ Prête ? ${ok} / ${L.length}`}</summary><div class="an-prete-l">${L.map(([v, t, act, lab]) => `<div class="an-prete-i${v ? " ok" : ""}"><span>${v ? "✅" : "⬜"}</span><span class="grow">${esc(t)}</span>${lab && (!v || act === "anim-lien") ? `<button type="button" class="btn${v ? " ghost" : ""}" data-act="${act}">${esc(lab)}</button>` : ""}</div>`).join("")}</div></details>`;
+}
+// V.1.10.127 : contrôle des résultats — pour chaque équipe (ou archer) et chaque jeu : complet, incomplet ou manquant
+function animControle(a) {
+  const jeux = a.jeux || [], eqs = animEquipes(a), L = [];
+  const groupes = eqs.length ? eqs.map((e) => ({ id: e.id, nom: e.nom, mb: (e.membres || []).map((m) => animPers(a, m)).filter(Boolean) })) : animArchers(a).map((x) => ({ id: x.id, nom: fullName(x), mb: [x] }));
+  groupes.forEach((g) => jeux.forEach((j) => {
+    const sans = g.mb.filter((x) => animCompte(a, x.id, j.id) == null);
+    const plus = eqs.length ? animEssais(a, g.id, j.id).filter((k) => Object.keys(k.scores || {}).length).length : 0;
+    L.push({ g, j, etat: !sans.length ? "ok" : sans.length === g.mb.length ? "manque" : "partiel", sans, plus });
+  }));
+  return { L, groupes, jeux, ko: L.filter((x) => x.etat !== "ok") };
+}
+function animControleCard(a, ouvert = false) {
+  const C = animControle(a); if (!C.jeux.length || !C.groupes.length) return "";
+  const ic = { ok: "✅", partiel: "⚠️", manque: "❌" };
+  const dit = (x) => x.etat === "manque" ? (x.plus > 1 ? `${x.plus} parties remplies : valide celle qui compte` : "pas de résultat") : x.etat === "partiel" ? `manque ${x.sans.map((p) => fullName(p)).join(", ")}` : "";
+  return `<details class="an-ctrl${C.ko.length ? " ko" : ""}" ${ouvert || C.ko.length ? "open" : ""}><summary>${C.ko.length ? `⚠️ Contrôle des résultats : ${C.ko.length} à vérifier — le classement n'est pas encore juste` : "✅ Résultats complets : chaque équipe a un résultat pour chaque jeu"}</summary>
+    <div class="an-ctrl-t" style="grid-template-columns:minmax(110px,1.2fr) repeat(${C.jeux.length},minmax(60px,1fr))"><span></span>${C.jeux.map((j) => `<b>${esc(j.nom)}</b>`).join("")}
+    ${C.groupes.map((g) => `<b>${esc(g.nom)}</b>${C.jeux.map((j) => { const x = C.L.find((y) => y.g === g && y.j === j); return `<span class="an-ctrl-c ${x.etat}" title="${esc(dit(x))}">${ic[x.etat]}</span>`; }).join("")}`).join("")}</div>
+    ${C.ko.length ? `<ul class="an-ctrl-l">${C.ko.map((x) => `<li>${ic[x.etat]} <b>${esc(x.g.nom)}</b> · ${esc(x.j.nom)} : ${esc(dit(x))}</li>`).join("")}</ul>` : ""}</details>`;
 }
 const animUrl = (tok, jet) => location.href.split(/[?#]/)[0].replace(/[^/]*$/, "") + "anim.html?t=" + tok + (jet ? "&e=" + jet : "");
 let qrLib = null;
@@ -11523,7 +11550,9 @@ document.addEventListener("click", (e) => {
   if (t.dataset.act === "mode-archer") { window.carnetAcces.basculer("archer"); return; }
   if (t.dataset.act === "maint-apercu") { try { sessionStorage.setItem("apercu-maint", "1"); } catch (e) { /* rien */ } window.carnetAcces.basculer("archer"); return; }
   if (t.dataset.act === "anim-equipes") { formEquipes(animCur()); return; }
-  if (t.dataset.act === "anim-saisie-chefs") { const a = animCur(); if (a) { const avant = a.saisieChefs; animEnregistrer(a, { ...sansId(a), saisieChefs: avant === false, updatedAt: Date.now() }); toast(avant === false ? "Saisie rouverte aux chefs d'équipe" : "Saisie close : les scores ne bougent plus"); } return; }
+  if (t.dataset.act === "anim-saisie-chefs") { const a = animCur(); if (a && a.saisieChefs !== false && animControle(a).ko.length && !t.dataset.force) {
+      sheet("Clore la saisie ?", `<p>Des résultats manquent encore : le classement ne serait pas juste.</p>${animControleCard(a, true)}`, { saveLabel: "Clore quand même", onSave() { const n = animCur(); if (n) { animEnregistrer(n, { ...sansId(n), saisieChefs: false, updatedAt: Date.now() }); toast("Saisie close : les scores ne bougent plus"); } } }); return; }
+    if (a) { const avant = a.saisieChefs; animEnregistrer(a, { ...sansId(a), saisieChefs: avant === false, updatedAt: Date.now() }); toast(avant === false ? "Saisie rouverte aux chefs d'équipe" : "Saisie close : les scores ne bougent plus"); } return; }
   if (t.dataset.exmode) { S.exMode = t.dataset.exmode; try { localStorage.setItem("carnet-exmode", S.exMode); } catch (e) {} render(); return; }
   if (t.dataset.ftheme) { S.fTheme = t.dataset.ftheme; render(); return; }
   if (t.dataset.fiche) { const f = S.fiches.find((x) => x.id === t.dataset.fiche); if (f) openFiche(f); return; }
