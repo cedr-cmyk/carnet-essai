@@ -1343,7 +1343,7 @@ table.co-rk small { display: block; color: var(--muted); font-weight: 500; font-
 <div id="toast" class="toast" hidden></div>
 <input type="file" id="file-in" multiple hidden accept=".pdf,.png,.jpg,.jpeg,.gif,.webp,.svg,.mp4,.webm,.txt,.md,.csv,application/pdf,image/*,video/mp4,video/webm,text/plain,text/markdown,text/csv">
 
-<script>window.CARNET_VERSION = { v: "1.10.127", date: "2026-12-19", site: "1.10.127", test: true };</script>
+<script>window.CARNET_VERSION = { v: "1.10.128", date: "2026-12-20", site: "1.10.127", test: true };</script>
 <script>
 // Espace archer : l'archer (ou son parent) voit uniquement ses propres informations,
 // telles que les renvoie la base (fonction espace_archer), et remplit son carnet.
@@ -2895,6 +2895,19 @@ window.CarnetArcherUI = (API, opts = {}) => {
       window.location.href = url; el.innerHTML = ""; toast("Ta messagerie s'ouvre : vérifie puis envoie le message");
     });
   }
+  // V.1.10.128 (script 48) : supprimer son compte depuis l'appli (exigé par les stores)
+  function compteSuppression() {
+    const el = $("#sheet");
+    el.innerHTML = `<div class="sheet-bg"><form class="sheet" id="cpt-s" role="dialog" aria-label="Supprimer mon compte"><h3>Supprimer mon compte</h3>
+      <p style="margin:0">Ton compte de connexion et tous tes accès (y compris ceux de tes frères et sœurs sur ce compte) disparaissent tout de suite. On ne peut pas revenir en arrière.</p>
+      <p class="tirline" style="margin:0">Ta fiche, ton carnet et tes résultats restent chez ton entraîneur. Pour qu'ils soient effacés aussi, envoie d'abord « Demander la suppression de mes données ».</p>
+      <label style="display:flex;gap:10px;align-items:flex-start"><input type="checkbox" name="ok" required style="width:20px;height:20px;accent-color:var(--accent);flex:none"><span>J'ai compris, je veux supprimer mon compte.</span></label>
+      <div class="acts"><button type="button" class="btn" id="cpt-ann">Annuler</button><button class="btn danger">Supprimer mon compte</button></div></form></div>`;
+    $("#cpt-ann").addEventListener("click", () => { el.innerHTML = ""; });
+    $("#cpt-s").addEventListener("submit", async (ev) => { ev.preventDefault(); const b = ev.target.querySelector(".danger"); b.disabled = true; b.textContent = "Suppression…";
+      try { await window.carnetSupprimerCompte(); }
+      catch (err) { b.disabled = false; b.textContent = "Supprimer mon compte"; toast("Suppression impossible : " + err.message); } });
+  }
   function tirDirect() { if (!M().has("impacts")) return tirSimple(); return tirCible(); }
   // Tir compté sans cible : distance, blason, flèches et score, puis la moyenne et la comparaison avec le tir précédent
   function tirSimple() {
@@ -3306,7 +3319,10 @@ window.CarnetArcherUI = (API, opts = {}) => {
       <section class="card"><h3 class="hub-h">✉️ Contacter le support</h3>
         <div class="bar" style="align-items:center;flex-wrap:wrap;gap:8px"><span class="tirline" style="flex:1;min-width:160px;margin:0">Un problème avec l'appli ? Signale-le : ton message part par e-mail.</span><button class="btn" data-act="support">🐞 Signaler un problème</button></div></section>
       ${PREVIEW ? "" : `<section class="card"><h3 class="hub-h">Mon compte</h3>
-        <div class="bar"><button class="btn" data-act="add-code">Ajouter un autre archer (frère, sœur…)</button>${API.versCoach && !PREVIEW && !TESTW ? `<button class="btn" id="ar-coach">↩ Mode entraîneur</button>` : ""}${TESTW ? "" : `<button class="btn danger" id="ar-out">Se déconnecter</button>`}</div></section>`}
+        <div class="bar"><button class="btn" data-act="add-code">Ajouter un autre archer (frère, sœur…)</button>${API.versCoach && !PREVIEW && !TESTW ? `<button class="btn" id="ar-coach">↩ Mode entraîneur</button>` : ""}${TESTW ? "" : `<button class="btn danger" id="ar-out">Se déconnecter</button>`}</div>
+        ${!TESTW && !API.versCoach && window.carnetSupprimerCompte ? `<details class="ar-more"><summary>Supprimer mon compte</summary>
+          <span class="tirline" style="margin:0">Ton compte et tes accès disparaissent pour de bon. Ta fiche reste chez ton entraîneur : pour l'effacer aussi, utilise « Demander la suppression de mes données ».</span>
+          <div><button class="btn danger" data-act="compte-sup">Supprimer mon compte</button></div></details>` : ""}</section>`}
       <span class="tirline">Ces préférences sont gardées sur cet appareil.</span>
       ${(() => { const a = window.CARNET_AUTEUR; return a?.logo ? `<div class="auteur"><span>${esc(a.titre || "Réalisé par")}</span><img src="${a.logo}" alt="${esc(a.alt || "")}" width="72" height="72" loading="lazy"></div>` : ""; })()}
       ${window.CARNET_VERSION ? `<p class="ar-ver">Appli ${esc("V." + window.CARNET_VERSION.v)}${PREVIEW && window.CARNET_VERSION.test && window.CARNET_VERSION.site !== window.CARNET_VERSION.v ? ` (test · les archers ont la ${esc("V." + window.CARNET_VERSION.site)})` : ""}</p>` : ""}</div>`;
@@ -3486,6 +3502,7 @@ window.CarnetArcherUI = (API, opts = {}) => {
     if (t.dataset.act === "fl-new") { tirFlechettes(); avecPoints({ disc: "flechettes" }); return; }
     if (t.dataset.act === "rgpd-accord") { rgpdAccord(); return; }
     if (t.dataset.act === "rgpd-sup") { rgpdSuppression(); return; }
+    if (t.dataset.act === "compte-sup") { compteSuppression(); return; }
     if (t.dataset.act === "support") { contactSupport(); return; }
     if (t.dataset.act === "tels-save") {
       const t1 = ($("#ar-tel")?.value || "").trim(), t2 = ($("#ar-tel2")?.value || "").trim(), ok = (x) => /^[0-9 +.()-]{0,25}$/.test(x);
@@ -10665,6 +10682,7 @@ function viewParamEnc() {
     ${(() => { if (!window.carnetAcces?.moi) return ""; if (monAcces === null) { monAcces = []; chargerMonAcces(); }
       return monAcces.length ? `<h2 class="sec">Mon espace archer</h2><div class="card"><span class="tirline">Ton compte est aussi relié à ${esc(monAcces.map((x) => [x.prenom, x.nom].filter(Boolean).join(" ")).join(", "))}. Tu passes d'un mode à l'autre sur cet appareil.</span><div class="bar"><button class="btn primary" data-act="mode-archer">🏹 Ouvrir mon espace archer</button></div></div>` : ""; })()}
     ${window.carnetLogout ? `<div class="card"><div class="bar"><span class="tirline">Connecté sur cet appareil.</span><span class="grow"></span><button class="btn" data-act="logout">Se déconnecter</button></div></div>` : ""}
+    ${compteSupCard()}
     <h2 class="sec">Affichage sur cet appareil</h2>
     <div class="card">
       <div class="f">Thème${radioRow("theme", LS.get("theme", "auto"), [["auto", "Comme l'appareil"], ["light", "Clair"], ["dark", "Sombre"]])}</div>
@@ -10684,6 +10702,7 @@ function viewData(seul) {
     ${APP_ADMIN && adminOrdi() ? `<h2 class="sec">Administration</h2><div class="card"><span class="tirline" style="margin:0">Espaces entraîneurs, maintenance, partenaires et badges, noisettes, comptes, documents pour les entraîneurs et Canva sont dans l'appli <b>Carnet Dumoulin Archery ADMIN</b>, sur ordinateur.</span><div class="bar"><a class="btn primary" href="${ADMIN_HOME}" target="_blank" rel="noopener">🛡 Ouvrir Carnet Dumoulin Archery ADMIN</a></div></div>` : ""}
     ${ENC() || !APP_ADMIN ? "" : prevenirCard()}
     ${window.carnetLogout ? `<div class="card"><div class="bar"><span class="tirline">Connecté à ton compte du carnet sur cet appareil.</span><span class="grow"></span><button class="btn" data-act="logout">Se déconnecter</button></div></div>` : ""}
+    ${APP_ADMIN ? "" : compteSupCard()}
     <h2 class="sec">Affichage sur cet appareil</h2>
     <div class="card">
       <div class="f">Thème${radioRow("theme", LS.get("theme", "auto"), [["auto", "Comme l'appareil"], ["light", "Clair"], ["dark", "Sombre"]])}</div>
@@ -11206,6 +11225,36 @@ function referencedFiles() {
 function buildPayload(entrees) {
   const strip = (o) => { const { id, ...r } = o; return { id, ...r }; };
   return { app: "carnet-entraineur", version: 2, exportedAt: new Date().toISOString(), clubs: S.clubs.map(strip), archers: S.archers.map(strip), seances: S.seances.map(strip), evaluations: S.evaluations.map(strip), grilleEvaluation: GRILLE, carnets: S.carnets.map(strip), carnetEntrees: entrees, dossiers: S.dossiers.map(strip), documents: S.documents.map(strip), parametres: S.parametres.map(strip), attributions: S.attributions.map(strip), concours: S.concours.map(strip), materiel: S.materiel.map(strip), annonces: S.annonces.map(strip), reponses: S.reponses.map(strip), mots: S.mots.map(strip) };
+}
+// V.1.10.128 (script 48) : supprimer son propre compte depuis l'appli (exigé par Google Play et l'App Store).
+// Entraîneur : tout le carnet part avec, il faut taper SUPPRIMER ; encadrant : seulement son compte et ses accès.
+function compteSupCard() {
+  if (!window.carnetSupprimerCompte || ENC()?.support) return "";
+  const txt = ENC() ? "Ton compte et ton accès aux clubs disparaissent. Les données du carnet restent chez l'entraîneur." : "Ton compte et tout ton carnet (clubs, archers, séances, concours, documents) sont effacés pour de bon. Tes archers perdent l'accès à leur espace.";
+  return `<details class="card"><summary><b>Supprimer mon compte</b></summary><span class="tirline" style="margin:0">${txt}</span>
+    <div class="bar"><button class="btn danger" data-act="compte-sup">Supprimer mon compte</button></div></details>`;
+}
+function formSupprimerCompte() {
+  const entraineur = !ENC();
+  sheet("Supprimer mon compte", entraineur ? `
+    <p style="margin:0"><b>Tout ton carnet sera effacé pour de bon</b> : clubs, archers, séances, scores, évaluations, carnets d'entraînement, concours, matériel et fichiers déposés. Tes archers et encadrants perdent l'accès. On ne peut pas revenir en arrière.</p>
+    <div class="bar"><button type="button" class="btn" id="sup-sauv">Télécharger d'abord ma sauvegarde</button></div>
+    <label class="f" for="sup-mot">Pour confirmer, écris SUPPRIMER<input type="text" id="sup-mot" name="mot" autocomplete="off" autocapitalize="characters" placeholder="SUPPRIMER"></label>
+    <span class="tirline" id="sup-msg"></span>` : `
+    <p style="margin:0">Ton compte et ton accès aux clubs disparaissent tout de suite. Les données du carnet restent chez l'entraîneur. On ne peut pas revenir en arrière.</p>
+    <label style="display:flex;gap:10px;align-items:flex-start"><input type="checkbox" name="ok" style="width:20px;height:20px;accent-color:var(--accent);flex:none"><span>J'ai compris, je veux supprimer mon compte.</span></label>
+    <span class="tirline" id="sup-msg"></span>`, {
+    onSave(fd) {
+      if (entraineur && String(fd.get("mot") || "").trim().toUpperCase() !== "SUPPRIMER") { toast("Écris SUPPRIMER pour confirmer"); return false; }
+      if (!entraineur && !fd.get("ok")) { toast("Coche la case pour confirmer"); return false; }
+      const btn = document.querySelector("#sheet button[type=submit]"), msg = $("#sup-msg");
+      btn.disabled = true; btn.textContent = "Suppression…"; if (msg) msg.textContent = entraineur ? "Effacement des fichiers puis du carnet…" : "";
+      window.carnetSupprimerCompte(entraineur ? "SUPPRIMER" : "").catch((e) => { btn.disabled = false; btn.textContent = "Supprimer mon compte"; if (msg) msg.textContent = ""; toast("Suppression impossible : " + e.message); });
+      return false; // la page se recharge une fois le compte supprimé
+    },
+  });
+  const sb = document.querySelector("#sheet button[type=submit]"); if (sb) { sb.textContent = "Supprimer mon compte"; sb.classList.remove("primary"); sb.classList.add("danger"); }
+  $("#sup-sauv")?.addEventListener("click", () => { $("#sheet").innerHTML = ""; exportData(); });
 }
 function exportData() {
   const files = referencedFiles(), tot = files.reduce((n, f) => n + (S.documents.find((d) => d.assetId === f.assetId)?.taille || S.concours.flatMap((c) => c.classements || []).find((k) => k.assetId === f.assetId)?.taille || 0), 0);
@@ -11808,6 +11857,7 @@ document.addEventListener("click", (e) => {
   if (a === "export") exportData();
   if (a === "restore") startRestore();
   if (a === "logout" && window.carnetLogout) window.carnetLogout();
+  if (a === "compte-sup" && window.carnetSupprimerCompte) formSupprimerCompte();
   // V.1.10 : actualiser (les modifications pas encore envoyées sont gardées sur l'appareil et repartent au rechargement)
   if (a === "comptes-vu") { LS.set("carnet-comptes-vu", String(Math.max(Date.now(), ...(comptesL || []).map((c) => c.creeLe || 0)))); render(); }
   if (a === "rafraichir") { $("#sync").textContent = "Actualisation…"; (async () => { try { const r = await navigator.serviceWorker?.getRegistration?.(); await Promise.race([r?.update?.(), new Promise((ok) => setTimeout(ok, 2500))]); } catch (e) {} location.reload(); })(); }

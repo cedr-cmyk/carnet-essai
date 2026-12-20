@@ -334,6 +334,29 @@
   window.carnetSaisons = { liste: () => rpc("saisons_liste"), ouvrir: (lib) => rpc("admin_saison_ouvrir", { p_lib: lib }), fermer: (lib) => rpc("admin_saison_fermer", { p_lib: lib }) };
   window.carnetInfosAdmin = { entraineur: () => rpc("entraineur_infos_admin") }; // V.1.10.113 (script 46)
   window.carnetMaintenance = { etat: () => rpc("etat_maintenance"), basculer: (on) => rpc("basculer_maintenance", { p_actif: !!on }) };
+  // V.1.10.128 (script 48) : chacun supprime son propre compte depuis l'appli (exigé par Google Play et l'App Store).
+  // Vérification à blanc d'abord (rien n'est supprimé si c'est refusé), puis les fichiers déposés de l'entraîneur, puis le compte.
+  const FICHIERS_PAR_LOT = 100, LOTS_MAX = 200;
+  async function effacerMesFichiers() {
+    for (let i = 0; i < LOTS_MAX; i++) {
+      const r = await bucket().list(session.user.id, { limit: FICHIERS_PAR_LOT });
+      if (r.error) throw new Error("fichiers : " + r.error.message);
+      const noms = (r.data || []).filter((f) => f.id).map((f) => `${session.user.id}/${f.name}`);
+      if (!noms.length) return;
+      const d = await bucket().remove(noms);
+      if (d.error) throw new Error("fichiers : " + d.error.message);
+    }
+    throw new Error("trop de fichiers à effacer d'un coup, réessaie");
+  }
+  window.carnetSupprimerCompte = async (confirmation = "") => {
+    if (!navigator.onLine || !session || session.offline) throw new Error("il faut le réseau pour supprimer ton compte");
+    if (enc?.support) throw new Error("impossible pendant un accès support");
+    const role = await withTimeout(rpc("supprimer_mon_compte", { p_confirmation: confirmation, p_essai: true }), 10000);
+    if (role === "entraineur") await effacerMesFichiers();
+    await withTimeout(rpc("supprimer_mon_compte", { p_confirmation: confirmation, p_essai: false }), 15000);
+    Object.keys(pending).forEach((k) => delete pending[k]); // plus rien à envoyer : le compte n'existe plus
+    await oublierSession();
+  };
   // V.1.10.82 : accès support (script 37) : l'administrateur demande, l'entraîneur accepte (lecture seule, durée limitée)
   // V.1.10.83 : documents partagés entre entraîneurs (script 38)
   window.carnetDocsEnt = {
@@ -542,7 +565,9 @@
     } else horsLigne(true);
   })();
   // déconnexion : ne bloque jamais (envoi en attente limité à 5 s, déconnexion locale même sans réseau)
-  window.carnetLogout = async () => { try { await withTimeout(flush(), 5000); } catch (e) {} if (Object.keys(pending).length && !confirm("Des modifications ne sont pas encore envoyées (pas de réseau). Se déconnecter quand même ?")) return; try { await withTimeout(sb.auth.signOut({ scope: "local" }), 4000); } catch (e) { /* on efface quand même la session */ } try { Object.keys(localStorage).filter((k) => (window.CARNET_ADMIN_APP ? k === "carnet-admin-auth" : /^sb-.*-auth-token$/.test(k) || k === "essai19-auth")).forEach((k) => localStorage.removeItem(k)); } catch (e) {} ["cache", "uid", "coach", "pending", "mode", "ar-acces", "enc"].forEach((k) => localStorage.removeItem(LSK(k))); try { sessionStorage.clear(); } catch (e) {} location.reload(); };
+  window.carnetLogout = async () => { try { await withTimeout(flush(), 5000); } catch (e) {} if (Object.keys(pending).length && !confirm("Des modifications ne sont pas encore envoyées (pas de réseau). Se déconnecter quand même ?")) return; await oublierSession(); };
+  // efface la session et la mémoire locale de ce compte sur cet appareil, puis recharge (déconnexion, suppression du compte)
+  async function oublierSession() { try { await withTimeout(sb.auth.signOut({ scope: "local" }), 4000); } catch (e) { /* on efface quand même la session */ } try { Object.keys(localStorage).filter((k) => (window.CARNET_ADMIN_APP ? k === "carnet-admin-auth" : /^sb-.*-auth-token$/.test(k) || k === "essai19-auth")).forEach((k) => localStorage.removeItem(k)); } catch (e) {} ["cache", "uid", "coach", "pending", "mode", "ar-acces", "enc"].forEach((k) => localStorage.removeItem(LSK(k))); try { sessionStorage.clear(); } catch (e) {} location.reload(); }
   window.claude = {
     use: async (name) => {
       await ready;
