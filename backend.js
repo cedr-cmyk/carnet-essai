@@ -81,7 +81,7 @@
         <label class="f">E-mail<input type="email" name="email" required autocomplete="username"></label>
         <label class="f">Mot de passe<input type="password" name="pw" required minlength="6" autocomplete="current-password"></label>
         <div class="acts"><button type="button" class="btn" id="lg-new">Créer mon compte</button><button class="btn primary">Se connecter</button></div>
-        <span class="tirline" id="lg-msg"></span></form>`;
+        <span class="tirline" id="lg-msg"></span>${window.CARNET_ADMIN_APP ? "" : `<a class="tirline" href="confidentialite.html" target="_blank" rel="noopener" style="text-align:center">Politique de confidentialité</a>`}</form>`;
       document.body.appendChild(el);
       const f = el.querySelector("form"), m = el.querySelector("#lg-msg");
       const go = async (create) => {

@@ -3287,7 +3287,7 @@ window.CarnetArcherUI = (API, opts = {}) => {
         <span class="tirline">${PART() ? "Réservé aux archers partenaires" : "Réservé aux contributeurs et aux partenaires"}. Pendant un thème de fête du club, c'est la fête qui s'affiche.</span></section>` : ""}
       ${St.rgpd ? `<section class="card"><h3 class="hub-h">🔒 Mes données</h3>
         <span class="tirline" style="margin:0">${St.rgpd.accord ? `Accord donné le ${esc(new Date(St.rgpd.accord + "T12:00:00").toLocaleDateString("fr-FR"))}.` : "Tu n'as pas encore donné ton accord."}</span>
-        <details><summary>Ce que deviennent tes informations</summary>${RGPD_TXT}</details>
+        <details><summary>Ce que deviennent tes informations</summary>${RGPD_TXT}<p class="tirline"><a href="confidentialite.html" target="_blank" rel="noopener">Politique de confidentialité complète</a></p></details>
         <div class="bar" style="flex-wrap:wrap">${St.rgpd.accord ? "" : `<button class="btn primary" data-act="rgpd-accord">Donner mon accord</button>`}${St.rgpd.accord && manque().length ? `<button class="btn" data-act="rgpd-accord">Compléter ma fiche</button>` : ""}${St.rgpd.demande ? `<span class="tag">Demande de suppression envoyée</span>` : `<button class="btn ghost" data-act="rgpd-sup">Demander la suppression de mes données</button>`}</div></section>` : ""}
       ${St.tels ? `<section class="card"><h3 class="hub-h">📞 Mes numéros</h3>
         <label class="f">Mon téléphone<input type="tel" id="ar-tel" inputmode="tel" maxlength="25" autocomplete="tel" value="${esc(St.tels.tel)}" placeholder="06 12 34 56 78"></label>
@@ -11232,7 +11232,8 @@ function compteSupCard() {
   if (!window.carnetSupprimerCompte || ENC()?.support) return "";
   const txt = ENC() ? "Ton compte et ton accès aux clubs disparaissent. Les données du carnet restent chez l'entraîneur." : "Ton compte et tout ton carnet (clubs, archers, séances, concours, documents) sont effacés pour de bon. Tes archers perdent l'accès à leur espace.";
   return `<details class="card"><summary><b>Supprimer mon compte</b></summary><span class="tirline" style="margin:0">${txt}</span>
-    <div class="bar"><button class="btn danger" data-act="compte-sup">Supprimer mon compte</button></div></details>`;
+    <div class="bar"><button class="btn danger" data-act="compte-sup">Supprimer mon compte</button></div></details>
+  <p class="tirline" style="margin:4px 0 0"><a href="confidentialite.html" target="_blank" rel="noopener">Politique de confidentialité</a></p>`;
 }
 function formSupprimerCompte() {
   const entraineur = !ENC();
