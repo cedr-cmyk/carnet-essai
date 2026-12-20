@@ -3,6 +3,7 @@
   "short_name": "Essai 1.9",
   "description": "Séances, archers, concours et matériel de tir à l'arc, pour plusieurs clubs.",
   "lang": "fr",
+  "id": "./",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
@@ -26,5 +27,10 @@
       "type": "image/png",
       "purpose": "maskable"
     }
-  ]
+  ],
+  "categories": [
+    "sports",
+    "education"
+  ],
+  "prefer_related_applications": false
 }
