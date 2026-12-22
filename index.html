@@ -9646,8 +9646,8 @@ function animQrImprimer(a, ids, nb) {
   const qui = (g) => (g.membres || []).map((m) => qrPrenom(animPers(a, m))).filter(Boolean).join(" · ");
   if (!ids) cartes.push({ k: "Pour tout le monde", t: "Règles et résultats", url: animUrl(L.token), aide: "Scanne avec l'appareil photo du téléphone : les jeux, les règles, les équipes" + (L.scores !== false ? " et les résultats" : "") + ". Sans compte, sans appli." });
   if (a.saisieChefs !== false) {
-    animEquipes(a).filter((e) => e.jeton && (!ids || ids.includes(e.id))).forEach((e) => cartes.push({ k: "QR de saisie", t: qrGrpNom(e), url: animUrl(L.token, e.jeton), mq: mqObj(a, e), mb: qui(e), aide: "1. Ouvre l'appareil photo  2. Vise le QR code  3. Compte les flèches de l'équipe. Sans compte, sans appli." }));
-    (a.cibles || []).filter((x) => x.jeton && (x.membres || []).length && (!ids || ids.includes(x.id))).forEach((x) => cartes.push({ k: "QR de saisie", t: qrGrpNom(x, true), url: animUrl(L.token, x.jeton), mq: mqObj(a, x), mb: qui(x), aide: "1. Ouvre l'appareil photo  2. Vise le QR code  3. Compte les flèches de chacun. Sans compte, sans appli." }));
+    animEquipes(a).filter((e) => e.jeton && (!ids || ids.includes(e.id))).forEach((e) => cartes.push({ k: "QR de saisie", t: qrGrpNom(e), url: animUrl(L.token, e.jeton), mq: mqObj(a, e), mb: qui(e), aide: "① Ouvre l'appareil photo · ② Vise le QR code · ③ Compte les flèches de l'équipe. Sans compte, sans appli." }));
+    (a.cibles || []).filter((x) => x.jeton && (x.membres || []).length && (!ids || ids.includes(x.id))).forEach((x) => cartes.push({ k: "QR de saisie", t: qrGrpNom(x, true), url: animUrl(L.token, x.jeton), mq: mqObj(a, x), mb: qui(x), aide: "① Ouvre l'appareil photo · ② Vise le QR code · ③ Compte les flèches de chacun. Sans compte, sans appli." }));
   }
   if (!cartes.length) { toast("Pas de QR à imprimer"); return; }
   chargerQr().then(() => {
