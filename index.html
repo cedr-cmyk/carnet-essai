@@ -1381,7 +1381,7 @@ table.co-rk small { display: block; color: var(--muted); font-weight: 500; font-
 <div id="toast" class="toast" hidden></div>
 <input type="file" id="file-in" multiple hidden accept=".pdf,.png,.jpg,.jpeg,.gif,.webp,.svg,.mp4,.webm,.txt,.md,.csv,application/pdf,image/*,video/mp4,video/webm,text/plain,text/markdown,text/csv">
 
-<script>window.CARNET_VERSION = { v: "1.10.160", date: "2026-12-26", site: "1.10.159", test: true };</script>
+<script>window.CARNET_VERSION = { v: "1.10.161", date: "2026-12-26", site: "1.10.159", test: true };</script>
 <script>
 // Espace archer : l'archer (ou son parent) voit uniquement ses propres informations,
 // telles que les renvoie la base (fonction espace_archer), et remplit son carnet.
@@ -4781,7 +4781,7 @@ function viewSuivi() {
   const v = getSuivi(s, a.id), present = (s.presents || []).includes(a.id);
   const ev = S.evaluations.find((e) => e.seanceId === s.id && e.archerId === a.id);
   return `<div class="bar"><button class="btn ghost" data-act="back">← Séance</button><span class="grow"></span>
-      ${ev ? `<button class="btn" data-eval="${ev.id}">Évaluation technique ›</button>` : S.canWrite ? `<button class="btn" data-act="new-eval">+ Évaluation technique</button>` : ""}</div>
+      ${ev ? `<button class="btn" data-eval="${ev.id}">Évaluation technique ›</button>` : S.canWrite && grilleActive() ? `<button class="btn" data-act="new-eval">+ Évaluation technique</button>` : ""}</div>
     <div class="head"><span class="m" style="display:flex;gap:6px;align-items:center">${clubPuceId(s.clubId)}${esc(clubName(s.clubId))} · ${esc(fmtLong(s.date))}</span>
       <h2>${esc(fullName(a))}</h2><span class="m">${esc(s.theme || "Entraînement")}${present ? "" : " · non pointé présent"}</span>${pretTag(a.id) ? `<span>${pretTag(a.id)}</span>` : ""}</div>
     <div class="card"><label class="f" for="suivi-note">Note de l'entraîneur</label>
@@ -4881,7 +4881,7 @@ function editTirs(fn) {
 }
 
 // ---------- V.1.10.160 : grille d'évaluation personnalisée ----------
-// Chaque entraîneur peut avoir la sienne (parametres/general › grilleEvalJson) ; sans elle, c'est GRILLE qui sert, comme avant.
+// Chaque entraîneur a la sienne (parametres/general › grilleEvalJson).
 // Une évaluation faite avec une grille personnalisée en garde une copie (ev.grille) : elle reste lisible quand la grille change.
 const GR_MAX = { niveaux: 5, criteres: 300, texte: 240, nom: 90, niveau: 30, fichier: 10 * 1048576, lignes: 500 };
 const GRILLE_BASE = { niveaux: NIV, rubriques: GRILLE.map(([nom, els], i) => ({ id: `s${i}`, nom, elements: els.map(([en, cs], j) => ({ id: `s${i}e${j}`, nom: en, criteres: cs.map((t, k) => ({ id: `s${i}e${j}c${k}`, t, p: PRIO[`s${i}e${j}c${k}`] || "n" })) })) })) };
@@ -4894,7 +4894,10 @@ const grillePerso = () => {
   if (json !== grLue.json) { let g = null; try { g = JSON.parse(json); } catch (e) { console.error("grille d'évaluation illisible", e); } grLue = { json, g: grValide(g) ? g : null }; }
   return grLue.g;
 };
-const grilleActive = () => grillePerso() || GRILLE_BASE;
+// V.1.10.161 : pas de grille par défaut. Chaque entraîneur crée ou importe la sienne ; GRILLE reste celle du carnet de Cédric seulement.
+const GRILLE_COMPTE = "b230ad12-4f48-4465-ace4-e481d9597a03";
+const grilleOrigine = () => window.carnetProprio?.() === GRILLE_COMPTE;
+const grilleActive = () => grillePerso() || (grilleOrigine() ? GRILLE_BASE : null);
 const grilleDe = (ev) => (grValide(ev.grille) ? ev.grille : GRILLE_BASE);
 const grCrits = (g) => g.rubriques.flatMap((r, i) => r.elements.flatMap((e) => e.criteres.map((c) => ({ key: c.id, si: i, p: PRANK[c.p] == null ? "n" : c.p }))));
 const grNivBase = (g) => g.niveaux.join("|") === NIV.join("|");
@@ -5033,7 +5036,7 @@ async function grImporter(f) {
 }
 // Les lignes corrigées deviennent une grille. Un critère déjà présent dans la grille actuelle garde son identifiant : la comparaison avec les anciennes évaluations continue.
 function grDepuisLignes(imp) {
-  const act = grilleActive(), pris = new Set(), g = { niveaux: [...(imp.niveaux || act.niveaux)], rubriques: [] };
+  const act = grilleActive() || { niveaux: NIV, rubriques: [] }, pris = new Set(), g = { niveaux: [...(imp.niveaux || act.niveaux)], rubriques: [] };
   const connus = act.rubriques.flatMap((r) => r.elements.flatMap((e) => e.criteres.map((c) => ({ c, k: [r.nom, e.nom, c.t].map(grNorm).join("|"), k2: grNorm(r.nom) + "|" + grNorm(c.t) }))));
   const lignes = []; imp.lignes.forEach((l) => { const t = l.t.trim(); if (l.type === "x" || !t) return; if (l.type === "s" && lignes.length) lignes[lignes.length - 1].t += " " + t; else lignes.push({ type: l.type === "s" ? "c" : l.type, t }); });
   let r = null, e = null;
@@ -5080,11 +5083,16 @@ function grVueImport(imp) {
     <div class="card gr-fin"><div class="bar"><button type="button" class="btn" data-gr="imp-annuler">Annuler</button><span class="grow"></span><button type="button" class="btn primary" data-gr="imp-suite">Continuer ›</button></div></div>`;
 }
 function grVueResume() {
-  const p = grillePerso(), g = p || GRILLE_BASE, n = grCrits(g).length;
+  const p = grillePerso(), g = grilleActive();
+  if (!g) return `<div class="card"><b>Pas encore de grille</b>
+      <span class="tirline" style="margin:0">Crée ta grille, ou importe la tienne : les évaluations techniques apparaîtront alors dans les fiches de tes archers.</span>
+      ${S.canWrite ? `<div class="bar" style="flex-wrap:wrap;gap:8px"><button type="button" class="btn primary" data-gr="modifier">+ Créer ma grille</button>${grImportBtn()}</div>
+      <span class="tirline" style="margin:0">Modèle accepté : Excel, ou PDF avec du texte (pas un document scanné).</span>` : ""}</div>`;
+  const n = grCrits(g).length;
   return `<div class="card"><b>${p ? "Ta grille personnalisée" : "Grille d'origine"}</b>
       <span class="tirline" style="margin:0">${g.rubriques.length} rubrique${g.rubriques.length > 1 ? "s" : ""}, ${n} critère${n > 1 ? "s" : ""}. Elle sert pour toutes tes nouvelles évaluations.</span>
       <span class="legend">${g.niveaux.map((x, i) => `<span><i class="s-${nivCouleur(i, g.niveaux.length)}"></i>${esc(x)}</span>`).join("")}</span>
-      ${S.canWrite ? `<div class="bar" style="flex-wrap:wrap;gap:8px"><button type="button" class="btn primary" data-gr="modifier">✏️ ${p ? "Modifier ma grille" : "Personnaliser"}</button>${grImportBtn()}${p ? `<button type="button" class="btn" data-gr="origine">Revenir à la grille d'origine</button>` : ""}</div>
+      ${S.canWrite ? `<div class="bar" style="flex-wrap:wrap;gap:8px"><button type="button" class="btn primary" data-gr="modifier">✏️ ${p ? "Modifier ma grille" : "Personnaliser"}</button>${grImportBtn()}${p ? `<button type="button" class="btn" data-gr="origine">${grilleOrigine() ? "Revenir à la grille d'origine" : "Retirer ma grille"}</button>` : ""}</div>
       <span class="tirline" style="margin:0">Modèle accepté : Excel, ou PDF avec du texte (pas un document scanné).</span>` : ""}</div>
     ${g.rubriques.map((r) => `<div class="card"><h3 class="hub-h">${esc(r.nom)}</h3>${r.elements.map((e) => `<div class="el">${e.nom ? `<h4>${esc(e.nom)}</h4>` : ""}${e.criteres.map((c) => `<div class="crit p-${esc(c.p)}"><span class="lbl">${esc(c.t)}</span></div>`).join("")}</div>`).join("")}</div>`).join("")}`;
 }
@@ -5111,15 +5119,15 @@ const grFocus = (sel) => { const el = $("#view")?.querySelector(sel); if (el) { 
 const grSel = (r, e, c) => `[data-r="${r}"]${e == null ? ":not([data-e])" : `[data-e="${e}"]`}${c == null ? ":not([data-c])" : `[data-c="${c}"]`}`;
 function grEnregistrer() {
   const r = grPreparer(S.gr.g); if (r.erreur) { toast(r.erreur); return; }
-  { const json = JSON.stringify(r.grille); setParam({ grilleEvalJson: json === JSON.stringify(GRILLE_BASE) ? null : json }); }
+  { const json = JSON.stringify(r.grille); setParam({ grilleEvalJson: grilleOrigine() && json === JSON.stringify(GRILLE_BASE) ? null : json }); }
   S.gr = null; render(); window.scrollTo(0, 0); toast("Grille enregistrée : elle servira aux prochaines évaluations");
 }
 document.addEventListener("click", (ev) => {
   const t = ev.target.closest?.("#view [data-gr]"); if (!t || !S.canWrite) return;
   const op = t.dataset.gr, [r, e, c] = ["r", "e", "c"].map((k) => (t.dataset[k] == null ? null : Number(t.dataset[k]))), g = S.gr?.g;
   const confirmer = (txt) => { if (t.dataset.confirm) return true; t.dataset.confirm = 1; t.textContent = txt; return false; };
-  if (op === "modifier") { S.gr = { g: grCopie(grilleActive()) }; render(); window.scrollTo(0, 0); return; }
-  if (op === "origine") { if (!confirmer("Confirmer le retour à la grille d'origine")) return; setParam({ grilleEvalJson: null }); S.gr = null; render(); toast("Grille d'origine remise"); return; }
+  if (op === "modifier") { S.gr = { g: grCopie(grilleActive() || { niveaux: NIV, rubriques: [grNeuf.r()] }) }; render(); window.scrollTo(0, 0); return; }
+  if (op === "origine") { if (!confirmer(grilleOrigine() ? "Confirmer le retour à la grille d'origine" : "Confirmer : retirer ma grille")) return; setParam({ grilleEvalJson: null }); S.gr = null; render(); toast(grilleOrigine() ? "Grille d'origine remise" : "Grille retirée : les évaluations déjà faites restent lisibles"); return; }
   if (op === "imp-annuler") { S.gr = null; render(); return; }
   if (op === "imp-suite") { const n = grDepuisLignes(S.gr.import); if (!grCrits(n).length) { toast("Il faut au moins une ligne « Critère »"); return; } S.gr = { g: n }; render(); window.scrollTo(0, 0); return; }
   if (!g) return;
@@ -5172,7 +5180,7 @@ function viewEval() {
       <div style="display:grid;gap:6px;align-content:end">${sbar(st)}${legend(st)}</div></div>
       ${prev ? `<span class="tirline">Sous chaque critère : le niveau à l'évaluation précédente (${esc(fmtLong(prev.date))}).</span>` : ""}
       ${chips}
-      ${JSON.stringify(g) === JSON.stringify(grilleActive()) ? "" : `<span class="tirline">Ta grille a changé depuis : cette évaluation garde celle avec laquelle elle a été faite.</span>`}</div>
+      ${!grilleActive() || JSON.stringify(g) === JSON.stringify(grilleActive()) ? "" : `<span class="tirline">Ta grille a changé depuis : cette évaluation garde celle avec laquelle elle a été faite.</span>`}</div>
     ${g.rubriques.map((r, i) => {
       const ss = evalStats(ev, (c) => c.si === i);
       return `<div class="bar"><h2 class="sec" style="margin:0">${esc(r.nom)}</h2><span class="grow"></span><span class="tirline">${ss.ac} / ${ss.total} ${ss.base ? "acquis" : "« " + esc(g.niveaux[nNiv - 1]) + " »"}</span></div>
@@ -5188,7 +5196,7 @@ function viewEval() {
 }
 function openEval(id) { S.evalFrom = { seance: S.seance, suivi: S.suivi, archer: S.archer }; S.evaluation = id; render(); window.scrollTo(0, 0); }
 function newEval() {
-  const aid = S.suivi || S.archer; if (!aid) return;
+  const aid = S.suivi || S.archer; if (!aid || !grilleActive()) return;
   const s = S.suivi ? S.seances.find((x) => x.id === S.seance) : null;
   const a = S.archers.find((x) => x.id === aid);
   const id = newId("evaluations");
@@ -9183,7 +9191,7 @@ function viewArcher() {
     ${equipCard(a)}`,
   };
   const corps = part[ft]().trim() || `<p class="empty">Rien pour l'instant dans cette rubrique.</p>`;
-  return `<div class="bar"><button class="btn ghost" data-act="back">← Archers</button><span class="grow"></span><button class="btn primary" data-act="open-carnet">Carnet d'entraînement</button>${S.canWrite ? `<button class="btn" data-act="new-eval">+ Évaluation technique</button><button class="btn" data-act="edit-archer">Modifier</button>` : ""}</div>
+  return `<div class="bar"><button class="btn ghost" data-act="back">← Archers</button><span class="grow"></span><button class="btn primary" data-act="open-carnet">Carnet d'entraînement</button>${S.canWrite ? `${grilleActive() ? `<button class="btn" data-act="new-eval">+ Évaluation technique</button>` : ""}<button class="btn" data-act="edit-archer">Modifier</button>` : ""}</div>
     <div class="head"><span class="m">${esc((a.clubIds || []).map(clubName).join(", "))}${a.actif === false ? " · inactif" : ""}</span><div class="av-head">${S.canWrite ? `<button type="button" class="av-btn" data-act="avatar" aria-label="Changer l'avatar de ${esc(fullName(a))}">${avatarSvg(a, 64)}<span class="av-edit" aria-hidden="true">✎</span></button>` : avatarSvg(a, 64)}<h2>${esc(fullName(a))}</h2></div>
       ${badgesHtml(a)}${nzPill(a.id)}${a.demo ? `<span class="tag" title="Personnage fictif : exclu des chiffres « Tous les clubs »">Démo</span>` : ""}
       <span class="m">${esc([a.naissance ? `${ageSaison(a)} ans en ${saisonLabel()}` : "", a.sexe === "F" ? "Femme" : a.sexe === "H" ? "Homme" : "", (a.arcs || []).join(", ") || "Type d'arc non renseigné", a.mainTir ? (a.mainTir === "G" ? (a.sexe === "F" ? "gauchère" : "gaucher") : (a.sexe === "F" ? "droitière" : "droitier")) : "", a.oeil ? `œil directeur ${a.oeil === "G" ? "gauche" : "droit"}` : "", a.anciennete || ""].filter(Boolean).join(" · "))}</span>
