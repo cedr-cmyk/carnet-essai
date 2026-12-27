@@ -1381,7 +1381,7 @@ table.co-rk small { display: block; color: var(--muted); font-weight: 500; font-
 <div id="toast" class="toast" hidden></div>
 <input type="file" id="file-in" multiple hidden accept=".pdf,.png,.jpg,.jpeg,.gif,.webp,.svg,.mp4,.webm,.txt,.md,.csv,application/pdf,image/*,video/mp4,video/webm,text/plain,text/markdown,text/csv">
 
-<script>window.CARNET_VERSION = { v: "1.10.164", date: "2026-12-27", site: "1.10.163", test: true };</script>
+<script>window.CARNET_VERSION = { v: "1.10.165", date: "2026-12-27", site: "1.10.163", test: true };</script>
 <script>
 // Espace archer : l'archer (ou son parent) voit uniquement ses propres informations,
 // telles que les renvoie la base (fonction espace_archer), et remplit son carnet.
@@ -2187,7 +2187,7 @@ window.CarnetArcherUI = (API, opts = {}) => {
   async function load() {
     St.err = ""; St.data = null; render();
     try { API.fichiers(who()); St.data = await API.charger(who());
-      St.rgpd = null; if (API.rgpd) API.rgpd(who()).then((x) => { St.rgpd = x; if ((!x.accord || manque().length) && !PREVIEW && !St.rgpdVu) { St.rgpdVu = true; rgpdAccord(); } else if (St.tab === "parametres") render(); }).catch(() => { /* script 32 pas encore lancé */ });
+      St.rgpd = null; if (API.rgpd) API.rgpd(who()).then((x) => { St.rgpd = x; render(); /* V.1.10.165 : plus de fenêtre qui s'ouvre toute seule ; l'accord et la fiche à compléter sont dans Paramètres (point sur l'onglet) */ }).catch(() => { /* script 32 pas encore lancé */ });
       St.tels = null; if (API.tels) API.tels(who()).then((x) => { St.tels = x; if (St.tab === "parametres") render(); }).catch(() => { /* script 30 pas encore lancé */ });
       St.scores = null; if (API.mesScores && !PREVIEW && !TESTW) API.mesScores(who()).then((x) => { St.scores = x || []; if (St.tab === "concours") render(); }).catch(() => { /* script 35 pas encore lancé */ });
       St.nz = null; if (API.noisettes && !PREVIEW && !TESTW) API.noisettes(who()).then((x) => { St.nz = x; header(); if (["boutique", "parametres"].includes(St.tab)) render(); }).catch(() => { /* script 34 pas encore lancé */ });
@@ -2199,7 +2199,7 @@ window.CarnetArcherUI = (API, opts = {}) => {
     render();
   }
   function header() {
-    const tabs = [["accueil", "Accueil"], ["entrainement", "Entraînement"], ["concours", "Mes concours"], ["documents", "Documents"], ["animations", "Animations"], ["retours", "Mes retours"], ["boutique", "🌰 Boutique"], ["parametres", "Paramètres"]];
+    const tabs = [["accueil", "Accueil"], ["entrainement", "Entraînement"], ["concours", "Mes concours"], ["documents", "Documents"], ["animations", "Animations"], ["retours", "Mes retours"], ["boutique", "🌰 Boutique"], ["parametres", St.rgpd && !PREVIEW && (!St.rgpd.accord || manque().length) ? "Paramètres •" : "Paramètres"]];
     const m = M(), vis = { retours: !!St.data && TEST() && !PREVIEW, entrainement: ["seances", "carnet", "tir", "impacts", "evals"].some((k) => m.has(k)), concours: m.has("concours"), documents: m.has("documents"), animations: anVisibles(m).length > 0, boutique: NZA() && !PREVIEW };
     const shownTabs = tabs.filter(([k]) => vis[k] !== false);
     if (!shownTabs.some(([k]) => k === St.tab) && !["carnet", "evaluations"].includes(St.tab)) St.tab = "accueil";
@@ -2921,7 +2921,7 @@ window.CarnetArcherUI = (API, opts = {}) => {
       ${sansAccord ? `<label style="display:flex;gap:10px;align-items:flex-start"><input type="checkbox" name="ok" required style="width:20px;height:20px;accent-color:var(--accent);flex:none"><span>J'accepte que mon entraîneur garde ces informations pour mon suivi d'entraînement.</span></label>
       ${m15 ? `<label style="display:flex;gap:10px;align-items:flex-start"><input type="checkbox" name="parent" required style="width:20px;height:20px;accent-color:var(--accent);flex:none"><span>J'ai moins de 15 ans : un parent a lu ce message avec moi et il est d'accord.</span></label>` : ""}` : ""}
       <div class="acts"><button type="button" class="btn" id="rgpd-plus">Plus tard</button><button class="btn primary">${sansAccord ? "J'accepte" : "Enregistrer"}</button></div>
-      <span class="tirline">« Plus tard » : ce message reviendra à ta prochaine connexion. Une question ? Parles-en à ton entraîneur.</span></form></div>`;
+      <span class="tirline">Tu le retrouves quand tu veux dans Paramètres. Une question ? Parles-en à ton entraîneur.</span></form></div>`;
     $("#rgpd-plus").addEventListener("click", () => { el.innerHTML = ""; });
     $("#rgpd-f").addEventListener("submit", async (ev) => { ev.preventDefault(); const f = ev.target, b = f.querySelector(".primary"), d = lireChamps(f);
       if (d.tel && !/^[0-9 +.()-]{6,25}$/.test(d.tel) || d.tel2 && !/^[0-9 +.()-]{6,25}$/.test(d.tel2)) { toast("Écris les numéros avec des chiffres seulement"); return; }
