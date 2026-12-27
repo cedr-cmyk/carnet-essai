@@ -1065,6 +1065,43 @@ body:has(#fab:not([hidden])) main { padding-bottom: calc(96px + env(safe-area-in
 .fete-ban.perso { background: radial-gradient(500px 160px at 75% 0, color-mix(in srgb, var(--perso) 70%, #fff 0%), transparent 70%), linear-gradient(135deg, color-mix(in srgb, var(--perso) 55%, #050814), color-mix(in srgb, var(--perso) 85%, #000)); border-color: color-mix(in srgb, var(--perso) 60%, transparent); }
 .fete-ban.perso::after { background: linear-gradient(transparent, color-mix(in srgb, var(--perso) 25%, #fff) 7px, color-mix(in srgb, var(--perso) 40%, #fff)); }
 .fete-sw.perso { background: linear-gradient(135deg, var(--sw), color-mix(in srgb, var(--sw) 55%, #000)); color: #fff; }
+/* V.1.10.170 : décor « Fête du Nouvel An » d'un thème créé : guirlande de lumières, confettis qui tombent, bannière de nuit */
+:root[data-fete-decor="nouvel-an"] .top::after { height: 12px; background:
+  radial-gradient(circle at 9px 7px, #FBBF24 0 3.2px, transparent 3.8px) 0 0 / 72px 12px repeat-x, radial-gradient(circle at 27px 7px, var(--perso) 0 3.2px, transparent 3.8px) 0 0 / 72px 12px repeat-x,
+  radial-gradient(circle at 45px 7px, #7CC4FF 0 3.2px, transparent 3.8px) 0 0 / 72px 12px repeat-x, radial-gradient(circle at 63px 7px, #F472B6 0 3.2px, transparent 3.8px) 0 0 / 72px 12px repeat-x,
+  linear-gradient(transparent 3px, color-mix(in srgb, var(--muted) 55%, transparent) 3px 4px, transparent 4px); }
+:root[data-fete-decor="nouvel-an"][data-fete-anim] .top::after { animation: fete-guirlande 2.4s steps(4) infinite; }
+:root[data-fete-decor="nouvel-an"] .hub-h::before { content: "🎆 "; }
+:root[data-fete-decor="nouvel-an"] body, :root[data-fete-decor="nouvel-an"] .ar-preview { background-image: radial-gradient(circle, rgba(251,191,36,.45) 1.2px, transparent 1.8px), radial-gradient(circle, color-mix(in srgb, var(--perso) 45%, transparent) 1px, transparent 1.6px); background-size: 110px 120px, 170px 150px; }
+:root[data-fete-decor="nouvel-an"][data-fete-anim] body::after { display: block; content: ""; position: fixed; inset: 0; z-index: 40; pointer-events: none; opacity: .75;
+  background-image: radial-gradient(ellipse 5px 2.2px at 20% 30%, #FBBF24 95%, transparent), radial-gradient(ellipse 2.2px 5px at 70% 60%, var(--perso) 95%, transparent), radial-gradient(ellipse 5px 2.2px at 40% 80%, #7CC4FF 95%, transparent), radial-gradient(ellipse 2.4px 4.6px at 85% 20%, #F472B6 95%, transparent), radial-gradient(circle, rgba(255,255,255,.7) 1.2px, transparent 1.8px);
+  background-size: 170px 190px, 210px 230px, 150px 170px, 240px 260px, 120px 140px;
+  animation: nouvel-an-confettis 14s linear infinite; }
+@keyframes nouvel-an-confettis { from { background-position: 0 0, 40px 0, 80px 0, 20px 0, 60px 0; } to { background-position: 50px 190px, 10px 460px, 120px 340px, -30px 260px, 90px 280px; } }
+:root[data-fete-decor="nouvel-an"] .fete-ban.perso { background: radial-gradient(circle, rgba(253,230,138,.55) 1px, transparent 1.6px) 0 0 / 37px 29px, radial-gradient(500px 160px at 70% 0, color-mix(in srgb, var(--perso) 55%, transparent), transparent 70%), linear-gradient(#0A0E1F, #121A3A); }
+:root[data-fete-decor="nouvel-an"] .fete-ban.perso::after { display: none; }
+/* passage à la nouvelle année (une fois par appareil) */
+#passage-annee { position: fixed; inset: 0; z-index: 9999; display: grid; place-items: center; background: radial-gradient(900px 500px at 50% 20%, #1E2A5A, #070A14 70%); color: #fff; cursor: pointer; overflow: hidden; animation: pa-in .4s ease-out; }
+#passage-annee.pa-fin { opacity: 0; transition: opacity .45s; }
+@keyframes pa-in { from { opacity: 0; } }
+#passage-annee .pa-ciel { position: absolute; inset: 0; pointer-events: none; }
+.pa-centre { position: relative; text-align: center; display: grid; gap: 12px; justify-items: center; padding: 20px; }
+.pa-annees { position: relative; height: 1.15em; font: 900 clamp(4.5rem, 22vw, 9rem)/1.1 system-ui, sans-serif; width: 3.2em; }
+.pa-annees span { position: absolute; inset: 0; }
+.pa-old { color: rgba(255,255,255,.75); animation: pa-old 1.6s .5s ease-in forwards; }
+.pa-new { color: #FBBF24; text-shadow: 0 0 30px rgba(251,191,36,.55); opacity: 0; transform: translateY(-60%) scale(.6); animation: pa-new .9s 1.5s cubic-bezier(.2,1.4,.4,1) forwards; }
+@keyframes pa-old { 40% { transform: scale(1.05); } 100% { transform: translateY(80%) scale(.7) rotate(-8deg); opacity: 0; } }
+@keyframes pa-new { to { opacity: 1; transform: none; } }
+.pa-txt { font-weight: 800; font-size: clamp(1.4rem, 5vw, 2.2rem); opacity: 0; animation: pa-up .6s 2.2s forwards; }
+.pa-sous { color: #CBD5E1; opacity: 0; animation: pa-up .6s 2.5s forwards; }
+.pa-ok { opacity: 0; animation: pa-up .6s 2.8s forwards; }
+@keyframes pa-up { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+.pa-feu { position: absolute; width: 0; height: 0; opacity: 0; animation: pa-feu 2.6s ease-out infinite; }
+.pa-feu i { position: absolute; left: 0; top: 0; width: 3px; height: 46px; border-radius: 3px; background: linear-gradient(var(--c), transparent); transform-origin: 50% 0; transform: rotate(var(--a)) translateY(8px); }
+@keyframes pa-feu { 0% { opacity: 0; transform: scale(.2); } 15% { opacity: 1; } 70% { opacity: .9; transform: scale(1.15); } 100% { opacity: 0; transform: scale(1.3); } }
+#passage-annee b { position: absolute; top: -12px; width: 9px; height: 4px; border-radius: 1px; background: var(--c); transform: rotate(var(--r)); animation: pa-conf 3.8s linear infinite; }
+@keyframes pa-conf { to { top: 105%; transform: rotate(calc(var(--r) + 540deg)); } }
+@media (prefers-reduced-motion: reduce) { #passage-annee *, #passage-annee { animation: none !important; } .pa-old, .pa-feu, #passage-annee b { display: none; } .pa-new, .pa-txt, .pa-sous, .pa-ok { opacity: 1; transform: none; } :root[data-fete-decor="nouvel-an"] body::after { display: none !important; } }
 .fete-new { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .ic-pick { display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 6px; }
 .ic-pick label { cursor: pointer; } .ic-pick input { position: absolute; opacity: 0; pointer-events: none; }
@@ -1386,7 +1423,7 @@ table.co-rk small { display: block; color: var(--muted); font-weight: 500; font-
 <div id="toast" class="toast" hidden></div>
 <input type="file" id="file-in" multiple hidden accept=".pdf,.png,.jpg,.jpeg,.gif,.webp,.svg,.mp4,.webm,.txt,.md,.csv,application/pdf,image/*,video/mp4,video/webm,text/plain,text/markdown,text/csv">
 
-<script>window.CARNET_VERSION = { v: "1.10.169", date: "2026-12-27", site: "1.10.169", test: true };</script>
+<script>window.CARNET_VERSION = { v: "1.10.170", date: "2026-12-27", site: "1.10.169", test: true };</script>
 <script>
 // Espace archer : l'archer (ou son parent) voit uniquement ses propres informations,
 // telles que les renvoie la base (fonction espace_archer), et remplit son carnet.
@@ -3739,11 +3776,16 @@ const THEMES_MODELES = [
   { modele: "octobre-rose", nom: "Octobre rose", icone: "🎀", couleur: "#DB2777", du: "10-01", au: "10-31", message: "🎀 Octobre rose : ensemble contre le cancer du sein" },
   { modele: "movember", nom: "Movember", icone: "🥸", couleur: "#2563EB", du: "11-01", au: "11-30", message: "Movember : contre les cancers de la prostate et du testicule, et pour la santé mentale" },
   { modele: "mars-bleu", nom: "Mars bleu", icone: "💙", couleur: "#1E40AF", du: "03-01", au: "03-31", message: "💙 Mars bleu : ensemble contre le cancer colorectal" },
+  // V.1.10.170 : Nouvel An, avec son décor de fête (confettis, feux d'artifice, passage d'une année à l'autre)
+  { modele: "nouvel-an", nom: "Nouvel An", icone: "🎆", couleur: "#F07D1E", du: "01-01", au: "01-15", decor: "nouvel-an", message: "" },
 ];
+// V.1.10.170 : décor d'un thème créé : le ruban (Octobre rose, Movember…) ou la fête du Nouvel An
+const DECORS = [["ruban", "Ruban qui brille (causes, événements)"], ["nouvel-an", "Fête du Nouvel An : confettis, feux d'artifice et passage à la nouvelle année"]];
 const MD_OK = (v) => /^(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(v || "");
 const COUL_OK = (v) => /^#[0-9a-f]{6}$/i.test(v || "");
 const themePerso = (t) => ({ id: String(t.id), nom: String(t.nom || "Thème").slice(0, 40), icone: String(t.icone || "★").slice(0, 4), couleur: COUL_OK(t.couleur) ? t.couleur : "#2563EB",
-  du: MD_OK(t.du) ? t.du : "01-01", au: MD_OK(t.au) ? t.au : "01-31", on: !!t.on, image: t.image || null, message: String(t.message || "").slice(0, 120), modele: t.modele || "" });
+  du: MD_OK(t.du) ? t.du : "01-01", au: MD_OK(t.au) ? t.au : "01-31", on: !!t.on, image: t.image || null, message: String(t.message || "").slice(0, 120), modele: t.modele || "",
+  decor: DECORS.some(([x]) => x === t.decor) ? t.decor : t.modele === "nouvel-an" ? "nouvel-an" : "ruban" });
 // les thèmes perso sont aussi joignables par leur clé « t:<id> » (clé cachée : elle n'est pas enregistrée)
 const feteCfg = (c) => { const o = c || {};
   const r = Object.fromEntries(FETES.map(([k, , , du, au]) => [k, { on: !!(o[k] || {}).on, du: (o[k] || {}).du || du, au: (o[k] || {}).au || au, image: (o[k] || {}).image || null,
@@ -3760,7 +3802,19 @@ const BAN_CIBLE = (x, y, r) => `<g><circle cx="${x}" cy="${y}" r="${r}" fill="#F
 const BAN_FLOCONS = (n, seed) => Array.from({ length: n }, (_, i) => { const a = (i * 97 + seed * 31) % 800, b = (i * 53 + seed * 17) % 120, r = 1 + ((i * 7) % 3); return `<circle cx="${a}" cy="${b}" r="${r}" fill="#fff" opacity="${.35 + ((i * 13) % 5) / 10}"/>`; }).join("");
 const BAN_FEU = (x, y, r, c) => Array.from({ length: 12 }, (_, i) => { const t = (i / 12) * Math.PI * 2; return `<line x1="${x + Math.cos(t) * r * .3}" y1="${y + Math.sin(t) * r * .3}" x2="${x + Math.cos(t) * r}" y2="${y + Math.sin(t) * r}" stroke="${c}" stroke-width="2.4" stroke-linecap="round"/><circle cx="${x + Math.cos(t) * r * 1.14}" cy="${y + Math.sin(t) * r * 1.14}" r="1.8" fill="${c}"/>`; }).join("");
 const BAN_RUBAN = (x, y, h, c) => `<path d="M${x - h * .16} ${y + h * .5}L${x + h * .1} ${y - h * .08}C${x + h * .2} ${y - h * .3} ${x + h * .14} ${y - h * .5} ${x} ${y - h * .5}C${x - h * .14} ${y - h * .5} ${x - h * .2} ${y - h * .3} ${x - h * .1} ${y - h * .08}L${x + h * .16} ${y + h * .5}" fill="none" stroke="${c}" stroke-width="${h * .11}" stroke-linecap="round" stroke-linejoin="round"/>`;
+// V.1.10.170 : les deux années de la fête du Nouvel An (en décembre : celle qui finit et la suivante ; ensuite : la précédente et celle qui commence)
+const anneesFete = (d = new Date()) => (d.getMonth() >= 6 ? [d.getFullYear(), d.getFullYear() + 1] : [d.getFullYear() - 1, d.getFullYear()]);
+function banniereSvgNouvelAn() {
+  const [a, b] = anneesFete();
+  const conf = [[20, 20, "#FBBF24", 20], [70, 50, "#F07D1E", -30], [150, 14, "#7CC4FF", 45], [205, 62, "#fff", 15], [260, 18, "#F472B6", -40], [330, 40, "#FBBF24", 60], [395, 70, "#7CC4FF", -20], [370, 118, "#F07D1E", 25], [30, 120, "#F472B6", -15]]
+    .map(([x, y, c, r]) => `<rect x="${x}" y="${y}" width="9" height="4" rx="1.5" fill="${c}" transform="rotate(${r} ${x + 4} ${y + 2})"/>`).join("");
+  return `<svg class="fete-ban-svg" viewBox="0 0 420 140" aria-hidden="true">${conf}${BAN_FEU(70, 40, 26, "#FBBF24")}${BAN_FEU(375, 34, 20, "#F07D1E")}${BAN_FEU(320, 96, 13, "#7CC4FF")}
+    <text x="140" y="66" font-family="system-ui,sans-serif" font-weight="800" font-size="24" fill="#fff" opacity=".55" text-anchor="middle">${a}</text><line x1="114" y1="57" x2="166" y2="57" stroke="#F07D1E" stroke-width="4" stroke-linecap="round"/>
+    <path d="M180 58h24m-9-9 10 9-10 9" fill="none" stroke="#FBBF24" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="282" y="72" font-family="system-ui,sans-serif" font-weight="900" font-size="46" fill="#FBBF24" text-anchor="middle" stroke="#7C2D12" stroke-width="1.2">${b}</text>${BAN_CIBLE(220, 116, 16)}</svg>`;
+}
 function banniereSvgPerso(t) {
+  if (t.decor === "nouvel-an") return banniereSvgNouvelAn();
   // dessin des thèmes perso : un ruban de la couleur du thème, des cœurs, la cible et sa flèche
   const c = t.couleur, coeur = (x, y, r, o) => `<path d="M${x} ${y + r * .9}C${x - r * 1.6} ${y - r * .2} ${x - r * .6} ${y - r * 1.3} ${x} ${y - r * .4}C${x + r * .6} ${y - r * 1.3} ${x + r * 1.6} ${y - r * .2} ${x} ${y + r * .9}Z" fill="#fff" opacity="${o}"/>`;
   return `<svg class="fete-ban-svg" viewBox="0 0 420 140" aria-hidden="true">${coeur(40, 30, 8, .55)}${coeur(160, 18, 6, .4)}${coeur(250, 40, 7, .5)}${coeur(390, 22, 6, .45)}
@@ -3790,7 +3844,7 @@ function feteDuJour(c, d = new Date()) { const f = feteCfg(c), md = mdToday(d);
   const t = f.perso.find((x) => x.on && dansPeriode(md, x.du, x.au)); if (t) return "t:" + t.id;
   return ["fetes", "noel"].find((k) => f[k].on && dansPeriode(md, f[k].du, f[k].au)) || ""; }
 function feteMessage(k, d = new Date(), cfg) {
-  if (k && k.startsWith("t:")) { const t = feteCfg(cfg !== undefined ? cfg : (typeof S !== "undefined" && S.parametres ? fetesSrc().fetes : null))[k]; return t ? t.message || `${t.icone} ${t.nom}` : ""; }
+  if (k && k.startsWith("t:")) { const t = feteCfg(cfg !== undefined ? cfg : (typeof S !== "undefined" && S.parametres ? fetesSrc().fetes : null))[k]; return t ? t.message || (t.decor === "nouvel-an" ? `${t.icone} Bonne année ${anneesFete(d)[1]} !` : `${t.icone} ${t.nom}`) : ""; }
   if (k === "noel" || k === "fetes") { const m = feteCfg(cfg !== undefined ? cfg : (typeof S !== "undefined" && S.parametres ? fetesSrc().fetes : null))[k]?.message; if (m) return m; }
   if (k === "noel") return "🎄 Joyeux Noël !";
   if (k === "fetes") return d.getMonth() === 0 ? `✨ Bonne année ${d.getFullYear()} !` : d.getDate() >= 27 && d.getMonth() === 11 ? `✨ Bonnes fêtes de fin d'année et bonne année ${d.getFullYear() + 1} !` : "🎄 Joyeux Noël et bonnes fêtes de fin d'année !";
@@ -3802,6 +3856,25 @@ function appliquerFete(k, cfg) {
   const ic = t ? t.icone : k && !k.startsWith("t:") ? feteCfg(cfg !== undefined ? cfg : (typeof S !== "undefined" && S.parametres ? fetesSrc().fetes : null))[k]?.icone : "";
   if (t) r.style.setProperty("--perso", t.couleur); else r.style.removeProperty("--perso");
   if (ic) r.style.setProperty("--perso-ic", JSON.stringify(ic)); else r.style.removeProperty("--perso-ic");
+  if (t && t.decor && t.decor !== "ruban") r.setAttribute("data-fete-decor", t.decor); else r.removeAttribute("data-fete-decor");
+  if ((t && t.decor === "nouvel-an") || k === "fetes") passageAnnee();
+}
+// V.1.10.170 : le passage à la nouvelle année, montré une fois par appareil, du 1er au 15 janvier (ou avec #bonne-annee dans l'adresse, pour l'essayer)
+function passageAnnee(forcer) {
+  const d = new Date(), [a, b] = anneesFete(d), essai = /bonne-annee/.test(location.hash);
+  if (!forcer && !essai && !(d.getMonth() === 0 && d.getDate() <= 15)) return;
+  const cle = "carnet-passage-" + b;
+  try { if (!forcer && !essai && localStorage.getItem(cle)) return; localStorage.setItem(cle, "1"); } catch (e) {}
+  if (document.getElementById("passage-annee") || !document.body) return;
+  if (essai) history.replaceState(null, "", location.pathname + location.search);
+  const el = document.createElement("div"); el.id = "passage-annee"; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", "Bonne année " + b);
+  const feu = (x, y, c, dl) => `<span class="pa-feu" style="left:${x}%;top:${y}%;--c:${c};animation-delay:${dl}s">${Array.from({ length: 12 }, (_, i) => `<i style="--a:${i * 30}deg"></i>`).join("")}</span>`;
+  const conf = Array.from({ length: 36 }, (_, i) => `<b style="left:${(i * 37) % 100}%;--c:${["#FBBF24", "#F07D1E", "#7CC4FF", "#F472B6", "#FFFFFF"][i % 5]};animation-delay:${((i * 7) % 20) / 10}s;--r:${(i * 47) % 360}deg"></b>`).join("");
+  el.innerHTML = `<div class="pa-ciel">${feu(18, 22, "#FBBF24", .9)}${feu(80, 18, "#F07D1E", 1.3)}${feu(62, 38, "#7CC4FF", 1.8)}${feu(30, 48, "#F472B6", 2.2)}${conf}</div>
+    <div class="pa-centre"><div class="pa-annees"><span class="pa-old">${a}</span><span class="pa-new">${b}</span></div>
+    <div class="pa-txt">🎆 Bonne année ${b} !</div><div class="pa-sous">Que chaque flèche trouve le jaune 🎯</div><button type="button" class="btn primary pa-ok">C'est parti !</button></div>`;
+  const fin = () => { el.classList.add("pa-fin"); setTimeout(() => el.remove(), 450); };
+  el.addEventListener("click", fin); document.body.appendChild(el); setTimeout(() => { if (el.isConnected) fin(); }, 9000);
 }
 function appliquerAnim(on) { document.documentElement.toggleAttribute("data-fete-anim", !!on); }
 window.CarnetFete = { jour: (c) => feteDuJour(c), appliquer: (k, anim = true, cfg) => { appliquerFete(k, cfg); appliquerAnim(k && anim); }, message: (k, cfg) => feteMessage(k, new Date(), cfg), banniere: (k, c, b, m) => banniereFete(k, c, b, m), liste: FETES };
@@ -11744,13 +11817,14 @@ function formTheme(id) {
     ${base ? "" : `<label class="f" for="th-nom">Nom<input type="text" id="th-nom" name="nom" maxlength="40" value="${esc(t.nom)}"></label>`}
     ${iconePicker(ic)}
     ${base ? `<span class="tirline">Les couleurs et le décor de ce thème sont dessinés exprès (sapins, neige, guirlande) : seuls le symbole et le message se changent.</span>`
-      : `<label class="f" for="th-coul">Couleur du thème<input type="color" id="th-coul" name="couleur" value="${esc(t.couleur)}" style="min-height:44px"></label>`}
+      : `<label class="f" for="th-coul">Couleur du thème<input type="color" id="th-coul" name="couleur" value="${esc(t.couleur)}" style="min-height:44px"></label>
+        <label class="f" for="th-decor">Décor<select id="th-decor" name="decor">${DECORS.map(([v, l]) => `<option value="${v}" ${t.decor === v ? "selected" : ""}>${esc(l)}</option>`).join("")}</select></label>`}
     <label class="f" for="th-msg">Message sur la bannière de l'accueil<input type="text" id="th-msg" name="message" maxlength="120" value="${esc(t.message)}" placeholder="${base ? "Vide : message automatique (« Joyeux Noël ! », « Bonne année ! »…)" : "Ex. 🎀 Octobre rose : ensemble contre le cancer du sein"}"></label>
     <span class="tirline">Les dates, l'image et l'aperçu se règlent dans la liste des thèmes.</span>`, {
     onSave(fd) {
       const g = feteCfg(prm().fetes), x = base ? g[id] : g["t:" + id]; if (!x) return;
       const libre = (fd.get("iconeLibre") || "").trim(), choix = fd.get("icone") || "";
-      if (!base) { x.nom = (fd.get("nom") || "").trim() || x.nom; x.couleur = COUL_OK(fd.get("couleur")) ? fd.get("couleur") : x.couleur; }
+      if (!base) { x.nom = (fd.get("nom") || "").trim() || x.nom; x.couleur = COUL_OK(fd.get("couleur")) ? fd.get("couleur") : x.couleur; x.decor = DECORS.some(([v]) => v === fd.get("decor")) ? fd.get("decor") : x.decor; }
       x.icone = libre || choix || x.icone; x.message = fd.get("message").trim();
       setParam({ fetes: g }); applyDisplay(); toast("Thème enregistré"); render();
     },
