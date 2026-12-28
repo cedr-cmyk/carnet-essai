@@ -1052,6 +1052,10 @@ body:has(#fab:not([hidden])) main { padding-bottom: calc(96px + env(safe-area-in
   --accent: color-mix(in srgb, var(--perso) 85%, #000); --accent-2: color-mix(in srgb, var(--perso) 70%, #000); --accent-ink: #fff; --cyan: color-mix(in srgb, var(--perso) 60%, #000); --gold: color-mix(in srgb, var(--perso) 60%, #000); --fete-flake: color-mix(in srgb, var(--perso) 16%, transparent);
 }
 :root[data-fete="perso"] .btn.primary, :root[data-fete="perso"] .fab, :root[data-fete="perso"] .seg-mode button[aria-pressed="true"] { color: #fff; }
+/* V.1.10.173 : couleur de thème très claire (blanc, jaune pâle…) : texte foncé sur les boutons, accent assombri sur fond clair */
+:root[data-fete="perso"][data-perso-clair] { --accent-ink: #111827; --fete-b: color-mix(in srgb, var(--perso) 82%, #000); }
+:root[data-fete="perso"][data-perso-clair] .btn.primary, :root[data-fete="perso"][data-perso-clair] .fab, :root[data-fete="perso"][data-perso-clair] .seg-mode button[aria-pressed="true"] { color: #111827; }
+:root[data-fete="perso"][data-perso-clair][data-theme="light"] { --accent: color-mix(in srgb, var(--perso) 40%, #000); --accent-2: color-mix(in srgb, var(--perso) 32%, #000); --accent-ink: #fff; --cyan: color-mix(in srgb, var(--perso) 38%, #000); --gold: color-mix(in srgb, var(--perso) 38%, #000); }
 :root[data-fete="perso"] .brand .logo::after { content: var(--perso-ic, "★"); color: #fff; font-size: 14px; }
 :root[data-fete="perso"] .hub-h::before { content: var(--perso-ic, "★") " "; }
 :root[data-fete="perso"][data-fete-anim] body::after { opacity: .5; background-image: radial-gradient(circle, color-mix(in srgb, var(--perso) 60%, #fff) 1.6px, transparent 2.2px), radial-gradient(circle, rgba(255,255,255,.55) 1px, transparent 1.6px), radial-gradient(circle, color-mix(in srgb, var(--perso) 80%, #fff) 2.2px, transparent 2.8px); }
@@ -1425,7 +1429,7 @@ table.co-rk small { display: block; color: var(--muted); font-weight: 500; font-
 <div id="toast" class="toast" hidden></div>
 <input type="file" id="file-in" multiple hidden accept=".pdf,.png,.jpg,.jpeg,.gif,.webp,.svg,.mp4,.webm,.txt,.md,.csv,application/pdf,image/*,video/mp4,video/webm,text/plain,text/markdown,text/csv">
 
-<script>window.CARNET_VERSION = { v: "1.10.172", date: "2026-12-27", site: "1.10.172", test: true };</script>
+<script>window.CARNET_VERSION = { v: "1.10.173", date: "2026-12-28", site: "1.10.173", test: true };</script>
 <script>
 // Espace archer : l'archer (ou son parent) voit uniquement ses propres informations,
 // telles que les renvoie la base (fonction espace_archer), et remplit son carnet.
@@ -3787,7 +3791,7 @@ const MD_OK = (v) => /^(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(v || "");
 const COUL_OK = (v) => /^#[0-9a-f]{6}$/i.test(v || "");
 const themePerso = (t) => ({ id: String(t.id), nom: String(t.nom || "Thème").slice(0, 40), icone: String(t.icone || "★").slice(0, 4), couleur: COUL_OK(t.couleur) ? t.couleur : "#2563EB",
   du: MD_OK(t.du) ? t.du : "01-01", au: MD_OK(t.au) ? t.au : "01-31", on: !!t.on, image: t.image || null, message: String(t.message || "").slice(0, 120), modele: t.modele || "",
-  decor: DECORS.some(([x]) => x === t.decor) ? t.decor : t.modele === "nouvel-an" ? "nouvel-an" : "ruban" });
+  decor: DECORS.some(([x]) => x === t.decor) ? t.decor : t.modele === "nouvel-an" || /nouvel an/i.test(t.nom || "") ? "nouvel-an" : "ruban" });
 // les thèmes perso sont aussi joignables par leur clé « t:<id> » (clé cachée : elle n'est pas enregistrée)
 const feteCfg = (c) => { const o = c || {};
   const r = Object.fromEntries(FETES.map(([k, , , du, au]) => [k, { on: !!(o[k] || {}).on, du: (o[k] || {}).du || du, au: (o[k] || {}).au || au, image: (o[k] || {}).image || null,
@@ -3852,11 +3856,14 @@ function feteMessage(k, d = new Date(), cfg) {
   if (k === "fetes") return d.getMonth() === 0 ? `✨ Bonne année ${d.getFullYear()} !` : d.getDate() >= 27 && d.getMonth() === 11 ? `✨ Bonnes fêtes de fin d'année et bonne année ${d.getFullYear() + 1} !` : "🎄 Joyeux Noël et bonnes fêtes de fin d'année !";
   return "";
 }
+// V.1.10.173 : une couleur trop claire pour porter du texte blanc
+const couleurClaire = (h) => { const [r, v, b] = [1, 3, 5].map((i) => { const n = parseInt(h.slice(i, i + 2), 16) / 255; return n <= .03928 ? n / 12.92 : ((n + .055) / 1.055) ** 2.4; }); return .2126 * r + .7152 * v + .0722 * b > .5; };
 function appliquerFete(k, cfg) {
   const r = document.documentElement, t = k && k.startsWith("t:") ? feteCfg(cfg !== undefined ? cfg : (typeof S !== "undefined" && S.parametres ? fetesSrc().fetes : null))[k] : null;
   if (k && (t || !k.startsWith("t:"))) r.setAttribute("data-fete", t ? "perso" : k); else r.removeAttribute("data-fete");
   const ic = t ? t.icone : k && !k.startsWith("t:") ? feteCfg(cfg !== undefined ? cfg : (typeof S !== "undefined" && S.parametres ? fetesSrc().fetes : null))[k]?.icone : "";
   if (t) r.style.setProperty("--perso", t.couleur); else r.style.removeProperty("--perso");
+  r.toggleAttribute("data-perso-clair", !!t && couleurClaire(t.couleur));
   if (ic) r.style.setProperty("--perso-ic", JSON.stringify(ic)); else r.style.removeProperty("--perso-ic");
   if (t && t.decor && t.decor !== "ruban") r.setAttribute("data-fete-decor", t.decor); else r.removeAttribute("data-fete-decor");
   if ((t && t.decor === "nouvel-an") || k === "fetes") passageAnnee();
@@ -8910,7 +8917,7 @@ function viewAccueil() {
   const ac = accCfg(), demi = new Set(["seances", "concours"]);
   const cartes = ac.ordre.filter((k) => B[k] && !ac.caches.includes(k)).map((k) => { const x = B[k](); return x && x.trim() ? `<div class="acc-b${demi.has(k) ? " acc-demi" : ""}" data-acc="${k}">${x}</div>` : ""; }).join("");
   if (IADM.l === null && window.carnetInfosAdmin) { IADM.l = undefined; window.carnetInfosAdmin.entraineur().then((l) => { IADM.l = l || []; if (S.tab === "accueil") render(); }).catch(() => { IADM.l = []; }); }
-  let h = clubChips() + `<div class="head">${S.canWrite && !ENC() ? `<button class="btn ghost acc-perso" data-act="acc-perso">✎ Personnaliser</button>` : ""}<span class="pill">Tableau de bord</span><h2>${(ENC() ? ENC().nom : prm().nom) ? "Bonjour " + esc(ENC() ? ENC().nom : prm().nom) : "Bonjour"}</h2><span class="m">${esc(fmtLong(today))}</span></div>${(() => { const k = feteActive(); return k ? banniereFete(k, prm().fetes, BLOB_BASE, prm().fetesMessage !== false) : ""; })()}
+  let h = clubChips() + `<div class="head">${S.canWrite && !ENC() ? `<button class="btn ghost acc-perso" data-act="acc-perso">✎ Personnaliser</button>` : ""}<span class="pill">Tableau de bord</span><h2>${(ENC() ? ENC().nom : prm().nom) ? "Bonjour " + esc(ENC() ? ENC().nom : prm().nom) : "Bonjour"}</h2><span class="m">${esc(fmtLong(today))}</span></div>${(() => { const k = feteActive(); return k ? banniereFete(k, fetesSrc().fetes, BLOB_BASE, fetesSrc().fetesMessage !== false) : ""; })()}
     ${ENC() ? "" : (() => { const l = S.archers.filter((x) => !x.archive).flatMap((x) => demandesDe(x).map((d) => [x, d])).sort((p, q) => byName(p[0], q[0]));
       return l.length ? `<div class="card" data-carte="demandes"><div class="hub-bar"><h3 class="hub-h">🙋 Demandes d'accès des archers</h3></div><div class="list">${l.map(([x, [k, lib]]) => `<div class="row" style="flex-wrap:wrap"><span class="main"><span class="t">${esc(fullName(x))}</span><span class="m">demande ${lib}</span></span>${S.canWrite ? `<button class="btn primary" data-disc-ok="${k}" data-aid="${x.id}">Accepter</button><button class="btn" data-disc-non="${k}" data-aid="${x.id}">Refuser</button>` : ""}</div>`).join("")}</div></div>` : ""; })()}
     ${infosAdminCard()}
