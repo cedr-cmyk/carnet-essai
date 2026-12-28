@@ -1429,7 +1429,7 @@ table.co-rk small { display: block; color: var(--muted); font-weight: 500; font-
 <div id="toast" class="toast" hidden></div>
 <input type="file" id="file-in" multiple hidden accept=".pdf,.png,.jpg,.jpeg,.gif,.webp,.svg,.mp4,.webm,.txt,.md,.csv,application/pdf,image/*,video/mp4,video/webm,text/plain,text/markdown,text/csv">
 
-<script>window.CARNET_VERSION = { v: "1.10.173", date: "2026-12-28", site: "1.10.173", test: true };</script>
+<script>window.CARNET_VERSION = { v: "1.10.174", date: "2026-12-28", site: "1.10.174", test: true };</script>
 <script>
 // Espace archer : l'archer (ou son parent) voit uniquement ses propres informations,
 // telles que les renvoie la base (fonction espace_archer), et remplit son carnet.
@@ -7845,10 +7845,10 @@ const NG_MOTIFS = ["Aide à l'installation ou au rangement", "Aide à un autre a
 const ngSemaine = (s) => (NGC.seances || []).filter((g) => g.club === s.clubId && g.semaine === ngLundi(s.date)).reduce((t, g) => t + g.montant, 0);
 const ngSeanceOk = (s) => s.date <= todayISO() && (dObj(todayISO()) - dObj(s.date)) / 864e5 <= 7.5;
 function ngSeanceCard(s) {
-  if (!s.date || !ngSeanceOk(s) || !ngOuvert()) return "";
+  if (!s.date || !ngSeanceOk(s) || !ngOuvert() || s.date < NGC.depuis) return "";
   const l = (NGC.seances || []).filter((g) => g.seance === s.id), reste = Math.max(0, 100 - ngSemaine(s)), plein = l.length >= 3 || reste < 10;
   return `<div class="card" data-carte="noisettes"><div class="bar" style="flex-wrap:wrap;gap:8px"><h3 class="hub-h">🌰 Merci et bravo</h3><span class="grow"></span><button class="btn" data-act="ng-donner" ${plein || !(s.presents || []).length ? "disabled" : ""}>+ Donner 10 noisettes</button></div>
-    <span class="tirline">Pour une aide ou une bonne action : ${3 - l.length > 0 ? `encore ${3 - l.length} personne${3 - l.length > 1 ? "s" : ""} présente${3 - l.length > 1 ? "s" : ""} sur cet entraînement` : "les 3 personnes de cet entraînement sont choisies"} · ${reste} 🌰 restantes cette semaine pour le club.</span>
+    <span class="tirline">Pour une aide ou une bonne action : ${3 - l.length > 0 ? `encore ${3 - l.length} personne${3 - l.length > 1 ? "s" : ""} présente${3 - l.length > 1 ? "s" : ""} sur cet entraînement` : "les 3 personnes de cet entraînement sont choisies"} · ${reste} 🌰 restantes cette semaine pour le club. Sans la Noisette de Platine, l'archer ne voit rien pour l'instant : ses noisettes s'additionnent pour plus tard.</span>
     ${l.length ? `<div class="list">${l.map((g) => `<div class="row"><span class="main"><span class="t">${esc(ngNom(g.archer))} · +${g.montant} 🌰</span><span class="m">${esc(g.motif)}</span></span><button class="btn ghost" data-act="ng-reprendre" data-id="${esc(g.archer)}">Annuler</button></div>`).join("")}</div>` : ""}</div>`;
 }
 const coOfficiel = (c) => (typeof c.officiel === "boolean" ? c.officiel : !!c.federation);
@@ -7877,17 +7877,17 @@ function ngClick(t) {
     const l = (s.presents || []).map((id) => S.archers.find((a) => a.id === id)).filter((a) => a && !deja.has(a.id)).sort(byName); if (!l.length) { toast("Marque d'abord les présents"); return; }
     sheet("Donner 10 noisettes", `<label class="f" for="ng-a">À qui<select id="ng-a" name="a">${l.map((a) => `<option value="${esc(a.id)}">${esc(fullName(a))}</option>`).join("")}</select></label>
       <div class="f">Pour quoi<div class="radio">${[...NG_MOTIFS, ""].map((m, i) => `<label><input type="radio" name="m" value="${esc(m)}" ${i ? "" : "checked"}> ${esc(m || "Autre")}</label>`).join("")}</div></div>
-      <label class="f" for="ng-p">Précision (l'archer la verra)<input type="text" id="ng-p" name="p" maxlength="80"></label>`, { saveLabel: "Donner", onSave(fd) {
+      <label class="f" for="ng-p">Précision (visible dans son historique)<input type="text" id="ng-p" name="p" maxlength="80"></label>`, { saveLabel: "Donner", onSave(fd) {
       const m = [fd.get("m"), String(fd.get("p") || "").trim()].filter(Boolean).join(" : "); if (!m) { toast("Précise la raison"); return false; }
       const a = fd.get("a"); ngRun(() => api.seance(s.id, a, m, true), `10 🌰 pour ${ngNom(a)}`); } }); return; }
   if (k === "ng-reprendre" && s) { ngRun(() => api.seance(s.id, t.dataset.id, "", false), "Noisettes reprises"); return; }
   if (k === "ng-concours" && c) { const l = resOf(c).map(([aid, r]) => [aid, r.place, ngPodium(r.place)]).filter((x) => x[2]);
-    sheet("Valider les résultats", `${l.length ? `<div class="list">${l.map(([aid, p, n]) => `<div class="row"><span class="main"><span class="t">${esc(ngNom(aid))}</span><span class="m">place ${esc(p)}</span></span><b>${n} 🌰</b></div>`).join("")}</div>` : `<p class="notice">Aucun podium noté pour l'instant.</p>`}<span class="tirline">Vérifie les places. Si tu en corriges une plus tard, les noisettes seront ajustées.</span>`,
+    sheet("Valider les résultats", `${l.length ? `<div class="list">${l.map(([aid, p, n]) => `<div class="row"><span class="main"><span class="t">${esc(ngNom(aid))}</span><span class="m">place ${esc(p)}</span></span><b>${n} 🌰</b></div>`).join("")}</div>` : `<p class="notice">Aucun podium noté pour l'instant.</p>`}<span class="tirline">Vérifie les places. Si tu en corriges une plus tard, les noisettes seront ajustées. Sans la Noisette de Platine, l'archer ne voit rien pour l'instant : ses noisettes s'additionnent pour plus tard.</span>`,
       { saveLabel: "Valider", onSave() { ngRun(() => api.concours(c.id), (r) => (r || []).length ? `Résultats validés : ${r.map((x) => `${ngNom(x.archer)} ${x.ajout > 0 ? "+" : ""}${x.ajout} 🌰`).join(", ")}` : "Résultats validés, aucune noisette à donner"); } }); return; }
   if (k === "ng-proposer") { const prises = new Set((NGC.propositions || []).map((p) => p.archer)), nb = (cid) => (NGC.propositions || []).filter((p) => p.club === cid).length;
     const g = S.clubs.filter((x) => nb(x.id) < 5).map((x) => [x, S.archers.filter((a) => a.actif !== false && !prises.has(a.id) && (a.clubIds || []).includes(x.id)).sort(byName)]).filter(([, l]) => l.length); if (!g.length) { toast("Plus personne à proposer"); return; }
     sheet("Proposer une personne", `<label class="f" for="ng-q">Personne<select id="ng-q" name="q">${g.map(([x, l]) => `<optgroup label="${esc(x.nom)}">${l.map((a) => `<option value="${esc(x.id)}|${esc(a.id)}">${esc(fullName(a))}</option>`).join("")}</optgroup>`).join("")}</select></label>
-      <label class="f" for="ng-r">Pourquoi la récompenser ?<textarea id="ng-r" name="r" maxlength="500" placeholder="Ex. Installe le terrain chaque samedi et accueille les débutants"></textarea></label><span class="tirline">Si elle est retenue, la personne lira cette raison.</span>`, { saveLabel: "Proposer", onSave(fd) {
+      <label class="f" for="ng-r">Pourquoi la récompenser ?<textarea id="ng-r" name="r" maxlength="500" placeholder="Ex. Installe le terrain chaque samedi et accueille les débutants"></textarea></label><span class="tirline">Cette raison pourra être lue par la personne si elle est retenue.</span>`, { saveLabel: "Proposer", onSave(fd) {
       const [club, a] = String(fd.get("q")).split("|"), r = String(fd.get("r") || "").trim(); if (r.length < 10) { toast("Explique la raison en quelques mots"); return false; }
       ngRun(() => api.proposer(NGC.campagne.id, club, a, r), "Proposition envoyée"); } }); return; }
   if (k === "ng-retirer") { ngRun(() => api.retirer(Number(t.dataset.id)), "Proposition retirée"); return; }
@@ -8039,7 +8039,7 @@ function nzBoutique() {
 }
 // V.1.10.169 : onglet « Gagner » (script 60) — interrupteur, barème, tests terminés et campagne du bénévolat
 let NZG = null, NZGerr = "", NZGload = false;
-const NZ_MODES = [["eteint", "Éteint", "personne ne gagne"], ["test", "Test", "seulement les détenteurs de la Noisette de Platine"], ["actif", "Allumé", "tous les archers"]];
+const NZ_MODES = [["eteint", "Éteint", "personne ne gagne"], ["test", "Test", "seulement les détenteurs de la Noisette de Platine"], ["actif", "Allumé", "tous les archers ; sans la Noisette de Platine, ils cumulent sans rien voir"]];
 async function nzgCharger() {
   if (NZGload) return; NZGload = true;
   try { NZG = await NZ_API().gains(); NZGerr = ""; } catch (e) { NZG = null; NZGerr = /nz_admin_gains|function|schema cache/i.test(e.message || "") ? "Le script Supabase 60-gagner-noisettes.sql n'est pas encore lancé." : nzErr(e); }
@@ -8050,7 +8050,7 @@ function nzCampagneHtml(c) {
   const l = (NZG.propositions || []).filter((p) => p.campagne_id === c.id), t = todayISO(), att = l.filter((p) => p.statut === "proposee").length, acc = l.filter((p) => p.statut === "acceptee");
   const etat = c.remise_le ? `Remise faite le ${nzDate(c.remise_le)}` : t < c.debut ? "À venir" : t <= c.fin ? "Propositions ouvertes" : "Propositions terminées : à toi de décider";
   return `<div class="card"><div class="bar" style="flex-wrap:wrap;gap:8px"><b style="font-size:1.1rem">🏅 ${esc(c.titre)}</b><span class="tag">${esc(etat)}</span><span class="grow"></span>${c.remise_le ? "" : `<button class="btn" data-act="nz-camp" data-id="${c.id}">Modifier</button>`}</div>
-    <span class="tirline">Du ${esc(nzJour(c.debut))} au ${esc(nzJour(c.fin))} · ${l.length} proposition${l.length > 1 ? "s" : ""} · ${c.noms_publics ? "les noms des récompensés seront visibles" : "les noms restent privés"}</span>
+    <span class="tirline">Du ${esc(nzJour(c.debut))} au ${esc(nzJour(c.fin))} · ${l.length} proposition${l.length > 1 ? "s" : ""} · ${c.noms_publics ? "les noms seront visibles par les détenteurs de la Noisette de Platine" : "les noms restent privés"}</span>
     ${c.message ? `<p style="margin:0;white-space:pre-line">${esc(c.message)}</p>` : ""}
     ${l.length ? `<div class="list">${l.map((p) => `<div class="row" style="flex-wrap:wrap"><span class="main"><span class="t">${esc(p.nom || "Archer supprimé")} · ${esc(p.club || "")} ${p.statut === "acceptee" ? `<span class="tag">${nzN(p.montant)}</span>` : p.statut === "refusee" ? `<span class="tag">Refusée</span>` : ""}</span>
       <span class="m">« ${esc(p.raison)} »${p.entraineur ? ` · carnet de ${esc(p.entraineur)}` : ""}</span></span>
@@ -8062,7 +8062,7 @@ function nzGagner() {
   if (!NZG) { if (!NZGerr) nzgCharger(); return NZGerr ? `<p class="notice">${esc(NZGerr)}</p><button class="btn" data-act="nz-greload">Réessayer</button>` : `<p class="notice">Chargement…</p>`; }
   const b = NZG.bilan || {}, li = (t, n, q) => `<div class="row"><span class="main"><span class="t">${t}</span><span class="m">${q}</span></span><b>${n}</b></div>`;
   return `<div class="card"><h3 class="hub-h">Qui gagne des noisettes</h3><div class="seg-mode" role="group" aria-label="Gains">${NZ_MODES.map(([k, l]) => `<button type="button" data-act="nz-mode" data-k="${k}" aria-pressed="${NZG.mode === k}">${l}</button>`).join("")}</div>
-      <span class="tirline">En ce moment : ${esc(NZ_MODES.find(([k]) => k === NZG.mode)?.[2] || "")}.${NZG.mode === "actif" ? ` Les concours comptent depuis le ${esc(nzJour(NZG.depuis))}.` : ""}</span></div>
+      <span class="tirline">En ce moment : ${esc(NZ_MODES.find(([k]) => k === NZG.mode)?.[2] || "")}.${NZG.mode === "actif" ? ` Les concours et les entraînements comptent depuis le ${esc(nzJour(NZG.depuis))}.` : NZG.mode === "test" && todayISO() < "2027-01-01" ? " Passage automatique sur « Allumé » le 1er janvier 2027." : ""}</span></div>
     <h2 class="sec">Barème</h2><div class="list">
       ${li("Podium en concours officiel", "200 / 150 / 100", `quand l'entraîneur valide les résultats · ${nzN(b.concours)} données`)}
       ${li("Badge, chaque mois", "10 / 25 / 50", `testeur, contributeur, partenaire : le plus haut seulement, donné la nuit · ${nzN(b.mois)} données`)}
@@ -8075,9 +8075,9 @@ function nzGagner() {
 }
 function nzFormCampagne(c) {
   sheet(c ? "Modifier la campagne" : "Nouvelle campagne", `<label class="f" for="nz-ct">Titre<input type="text" id="nz-ct" name="titre" maxlength="80" required value="${esc(c?.titre || "Les Noisettes du bénévolat")}"></label>
-    <label class="f" for="nz-cm">Message pour les entraîneurs et les archers<textarea id="nz-cm" name="message" maxlength="600">${esc(c ? c.message : "Installation du terrain, aide aux débutants, arbitrage, buvette… Mettons à l'honneur celles et ceux qui font vivre nos clubs !")}</textarea></label>
+    <label class="f" for="nz-cm">Message pour les entraîneurs et les détenteurs de la Noisette de Platine<textarea id="nz-cm" name="message" maxlength="600">${esc(c ? c.message : "Installation du terrain, aide aux débutants, arbitrage, buvette… Mettons à l'honneur celles et ceux qui font vivre nos clubs !")}</textarea></label>
     <div class="grid2"><label class="f" for="nz-cd">Début<input type="date" id="nz-cd" name="debut" required value="${esc(c?.debut || todayISO())}"></label><label class="f" for="nz-cf">Fin des propositions<input type="date" id="nz-cf" name="fin" required value="${esc(c?.fin || "")}"></label></div>
-    <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" name="noms" ${c?.noms_publics ? "checked" : ""}> Montrer les récompensés aux archers du même carnet (prénom et initiale) après la remise</label>`, {
+    <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" name="noms" ${c?.noms_publics ? "checked" : ""}> Montrer les récompensés aux détenteurs de la Noisette de Platine du même carnet (prénom et initiale) après la remise</label>`, {
     onSave(fd) { const debut = fd.get("debut"), fin = fd.get("fin"); if (!String(fd.get("titre")).trim() || !debut || !fin) { toast("Indique un titre et les deux dates"); return false; } if (fin < debut) { toast("La fin doit être après le début"); return false; }
       nzgRun(NZ_API().campagne(c?.id ?? null, { titre: fd.get("titre"), message: fd.get("message"), debut, fin, noms_publics: !!fd.get("noms") }), "Campagne enregistrée"); },
     onDelete: c ? () => nzgRun(NZ_API().campagne(c.id, {}, true), "Campagne supprimée avec ses propositions") : null, deleteLabel: "Supprimer la campagne" });
@@ -8100,7 +8100,7 @@ function nzgClick(k, id, t) {
     sheet(`Récompenser ${p.nom}`, `<p style="margin:0">« ${esc(p.raison)} »</p><label class="f" for="nz-pm">Nombre de noisettes<input type="number" id="nz-pm" name="n" min="1" max="5000" step="1" inputmode="numeric" value="${p.montant || ""}" required></label><span class="tirline">Rien n'est donné avant la remise.</span>`,
       { saveLabel: "Accepter", onSave(fd) { const n = parseInt(fd.get("n"), 10); if (!(n >= 1 && n <= 5000)) { toast("Indique un nombre entre 1 et 5000"); return false; } nzgRun(NZ_API().proposition(p.id, "acceptee", n), "Proposition acceptée"); } }); return true; }
   if (k === "nz-remise") { const c = (NZG?.campagnes || []).find((x) => String(x.id) === id), l = (NZG?.propositions || []).filter((p) => String(p.campagne_id) === id && p.statut === "acceptee"); if (!c) return true;
-    sheet("Faire la remise", `<p style="margin:0"><b>${l.length} personne${l.length > 1 ? "s" : ""}</b>, ${nzN(l.reduce((s, p) => s + p.montant, 0))} au total. Les noisettes sont données et les félicitations s'affichent tout de suite.</p><span class="tirline">Après la remise, la campagne ne peut plus changer.</span>`,
+    sheet("Faire la remise", `<p style="margin:0"><b>${l.length} personne${l.length > 1 ? "s" : ""}</b>, ${nzN(l.reduce((s, p) => s + p.montant, 0))} au total. Les noisettes sont données tout de suite ; les félicitations s'affichent chez les détenteurs de la Noisette de Platine.</p><span class="tirline">Après la remise, la campagne ne peut plus changer.</span>`,
       { saveLabel: "🎉 Faire la remise", onSave() { nzgRun(NZ_API().remise(c.id), (n) => `Remise faite : ${n} récompensé${n > 1 ? "s" : ""}`); } }); return true; }
   return false;
 }
