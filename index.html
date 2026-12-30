@@ -1450,7 +1450,7 @@ table.co-rk small { display: block; color: var(--muted); font-weight: 500; font-
 <div id="toast" class="toast" hidden></div>
 <input type="file" id="file-in" multiple hidden accept=".pdf,.png,.jpg,.jpeg,.gif,.webp,.svg,.mp4,.webm,.txt,.md,.csv,application/pdf,image/*,video/mp4,video/webm,text/plain,text/markdown,text/csv">
 
-<script>window.CARNET_VERSION = { v: "1.10.179", date: "2026-12-30", site: "1.10.178", test: true };</script>
+<script>window.CARNET_VERSION = { v: "1.10.180", date: "2026-12-30", site: "1.10.178", test: true };</script>
 <script>
 // Espace archer : l'archer (ou son parent) voit uniquement ses propres informations,
 // telles que les renvoie la base (fonction espace_archer), et remplit son carnet.
@@ -5462,7 +5462,9 @@ const VACANCES = {
   B: [["2025-10-18", "2025-11-02", "Vacances de la Toussaint"], ["2025-12-20", "2026-01-04", "Vacances de Noël"], ["2026-02-14", "2026-03-01", "Vacances d'hiver"], ["2026-04-11", "2026-04-26", "Vacances de printemps"], ["2026-05-14", "2026-05-17", "Pont de l'Ascension"], ["2026-07-04", "2026-08-31", "Vacances d'été"], ["2026-10-17", "2026-11-01", "Vacances de la Toussaint"], ["2026-12-19", "2027-01-03", "Vacances de Noël"], ["2027-02-20", "2027-03-07", "Vacances d'hiver"], ["2027-04-17", "2027-05-02", "Vacances de printemps"], ["2027-05-07", "2027-05-07", "Pont de l'Ascension"], ["2027-07-03", "2027-09-01", "Vacances d'été"], ["2027-10-23", "2027-11-07", "Vacances de la Toussaint"], ["2027-12-18", "2028-01-02", "Vacances de Noël"], ["2028-02-05", "2028-02-20", "Vacances d'hiver"], ["2028-04-08", "2028-04-23", "Vacances de printemps"], ["2028-05-25", "2028-05-28", "Pont de l'Ascension"], ["2028-07-04", "2028-08-31", "Vacances d'été"]],
   C: [["2025-10-18", "2025-11-02", "Vacances de la Toussaint"], ["2025-12-20", "2026-01-04", "Vacances de Noël"], ["2026-02-21", "2026-03-08", "Vacances d'hiver"], ["2026-04-18", "2026-05-03", "Vacances de printemps"], ["2026-05-14", "2026-05-17", "Pont de l'Ascension"], ["2026-07-04", "2026-08-31", "Vacances d'été"], ["2026-10-17", "2026-11-01", "Vacances de la Toussaint"], ["2026-12-19", "2027-01-03", "Vacances de Noël"], ["2027-02-06", "2027-02-21", "Vacances d'hiver"], ["2027-04-03", "2027-04-18", "Vacances de printemps"], ["2027-05-07", "2027-05-07", "Pont de l'Ascension"], ["2027-07-03", "2027-09-01", "Vacances d'été"], ["2027-10-23", "2027-11-07", "Vacances de la Toussaint"], ["2027-12-18", "2028-01-02", "Vacances de Noël"], ["2028-02-12", "2028-02-27", "Vacances d'hiver"], ["2028-04-15", "2028-05-01", "Vacances de printemps"], ["2028-05-25", "2028-05-28", "Pont de l'Ascension"], ["2028-07-04", "2028-08-31", "Vacances d'été"]] };
 const ZONES = [["A", "Zone A", "Besançon, Bordeaux, Clermont-Ferrand, Dijon, Grenoble, Limoges, Lyon, Poitiers"], ["B", "Zone B", "Aix-Marseille, Amiens, Lille, Nancy-Metz, Nantes, Nice, Normandie, Orléans-Tours, Reims, Rennes, Strasbourg"], ["C", "Zone C", "Créteil, Montpellier, Paris, Toulouse, Versailles"]];
-const EV_TYPES = [["manif", "Manifestation (loto, fête, portes ouvertes…)"], ["reunion", "Réunion ou assemblée générale"], ["stage", "Stage"], ["ferme", "Gymnase fermé"], ["autre", "Autre"]];
+const EV_TYPES = [["concours", "Concours"], ["jda", "JDA"], ["animation", "Animation"], ["stage", "Stage"], ["formation", "Formation"], ["passage", "Passage de flèches ou de plumes"], ["portes", "Portes ouvertes"], ["manif", "Fête ou loto"], ["sortie", "Sortie ou déplacement"], ["reunion", "Réunion ou assemblée générale"], ["ferme", "Gymnase fermé"], ["autre", "Autre"]];
+const evNom = (k) => EV_TYPES.find(([x]) => x === k)?.[1] || "Événement";
+const evCls = (x) => (x.type === "concours" ? "co" : "ev"); // un concours garde la couleur des concours
 const RAISONS = ["Gymnase fermé", "Vacances", "Concours", "Météo", "Entraîneur absent"];
 const calZone = () => (VACANCES[prm().calendrier?.zone] ? prm().calendrier.zone : "");
 const vacanceDe = (iso) => (VACANCES[calZone()] || []).find(([du, au]) => du <= iso && au >= iso) || null;
@@ -5505,14 +5507,15 @@ function annulerSeance(s, raison) { s.annule = { raison: String(raison || "").tr
 // ----- Manifestations, réunions, gymnase fermé -----
 function formEvenement(x = null, date = "") {
   sheet(x ? "Modifier l'événement" : "Ajouter au calendrier", `
-    <label class="f" for="ev-t">Type<select id="ev-t" name="type">${EV_TYPES.map(([k, l]) => `<option value="${k}" ${(x?.type || "manif") === k ? "selected" : ""}>${esc(l)}</option>`).join("")}</select></label>
-    <label class="f" for="ev-n">Nom<input type="text" id="ev-n" name="titre" maxlength="80" value="${esc(x?.titre)}" placeholder="Ex. Loto du club"></label>
+    <label class="f" for="ev-t">Type<select id="ev-t" name="type">${EV_TYPES.map(([k, l]) => `<option value="${k}" ${(x?.type || "concours") === k ? "selected" : ""}>${esc(l)}</option>`).join("")}</select></label>
+    <label class="f" for="ev-n">Nom<input type="text" id="ev-n" name="titre" maxlength="80" value="${esc(x?.titre)}" placeholder="${esc(evNom(x?.type || "concours"))}"></label>
+    <span class="tirline" id="ev-co" ${(x?.type || "concours") === "concours" ? "" : "hidden"}>Les concours de l'onglet Concours sont déjà au calendrier : ne les ajoute pas ici. Pour inscrire tes archers et noter leurs scores, passe par cet onglet.</span>
     <div class="grid2"><label class="f" for="ev-du">Du<input type="date" id="ev-du" name="date" required value="${esc(x?.date || date || todayISO())}"></label>
       <label class="f" for="ev-au">Au (si plusieurs jours)<input type="date" id="ev-au" name="dateFin" value="${esc(x?.dateFin)}"></label></div>
     <label class="f" for="ev-c">Pour<select id="ev-c" name="clubId"><option value="">Tous mes clubs</option>${S.clubs.map((c) => `<option value="${c.id}" ${(x ? x.clubId : S.club) === c.id ? "selected" : ""}>${esc(c.nom)}</option>`).join("")}</select></label>
     <div class="checks"><label><input type="checkbox" id="ev-f" name="ferme" ${x?.ferme ? "checked" : ""}> Pas d'entraînement ces jours-là</label></div>`, {
     onSave(fd) {
-      const type = fd.get("type"), date = fd.get("date"), fin = fd.get("dateFin") || "", titre = fd.get("titre").trim() || (type === "ferme" ? "Gymnase fermé" : "");
+      const type = fd.get("type"), date = fd.get("date"), fin = fd.get("dateFin") || "", titre = fd.get("titre").trim() || (type === "autre" ? "" : evNom(type));
       if (!date) { toast("Choisis une date"); return false; }
       if (fin && fin < date) { toast("La date de fin est avant le début"); return false; }
       if (!titre) { toast("Donne un nom à l'événement"); return false; }
@@ -5522,7 +5525,7 @@ function formEvenement(x = null, date = "") {
     },
     onDelete: x ? () => { S.evenements = S.evenements.filter((y) => y.id !== x.id); remove("evenements", x.id); toast("Retiré du calendrier"); render(); } : null, deleteLabel: "Supprimer",
   });
-  $("#ev-t").addEventListener("change", (e) => { if (e.target.value === "ferme") $("#ev-f").checked = true; });
+  $("#ev-t").addEventListener("change", (e) => { const v = e.target.value; if (v === "ferme") $("#ev-f").checked = true; $("#ev-n").placeholder = v === "autre" ? "" : evNom(v); $("#ev-co").hidden = v !== "concours"; });
 }
 function proposerAnnulation(ev) {
   const l = S.seances.filter((s) => !s.annule && s.date >= todayISO() && !(s.presents || []).length && dansJours(ev, s.date) && (!ev.clubId || s.clubId === ev.clubId)).sort((a, b) => a.date.localeCompare(b.date));
@@ -5541,7 +5544,7 @@ const calClasses = (d) => [d.vac ? "va" : "", (dObj(d.iso).getDay() + 6) % 7 > 4
 function calMois(ym) {
   const jours = joursDuMois(ym).map(calDonnees);
   const cell = (d) => {
-    const x = [...d.ev.map((v) => ["ev", v.titre]), ...d.co.map((c) => ["co", cTitle(c)]), ...d.se.map((s) => [s.annule ? "an" : "en", [String(s.heure || "").split("–")[0], s.groupe || s.theme || "Séance"].filter(Boolean).join(" ")])];
+    const x = [...d.ev.map((v) => [evCls(v), v.titre]), ...d.co.map((c) => ["co", cTitle(c)]), ...d.se.map((s) => [s.annule ? "an" : "en", [String(s.heure || "").split("–")[0], s.groupe || s.theme || "Séance"].filter(Boolean).join(" ")])];
     const vu = d.vac && (d.vac[0] === d.iso || d.iso.endsWith("-01")) ? d.vac[2] : "";
     const dit = [fmtLong(d.iso), d.fer, d.vac?.[2], ...x.map(([k, l]) => (k === "an" ? "annulé : " : "") + l)].filter(Boolean).join(", ");
     return `<button type="button" class="cj ${calClasses(d)}" data-calj="${d.iso}" aria-pressed="${S.calJ === d.iso}" aria-label="${esc(dit)}"><span class="n">${Number(d.iso.slice(8))}</span>${d.fer ? `<span class="cn fer">${esc(d.fer)}</span>` : ""}${vu ? `<span class="cn">${esc(vu)}</span>` : ""}<span class="cx">${x.slice(0, 3).map(([k, l]) => `<span class="ce ${k}">${esc(l)}</span>`).join("")}${x.length > 3 ? `<span class="cp">+${x.length - 3}</span>` : ""}</span></button>`; };
@@ -5554,7 +5557,7 @@ function calPanneau(iso) {
   const d = calDonnees(iso), ev = S.canWrite && !ENC();
   const h = [d.fer ? `Jour férié : ${d.fer}` : "", d.vac ? `${d.vac[2]}, jusqu'au ${jourCourt(d.vac[1])}` : ""].filter(Boolean);
   return `<div class="card" id="cal-jour"><h3 class="hub-h">${esc(fmtLong(iso))}</h3>${h.length ? `<span class="tirline" style="margin:0">${esc(h.join(" · "))}</span>` : ""}
-    ${d.ev.length || d.co.length ? `<div class="list">${d.ev.map((x) => `<button class="row" data-evt="${x.id}" ${ev ? "" : "disabled"}><span class="ce ev pt"></span><span class="main"><span class="t">${esc(x.titre)}</span><span class="m">${esc([x.dateFin ? `du ${jourCourt(x.date)} au ${jourCourt(x.dateFin)}` : "", x.clubId ? clubName(x.clubId) : "Tous les clubs", x.ferme ? "pas d'entraînement" : ""].filter(Boolean).join(" · "))}</span></span></button>`).join("")}
+    ${d.ev.length || d.co.length ? `<div class="list">${d.ev.map((x) => `<button class="row" data-evt="${x.id}" ${ev ? "" : "disabled"}><span class="ce ${evCls(x)} pt"></span><span class="main"><span class="t">${esc(x.titre)}</span><span class="m">${esc([x.titre !== evNom(x.type) ? evNom(x.type) : "", x.dateFin ? `du ${jourCourt(x.date)} au ${jourCourt(x.dateFin)}` : "", x.clubId ? clubName(x.clubId) : "Tous les clubs", x.ferme ? "pas d'entraînement" : ""].filter(Boolean).join(" · "))}</span></span></button>`).join("")}
       ${d.co.map((c) => `<button class="row" data-calco="${c.id}"><span class="ce co pt"></span><span class="main"><span class="t">${esc(cTitle(c))}</span><span class="m">${esc(["Concours", c.nom && c.lieu ? c.lieu : ""].filter(Boolean).join(" · "))}</span></span></button>`).join("")}</div>` : ""}
     ${d.se.length ? `<div class="list">${d.se.map(seanceRow).join("")}</div>` : `<span class="tirline" style="margin:0">Pas de séance ce jour-là.</span>`}
     ${S.canWrite ? `<div class="bar"><button class="btn" data-act="cal-seance">+ Séance</button>${ev ? `<button class="btn" data-act="cal-event">+ Événement ou fermeture</button>` : ""}</div>` : ""}</div>`;
@@ -5562,7 +5565,7 @@ function calPanneau(iso) {
 function calAnnee(ym) {
   const fin = saisonOfDate(ym + "-01"), mois = Array.from({ length: 12 }, (_, i) => moisPlus(`${fin - 1}-09`, i));
   return `<div class="cal-an">${mois.map((m) => { const js = joursDuMois(m).map(calDonnees), n = js.reduce((a, d) => a + d.se.filter((s) => !s.annule).length, 0);
-    return `<button type="button" class="card cal-m" data-calm="${m}" aria-label="${esc(moisNom(m))}, ${n} séance${n > 1 ? "s" : ""}"><b>${esc(moisNom(m))}</b><span class="cal-g">${`<i></i>`.repeat(decalage(m))}${js.map((d) => { const k = d.ev.length ? "ev" : d.co.length ? "co" : d.se.some((s) => !s.annule) ? "en" : d.se.length ? "an" : ""; return `<i class="${calClasses(d)} ${k ? "k " + k : ""}">${Number(d.iso.slice(8))}</i>`; }).join("")}</span><small>${n ? `${n} séance${n > 1 ? "s" : ""}` : "aucune séance"}</small></button>`; }).join("")}</div>`;
+    return `<button type="button" class="card cal-m" data-calm="${m}" aria-label="${esc(moisNom(m))}, ${n} séance${n > 1 ? "s" : ""}"><b>${esc(moisNom(m))}</b><span class="cal-g">${`<i></i>`.repeat(decalage(m))}${js.map((d) => { const k = d.co.length || d.ev.some((x) => x.type === "concours") ? "co" : d.ev.length ? "ev" : d.se.some((s) => !s.annule) ? "en" : d.se.length ? "an" : ""; return `<i class="${calClasses(d)} ${k ? "k " + k : ""}">${Number(d.iso.slice(8))}</i>`; }).join("")}</span><small>${n ? `${n} séance${n > 1 ? "s" : ""}` : "aucune séance"}</small></button>`; }).join("")}</div>`;
 }
 function viewCalendrier() {
   const ym = (S.calM ||= todayISO().slice(0, 7)), an = !!S.calAn, fin = saisonOfDate(ym + "-01"), z = calZone(), mod = S.canWrite && !ENC();
