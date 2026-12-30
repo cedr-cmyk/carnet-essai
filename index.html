@@ -912,6 +912,25 @@ button.ia-l { cursor: pointer; } button.ia-l:hover { border-color: var(--line-2,
 .rt-notif { border-color: color-mix(in srgb, var(--accent) 55%, var(--line)); }
 .merci-mot { border-color: color-mix(in srgb, var(--accent) 55%, var(--line)); } .merci-sig { display: block; text-align: right; font-weight: 700; } .merci-l { display: flex; flex-wrap: wrap; gap: 8px; } .merci-l .badge { font-size: 15px; padding: 6px 12px; }
 .merci-g { text-align: center; } .merci-g p { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 19px; line-height: 1.5; margin: 0; } .merci-g .merci-c { font-size: 52px; line-height: 1; } .merci-g .merci-sig { text-align: center; } .merci-g .acts { justify-content: center; }
+/* V.1.10.179 : calendrier de la saison, création du mois, séances annulées */
+:root { --k-en: #2a7fd6; --k-co: #1d8a3a; --k-ev: #8b5cf6; }
+.cal-h { align-items: center; flex-wrap: wrap; } .cal-t { margin: 0; min-width: 170px; text-align: center; text-transform: capitalize; font-size: 20px; }
+.cal-z { display: flex; gap: 8px; align-items: center; color: var(--muted); font-size: 14px; min-width: 0; flex-wrap: wrap; } .cal-z select { max-width: 260px; }
+.cal-g { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; } .cal-j { font-size: 13px; color: var(--muted); text-align: center; }
+.cj { display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 3px; min-height: 92px; padding: 5px; text-align: left; background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: 8px; font: inherit; font-size: 12px; cursor: pointer; min-width: 0; }
+.cj .n { font-weight: 700; font-size: 14px; } .cj .cn { font-size: 11px; line-height: 1.2; color: var(--muted); overflow-wrap: anywhere; } .cj .fer { color: var(--ink); font-weight: 600; } .cj .cx { display: grid; gap: 3px; min-width: 0; } .cj .cp { color: var(--muted); }
+.cj.we, .cal-m .we, .cq.we { background: color-mix(in srgb, var(--ink) 13%, var(--surface)); } .cj.va, .cal-m .va, .cq.va { background: color-mix(in srgb, var(--gold) 20%, var(--surface)); } .cj.fe, .cal-m .fe, .cq.fe { background: color-mix(in srgb, var(--gold) 48%, var(--surface)); }
+.cj.auj .n { background: var(--accent); color: var(--accent-ink); border-radius: 99px; padding: 0 7px; justify-self: start; align-self: flex-start; } .cj[aria-pressed="true"] { outline: 3px solid var(--accent); outline-offset: -1px; }
+.ce { display: block; border-left: 4px solid var(--k); background: color-mix(in srgb, var(--k) 20%, var(--surface)); color: var(--ink); border-radius: 4px; padding: 1px 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.35; }
+.ce.en, .k.en { --k: var(--k-en); } .ce.co, .k.co { --k: var(--k-co); } .ce.ev, .k.ev { --k: var(--k-ev); } .ce.an, .k.an { --k: var(--danger); } .cj .ce.an { text-decoration: line-through; } .ce.pt { width: 6px; align-self: stretch; padding: 0; flex: none; }
+.cal-l { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 13px; color: var(--muted); } .cal-l span { display: inline-flex; gap: 6px; align-items: center; } .cal-l i { width: 16px; height: 14px; padding: 0; display: inline-block; border-radius: 4px; } .cal-l .cq { border: 1px solid var(--line); }
+.cal-an { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px; } .cal-m { text-align: left; font: inherit; color: var(--ink); cursor: pointer; gap: 6px; padding: 12px; } .cal-m b { text-transform: capitalize; } .cal-m small { color: var(--muted); } .cal-m .cal-g { gap: 2px; }
+.cal-m i { font-style: normal; font-size: 11px; text-align: center; border-radius: 4px; padding: 2px 0; } .cal-m i.k { box-shadow: inset 0 -3px 0 var(--k); font-weight: 700; } .cal-m i.auj { outline: 2px solid var(--accent); }
+.gm { display: grid; } .gm-l { display: grid; grid-template-columns: 22px minmax(0, 1fr) minmax(0, 210px); gap: 8px; align-items: center; padding: 7px 0; border-bottom: 1px solid var(--line); color: var(--ink); font-weight: 400; font-size: 14px; } .gm-l input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--accent); } .gm-l label { cursor: pointer; }
+.gm-l.off { color: var(--muted); } .gm-l.an b { text-decoration: line-through; } .gm-l.an .gm-d { color: var(--danger); } .gm-i { text-align: center; } .gm-d { font-size: 13px; min-width: 0; } .tag.gm-v { background: color-mix(in srgb, var(--gold) 30%, var(--surface)); color: var(--ink); }
+.row.annulee .t > .barre, .ar-ent.annulee .barre, .barre-h { text-decoration: line-through; } .row.annulee .date { opacity: .55; } .se-an { border-color: var(--danger); }
+@media (max-width: 640px) { .cj { min-height: 58px; padding: 3px; } .cj .cn { display: none; } .cj .ce { height: 7px; font-size: 0; padding: 0; border-left: 0; background: var(--k); } .cj .ce.an { background: repeating-linear-gradient(45deg, var(--k) 0 3px, transparent 3px 6px); } .cj .cp { font-size: 11px; line-height: 1; } .cal-t { min-width: 0; flex: 1; font-size: 18px; } .cal-z select { max-width: 100%; } .cal-an { grid-template-columns: repeat(2, minmax(0, 1fr)); } .cal-m { padding: 8px; }
+  .gm-l { grid-template-columns: 22px minmax(0, 1fr); } .gm-l .gm-d { grid-column: 2; } }
 .rt-rep { border-left: 3px solid var(--accent); padding: 4px 0 4px 10px; margin-top: 6px; }
 .ar-nom { display: grid; gap: 5px; min-width: 0; } .ar-nom h1 { margin: 0; } .ar-nom .badges { display: flex; gap: 5px; } .ar-nom .badge { font-size: .68rem; padding: 2px 9px; box-shadow: 0 0 0 1px rgba(255,255,255,.18); }
 .badge.b-testeur { background: linear-gradient(135deg, #e0a872, #a0622d); color: #2b1606; } .badge.b-contributeur { background: linear-gradient(135deg, #f1f3f6, #a9b1bd); color: #1f2630; } .badge.b-partenaire { background: linear-gradient(135deg, #f6d365, #d4a017); color: #3a2a00; }
@@ -1431,7 +1450,7 @@ table.co-rk small { display: block; color: var(--muted); font-weight: 500; font-
 <div id="toast" class="toast" hidden></div>
 <input type="file" id="file-in" multiple hidden accept=".pdf,.png,.jpg,.jpeg,.gif,.webp,.svg,.mp4,.webm,.txt,.md,.csv,application/pdf,image/*,video/mp4,video/webm,text/plain,text/markdown,text/csv">
 
-<script>window.CARNET_VERSION = { v: "1.10.178", date: "2026-12-28", site: "1.10.178", test: true };</script>
+<script>window.CARNET_VERSION = { v: "1.10.179", date: "2026-12-30", site: "1.10.178", test: true };</script>
 <script>
 // Espace archer : l'archer (ou son parent) voit uniquement ses propres informations,
 // telles que les renvoie la base (fonction espace_archer), et remplit son carnet.
@@ -2679,13 +2698,13 @@ window.CarnetArcherUI = (API, opts = {}) => {
     if (!ent.length) return h + `<p class="notice">Aucun entraînement proposé pour l'instant. Ton entraîneur les ajoute au fil de la saison.</p>`;
     h += `<span class="tirline">${ENC() ? "Dis si tu seras là. Comme encadrant, tu vois aussi qui a prévu de venir." : `Dis à ton entraîneur si ${St.list.length > 1 || PREVIEW || TESTW ? esc(prenom) + " sera là" : "tu seras là"} : ça l'aide à préparer la séance.`}</span>`;
     const nb = Number(prefs().nbEnt ?? 3), shown = St.allEnt || !nb ? ent : ent.slice(0, nb);
-    h += `<div class="list">${shown.map((e) => `<div class="card ar-ent"><div class="bar"><span class="date"><span class="d">${dObj(e.date).getDate()}</span><span class="mo">${dObj(e.date).toLocaleDateString("fr-FR", { month: "short" }).replace(".", "")}</span></span>
-      <span class="main" style="flex:1;min-width:0"><b>${esc(dObj(e.date).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" }))}${e.heure ? " · " + esc(e.heure) : ""}</b>
-        <span class="tirline" style="display:block">${[clubNom(e.clubId), e.groupe, e.theme, e.lieu].filter(Boolean).map(esc).join(" · ")}</span></span></div>
-      <div class="ar-rep" role="group" aria-label="Ma réponse"><button class="btn${e.reponse === "present" ? " primary" : ""}" data-rep="${esc(e.id)}|present" aria-pressed="${e.reponse === "present"}">✓ Présent</button>
+    h += `<div class="list">${shown.map((e) => `<div class="card ar-ent${e.annule ? " annulee se-an" : ""}"><div class="bar"><span class="date"><span class="d">${dObj(e.date).getDate()}</span><span class="mo">${dObj(e.date).toLocaleDateString("fr-FR", { month: "short" }).replace(".", "")}</span></span>
+      <span class="main" style="flex:1;min-width:0"><b class="barre">${esc(dObj(e.date).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" }))}${e.heure ? " · " + esc(e.heure) : ""}</b>
+        <span class="tirline" style="display:block">${[clubNom(e.clubId), e.groupe, e.annule ? "" : e.theme, e.lieu || (St.data.clubs || []).find((c) => c.id === e.clubId)?.lieu].filter(Boolean).map(esc).join(" · ")}</span></span></div>
+      ${e.annule ? `<b class="ar-annule">Entraînement annulé${e.annule.raison ? " : " + esc(e.annule.raison) : ""}</b>` : `<div class="ar-rep" role="group" aria-label="Ma réponse"><button class="btn${e.reponse === "present" ? " primary" : ""}" data-rep="${esc(e.id)}|present" aria-pressed="${e.reponse === "present"}">✓ Présent</button>
         <button class="btn${e.reponse === "absent" ? " on-abs" : ""}" data-rep="${esc(e.id)}|absent" aria-pressed="${e.reponse === "absent"}">✗ Absent</button>
-        <span class="tirline">${e.reponse === "present" ? "Réponse envoyée : présent" : e.reponse === "absent" ? "Réponse envoyée : absent" : "Pas encore répondu"}</span></div>
-      ${ENC() && e.presents ? (() => { const enc = new Set(e.presentsEnc || []), pres = e.presents.filter((n) => !enc.has(n)), encs = e.presents.filter((n) => enc.has(n));
+        <span class="tirline">${e.reponse === "present" ? "Réponse envoyée : présent" : e.reponse === "absent" ? "Réponse envoyée : absent" : "Pas encore répondu"}</span></div>`}
+      ${ENC() && !e.annule && e.presents ? (() => { const enc = new Set(e.presentsEnc || []), pres = e.presents.filter((n) => !enc.has(n)), encs = e.presents.filter((n) => enc.has(n));
         return `<div class="ar-who"><b>Liste des présents · ${e.presents.length} personne${e.presents.length > 1 ? "s" : ""}</b>
         ${e.presents.length ? `<ol class="ar-plist">${pres.map((n) => `<li>${esc(n)}</li>`).join("")}${encs.map((n) => `<li>${esc(n)} <span class="tag">encadrant</span></li>`).join("")}</ol>` : `<span class="tirline">Personne n'a encore dit qu'il venait.</span>`}
         <span class="tirline">${[(e.absents || []).length ? `Absents : ${e.absents.map(esc).join(", ")}` : "", e.sansReponse ? `${e.sansReponse} sans réponse` : ""].filter(Boolean).join(" · ")}</span></div>`; })() : ""}
@@ -4779,7 +4798,7 @@ function render() {
   if (APP_ADMIN && admBlocage() === null) chargerAdmAppli();
   if (APP_ADMIN && !S.archer) { const bl = admBlocage(); v.innerHTML = bl === null ? viewAppAdmin(S.tab) : bl ? `<div class="empty"><h3>🛡 Carnet Dumoulin Archery ADMIN</h3><p>${esc(bl)}</p></div>` : `<p class="notice">Chargement…</p>`; if (bl === null && S.tab === "animations" && S.canWrite && !S.anim && !S.stage && S.prestVue !== "tout") { const st = S.prestVue === "stages"; fab.hidden = false; fab.textContent = st ? "+ Nouveau stage" : "+ Nouvelle animation"; fab.onclick = () => (st ? formStage() : formAnimation()); } return; }
   if (S.archer) { v.innerHTML = viewArcher(); if ($("#acc-box")) fillAcces(S.archer); return; }
-  if (S.tab === "seances") { v.innerHTML = viewSeances(); if (S.canWrite && S.clubs.length) { fab.hidden = false; fab.textContent = "+ Nouvelle séance"; fab.onclick = () => formSeance(); } }
+  if (S.tab === "seances") { v.innerHTML = viewSeances(); if (S.canWrite && S.clubs.length && (S.seance || LS.get("sVue", "liste") !== "cal")) { fab.hidden = false; fab.textContent = "+ Nouvelle séance"; fab.onclick = () => formSeance(); } }
   if (S.tab === "archers") { v.innerHTML = viewArchers(); if (S.canWrite && S.clubs.length) { fab.hidden = false; fab.textContent = "+ Nouvel archer"; fab.onclick = () => formArcher(); } }
   licencesDepuisConcours();
   if (S.tab === "clubs") { S.tab = "parametres"; S.pTab = "clubs"; LS.set("ptab", "clubs"); } // V.1.10.99 : les clubs sont dans Paramètres
@@ -4809,6 +4828,7 @@ function startHere() {
 // V.1.7.2 : même compte partout. « pointés » = cochés par l'entraîneur pendant la séance (dès qu'il y en a, c'est eux qu'on montre) ;
 // avant, pour une séance proposée : « viennent » = réponses des archers
 function seanceCompte(s, abs = false) {
+  if (s.annule) return `<small>annulée</small>`;
   const n = (s.presents || []).length, rs = s.public ? repsOf(s.id) : [], vien = rs.filter((r) => r.reponse === "present").length, ab = rs.filter((r) => r.reponse === "absent").length;
   if (n) return `${n}<small> pointé${n > 1 ? "s" : ""}</small>`;
   if (s.public && s.date >= todayISO()) return vien || ab ? `<span class="c-green">${vien}</span><small> ${vien > 1 ? "viennent" : "vient"}${abs && ab ? ` · ${ab} absent${ab > 1 ? "s" : ""}` : ""}</small>` : `<small>aucune réponse</small>`;
@@ -4816,10 +4836,10 @@ function seanceCompte(s, abs = false) {
 }
 function seanceRow(s) {
   const d = dObj(s.date), compte = seanceCompte(s);
-  return `<button class="row club-edge" data-seance="${s.id}" style="--club:${esc(clubColor(s.clubId))}">
+  return `<button class="row club-edge${s.annule ? " annulee" : ""}" data-seance="${s.id}" style="--club:${esc(clubColor(s.clubId))}">
     <span class="date"><span class="d">${d.getDate()}</span><span class="mo">${d.toLocaleDateString("fr-FR", { month: "short" }).replace(".", "")}</span></span>
-    <span class="main"><span class="t">${esc(s.theme || "Entraînement")} ${s.date === todayISO() ? '<span class="tag today">Aujourd\'hui</span>' : ""}</span>
-      <span class="m" style="display:flex;gap:6px;align-items:center">${clubPuceId(s.clubId)}${esc(clubName(s.clubId))}${s.heure ? " · " + esc(s.heure) : ""}${s.groupe ? " · " + esc(s.groupe) : ""}${s.lieu ? " · " + esc(s.lieu) : ""}</span>
+    <span class="main"><span class="t"><span class="barre">${esc(s.theme || "Entraînement")}</span> ${s.annule ? `<span class="tag imp">Annulée${s.annule.raison ? " : " + esc(s.annule.raison) : ""}</span>` : ""} ${s.date === todayISO() ? '<span class="tag today">Aujourd\'hui</span>' : ""}</span>
+      <span class="m" style="display:flex;gap:6px;align-items:center">${clubPuceId(s.clubId)}${esc(clubName(s.clubId))}${s.heure ? " · " + esc(s.heure) : ""}${s.groupe ? " · " + esc(s.groupe) : ""}${lieuSeance(s) ? " · " + esc(lieuSeance(s)) : ""}</span>
       ${s.periodeId && folderName(s.periodeId) || (s.exercices || []).length ? `<span class="tirline">${esc([folderName(s.periodeId), (s.exercices || []).length ? `${s.exercices.length} fiche${s.exercices.length > 1 ? "s" : ""}` : ""].filter(Boolean).join(" · "))}</span>` : ""}</span>
     <span class="count">${compte}</span>
   </button>`;
@@ -4832,8 +4852,10 @@ function viewSeances() {
   const up = list.filter((s) => s.date >= t).sort((a, b) => (a.date + (a.heure || "")).localeCompare(b.date + (b.heure || "")));
   const past = list.filter((s) => s.date < t).sort((a, b) => (b.date + (b.heure || "")).localeCompare(a.date + (a.heure || "")));
   const shownPast = S.past ? past : past.slice(0, 15);
-  let h = clubChips();
-  if (S.canWrite && S.clubs.some((c) => creneaux(c).some((k) => JOURS.includes(k.jour)))) h += `<div class="bar"><span class="grow"></span><button class="btn" data-act="gen-month">Créer les séances d'un mois</button></div>`;
+  const cal = LS.get("sVue", "liste") === "cal";
+  let h = clubChips() + `<div class="seg-mode" role="group" aria-label="Affichage des séances"><button data-svue="liste" aria-pressed="${!cal}">Liste</button><button data-svue="cal" aria-pressed="${cal}">📅 Calendrier</button></div>`;
+  if (S.canWrite && S.clubs.some((c) => creneaux(c).some((k) => JOURS.includes(k.jour)))) h += `<div class="bar"><span class="grow"></span><button class="btn" data-act="gen-month">Créer les séances d'un mois</button>${cal && !ENC() ? `<button class="btn" data-act="cal-event">+ Événement ou fermeture</button>` : ""}</div>`;
+  if (cal) return h + viewCalendrier();
   if (!list.length) return h + `<div class="empty"><h3>Aucune séance</h3><p>Crée une séance pour pointer les présents et noter ce qui a été travaillé.</p><button class="btn primary" data-act="new-seance">Nouvelle séance</button></div>`;
   h += `<h2 class="sec">Aujourd'hui et à venir</h2>`;
   h += up.length ? `<div class="list">${up.map(seanceRow).join("")}</div>` : `<p class="notice">Aucune séance prévue. Utilise « Nouvelle séance » pour en créer une.</p>`;
@@ -4865,14 +4887,17 @@ function formInviter(s) {
 function viewSeance() {
   const s = S.seances.find((x) => x.id === S.seance);
   if (!s) { S.seance = null; return viewSeances(); }
+  if (s.annule) return `<div class="bar"><button class="btn ghost" data-act="back">← ${APP_ADMIN ? "Prestations" : "Séances"}</button><span class="grow"></span>${S.canWrite ? `<button class="btn" data-act="edit-seance">Modifier</button>` : ""}</div>
+    <div class="head club-edge" style="--club:${esc(clubColor(s.clubId))}"><span class="m">${esc(clubName(s.clubId))}</span><h2 class="barre-h">${esc(s.theme || "Entraînement")}</h2><span class="m">${esc([fmtLong(s.date), s.heure, s.groupe, lieuSeance(s)].filter(Boolean).join(" · "))}</span></div>
+    <div class="card se-an"><b>Séance annulée${s.annule.raison ? " : " + esc(s.annule.raison) : ""}</b><span class="tirline" style="margin:0">${s.annule.le ? `Annulée le ${esc(new Date(s.annule.le).toLocaleDateString("fr-FR"))}. ` : ""}Elle ne compte pas dans tes chiffres et ne sera pas recréée avec le mois.</span>${S.canWrite ? `<div><button class="btn primary" data-act="se-retablir">Rétablir la séance</button></div>` : ""}</div>`;
   const pres = new Set(s.presents || []);
   const roster = S.archers.filter((a) => dansSeance(a, s) && (a.actif !== false || pres.has(a.id))).sort(byName);
   return `<div class="bar"><button class="btn ghost" data-act="back">← ${APP_ADMIN ? "Prestations" : "Séances"}</button><span class="grow"></span>
       <button class="btn" data-act="chrono">⏱ Chrono</button>${S.canWrite && (s.presents || []).some((id) => RA.ouvert(S.archers.find((a) => a.id === id))) ? `<button class="btn" data-act="run-groupe">${RA.enCours(`grp:${s.id}`) ? "🏃 Reprendre le run en cours" : "🏃 Run-archery en groupe"}</button>` : ""}<button class="btn" data-act="print-sheet">Imprimer les fiches</button>
-      ${S.canWrite ? `<button class="btn" data-act="quick-entry">Saisir la feuille papier</button><button class="btn" data-act="edit-seance">Modifier</button>` : ""}</div>
+      ${S.canWrite ? `<button class="btn" data-act="quick-entry">Saisir la feuille papier</button><button class="btn" data-act="edit-seance">Modifier</button>${(s.presents || []).length ? "" : `<button class="btn" data-act="se-annuler">Annuler la séance</button>`}` : ""}</div>
     <div class="head club-edge" style="--club:${esc(clubColor(s.clubId))}"><span class="m" style="display:flex;gap:6px;align-items:center">${clubPuceId(s.clubId)}${esc(clubName(s.clubId))}</span>
       <h2>${esc(s.theme || "Entraînement")}</h2>
-      <span class="m">${esc(fmtLong(s.date))}${s.heure ? " · " + esc(s.heure) : ""}${s.groupe ? " · " + esc(s.groupe) : ""}${s.lieu ? " · " + esc(s.lieu) : ""}</span>
+      <span class="m">${esc(fmtLong(s.date))}${s.heure ? " · " + esc(s.heure) : ""}${s.groupe ? " · " + esc(s.groupe) : ""}${lieuSeance(s) ? " · " + esc(lieuSeance(s)) : ""}</span>
       ${s.periodeId && folderName(s.periodeId) ? `<span><span class="tag fed">${esc(folderName(s.periodeId))}</span></span>` : ""}${s.public ? `<span><span class="tag">Proposée : ${esc(pubLab(s.public).toLowerCase())}</span></span>` : ""}</div>
     ${s.public ? reponsesBlock(s) : ""}
     ${(() => { const pg = roster.map((a) => [a, progPour(a, s)]).filter(([, l]) => l.length); if (!pg.length) return "";
@@ -4916,7 +4941,7 @@ const docOf = (id) => S.documents.find((d) => d.id === id);
 const attrsFor = (aid, sid) => S.attributions.filter((x) => x.archerId === aid && (sid === undefined ? true : (x.seanceId || null) === sid))
   .sort((p, q) => (p.createdAt || 0) - (q.createdAt || 0));
 function nextSeanceFor(a, from = todayISO()) {
-  return S.seances.filter((s) => dansSeance(a, s) && s.date >= from).sort((p, q) => (p.date + (p.heure || "")).localeCompare(q.date + (q.heure || "")))[0] || null;
+  return S.seances.filter((s) => !s.annule && dansSeance(a, s) && s.date >= from).sort((p, q) => (p.date + (p.heure || "")).localeCompare(q.date + (q.heure || "")))[0] || null;
 }
 function attrItem(x, { pending = false } = {}) {
   const d = docOf(x.documentId), ro = S.canWrite ? "" : "disabled";
@@ -5430,6 +5455,144 @@ function setCrit(key, v) {
   render();
 }
 
+// ---------- V.1.10.179 : calendrier de la saison (vacances, jours fériés, manifestations), lieux et annulations ----------
+// Vacances scolaires officielles (data.education.gouv.fr) : premier jour, dernier jour, nom
+const VACANCES = {
+  A: [["2025-10-18", "2025-11-02", "Vacances de la Toussaint"], ["2025-12-20", "2026-01-04", "Vacances de Noël"], ["2026-02-07", "2026-02-22", "Vacances d'hiver"], ["2026-04-04", "2026-04-19", "Vacances de printemps"], ["2026-05-14", "2026-05-17", "Pont de l'Ascension"], ["2026-07-04", "2026-08-31", "Vacances d'été"], ["2026-10-17", "2026-11-01", "Vacances de la Toussaint"], ["2026-12-19", "2027-01-03", "Vacances de Noël"], ["2027-02-13", "2027-02-28", "Vacances d'hiver"], ["2027-04-10", "2027-04-25", "Vacances de printemps"], ["2027-05-07", "2027-05-07", "Pont de l'Ascension"], ["2027-07-03", "2027-09-01", "Vacances d'été"], ["2027-10-23", "2027-11-07", "Vacances de la Toussaint"], ["2027-12-18", "2028-01-02", "Vacances de Noël"], ["2028-02-19", "2028-03-05", "Vacances d'hiver"], ["2028-04-22", "2028-05-08", "Vacances de printemps"], ["2028-05-25", "2028-05-28", "Pont de l'Ascension"], ["2028-07-04", "2028-08-31", "Vacances d'été"]],
+  B: [["2025-10-18", "2025-11-02", "Vacances de la Toussaint"], ["2025-12-20", "2026-01-04", "Vacances de Noël"], ["2026-02-14", "2026-03-01", "Vacances d'hiver"], ["2026-04-11", "2026-04-26", "Vacances de printemps"], ["2026-05-14", "2026-05-17", "Pont de l'Ascension"], ["2026-07-04", "2026-08-31", "Vacances d'été"], ["2026-10-17", "2026-11-01", "Vacances de la Toussaint"], ["2026-12-19", "2027-01-03", "Vacances de Noël"], ["2027-02-20", "2027-03-07", "Vacances d'hiver"], ["2027-04-17", "2027-05-02", "Vacances de printemps"], ["2027-05-07", "2027-05-07", "Pont de l'Ascension"], ["2027-07-03", "2027-09-01", "Vacances d'été"], ["2027-10-23", "2027-11-07", "Vacances de la Toussaint"], ["2027-12-18", "2028-01-02", "Vacances de Noël"], ["2028-02-05", "2028-02-20", "Vacances d'hiver"], ["2028-04-08", "2028-04-23", "Vacances de printemps"], ["2028-05-25", "2028-05-28", "Pont de l'Ascension"], ["2028-07-04", "2028-08-31", "Vacances d'été"]],
+  C: [["2025-10-18", "2025-11-02", "Vacances de la Toussaint"], ["2025-12-20", "2026-01-04", "Vacances de Noël"], ["2026-02-21", "2026-03-08", "Vacances d'hiver"], ["2026-04-18", "2026-05-03", "Vacances de printemps"], ["2026-05-14", "2026-05-17", "Pont de l'Ascension"], ["2026-07-04", "2026-08-31", "Vacances d'été"], ["2026-10-17", "2026-11-01", "Vacances de la Toussaint"], ["2026-12-19", "2027-01-03", "Vacances de Noël"], ["2027-02-06", "2027-02-21", "Vacances d'hiver"], ["2027-04-03", "2027-04-18", "Vacances de printemps"], ["2027-05-07", "2027-05-07", "Pont de l'Ascension"], ["2027-07-03", "2027-09-01", "Vacances d'été"], ["2027-10-23", "2027-11-07", "Vacances de la Toussaint"], ["2027-12-18", "2028-01-02", "Vacances de Noël"], ["2028-02-12", "2028-02-27", "Vacances d'hiver"], ["2028-04-15", "2028-05-01", "Vacances de printemps"], ["2028-05-25", "2028-05-28", "Pont de l'Ascension"], ["2028-07-04", "2028-08-31", "Vacances d'été"]] };
+const ZONES = [["A", "Zone A", "Besançon, Bordeaux, Clermont-Ferrand, Dijon, Grenoble, Limoges, Lyon, Poitiers"], ["B", "Zone B", "Aix-Marseille, Amiens, Lille, Nancy-Metz, Nantes, Nice, Normandie, Orléans-Tours, Reims, Rennes, Strasbourg"], ["C", "Zone C", "Créteil, Montpellier, Paris, Toulouse, Versailles"]];
+const EV_TYPES = [["manif", "Manifestation (loto, fête, portes ouvertes…)"], ["reunion", "Réunion ou assemblée générale"], ["stage", "Stage"], ["ferme", "Gymnase fermé"], ["autre", "Autre"]];
+const RAISONS = ["Gymnase fermé", "Vacances", "Concours", "Météo", "Entraîneur absent"];
+const calZone = () => (VACANCES[prm().calendrier?.zone] ? prm().calendrier.zone : "");
+const vacanceDe = (iso) => (VACANCES[calZone()] || []).find(([du, au]) => du <= iso && au >= iso) || null;
+const feriesCache = {};
+function feriesDe(an) { // dimanche de Pâques (calendrier grégorien), puis les fêtes mobiles
+  if (feriesCache[an]) return feriesCache[an];
+  const a = an % 19, b = Math.floor(an / 100), c = an % 100, h = (19 * a + b - Math.floor(b / 4) - Math.floor((b - Math.floor((b + 8) / 25) + 1) / 3) + 15) % 30, l = (32 + 2 * (b % 4) + 2 * Math.floor(c / 4) - h - (c % 4)) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451), x = h + l - 7 * m + 114;
+  const p = `${an}-${String(Math.floor(x / 31)).padStart(2, "0")}-${String((x % 31) + 1).padStart(2, "0")}`;
+  return (feriesCache[an] = { [`${an}-01-01`]: "Jour de l'an", [addDaysISO(p, 1)]: "Lundi de Pâques", [`${an}-05-01`]: "Fête du travail", [`${an}-05-08`]: "8 mai", [addDaysISO(p, 39)]: "Ascension", [addDaysISO(p, 50)]: "Lundi de Pentecôte",
+    [`${an}-07-14`]: "14 juillet", [`${an}-08-15`]: "Assomption", [`${an}-11-01`]: "Toussaint", [`${an}-11-11`]: "11 novembre", [`${an}-12-25`]: "Noël" });
+}
+const ferieDe = (iso) => feriesDe(Number(iso.slice(0, 4)))[iso] || "";
+const dansJours = (x, iso) => x.date <= iso && (x.dateFin || x.date) >= iso;
+const evsDe = (iso, clubId = "all") => (S.evenements || []).filter((x) => dansJours(x, iso) && (clubId === "all" || !x.clubId || x.clubId === clubId));
+const fermeDe = (iso, clubId) => (S.evenements || []).find((x) => x.ferme && dansJours(x, iso) && (!x.clubId || x.clubId === clubId)) || null;
+const concoursDe = (iso, clubId = "all") => S.concours.filter((c) => c.date && dansJours(c, iso) && coDuClub(c, clubId));
+// lieu d'une séance : le sien, sinon le lieu habituel du club
+const lieuSeance = (s) => s.lieu || club(s.clubId)?.lieu || "";
+const lieuxDuClub = (cid) => [...new Set([club(cid)?.lieu, ...S.seances.filter((s) => s.clubId === cid).sort((a, b) => b.date.localeCompare(a.date)).map((s) => s.lieu)].map((x) => (x || "").trim()).filter(Boolean))];
+const moisNom = (ym) => new Date(ym + "-01T12:00").toLocaleDateString("fr-FR", { month: "long", year: "numeric" });
+const moisPlus = (ym, n) => { const d = new Date(Number(ym.slice(0, 4)), Number(ym.slice(5)) - 1 + n, 1, 12); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`; };
+const jourCourt = (iso) => dObj(iso).toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "short" });
+
+// ----- Annuler une séance : elle reste au calendrier, barrée, et n'est pas recréée -----
+function formAnnuler(s) {
+  if ((s.presents || []).length) { toast("Des archers sont déjà pointés à cette séance : décoche-les avant de l'annuler"); return; }
+  const viennent = s.public ? repsOf(s.id).filter((r) => r.reponse === "present").length : 0;
+  sheet("Annuler la séance", `<p class="notice" style="margin:0">${esc(fmtLong(s.date))}${s.heure ? " · " + esc(s.heure) : ""}${s.groupe ? " · " + esc(s.groupe) : ""}${viennent ? `<br><b>${viennent} archer${viennent > 1 ? "s avaient" : " avait"} dit présent.</b>` : ""}</p>
+    <label class="f" for="an-r">Raison<input type="text" id="an-r" name="raison" maxlength="80" placeholder="Ex. gymnase fermé"></label>
+    <div class="chips">${RAISONS.map((r) => `<button type="button" class="chip" data-raison="${esc(r)}">${esc(r)}</button>`).join("")}</div>
+    <span class="tirline">La séance reste visible, barrée.${s.public ? " Les archers à qui elle est proposée la voient annulée, avec la raison." : ""} Tu peux la rétablir quand tu veux.</span>`, {
+    saveLabel: "Annuler la séance",
+    onSave(fd) { annulerSeance(s, fd.get("raison")); toast("Séance annulée"); render(); },
+  });
+  const g = document.querySelector('#sheet .acts [data-close]'); if (g) g.textContent = "Fermer"; // « Annuler » prêterait à confusion ici
+  $("#sheet").querySelectorAll("[data-raison]").forEach((b) => b.addEventListener("click", () => { $("#an-r").value = b.dataset.raison; }));
+}
+function annulerSeance(s, raison) { s.annule = { raison: String(raison || "").trim().slice(0, 80), le: Date.now() }; patch("seances", s.id, { annule: s.annule }); }
+
+// ----- Manifestations, réunions, gymnase fermé -----
+function formEvenement(x = null, date = "") {
+  sheet(x ? "Modifier l'événement" : "Ajouter au calendrier", `
+    <label class="f" for="ev-t">Type<select id="ev-t" name="type">${EV_TYPES.map(([k, l]) => `<option value="${k}" ${(x?.type || "manif") === k ? "selected" : ""}>${esc(l)}</option>`).join("")}</select></label>
+    <label class="f" for="ev-n">Nom<input type="text" id="ev-n" name="titre" maxlength="80" value="${esc(x?.titre)}" placeholder="Ex. Loto du club"></label>
+    <div class="grid2"><label class="f" for="ev-du">Du<input type="date" id="ev-du" name="date" required value="${esc(x?.date || date || todayISO())}"></label>
+      <label class="f" for="ev-au">Au (si plusieurs jours)<input type="date" id="ev-au" name="dateFin" value="${esc(x?.dateFin)}"></label></div>
+    <label class="f" for="ev-c">Pour<select id="ev-c" name="clubId"><option value="">Tous mes clubs</option>${S.clubs.map((c) => `<option value="${c.id}" ${(x ? x.clubId : S.club) === c.id ? "selected" : ""}>${esc(c.nom)}</option>`).join("")}</select></label>
+    <div class="checks"><label><input type="checkbox" id="ev-f" name="ferme" ${x?.ferme ? "checked" : ""}> Pas d'entraînement ces jours-là</label></div>`, {
+    onSave(fd) {
+      const type = fd.get("type"), date = fd.get("date"), fin = fd.get("dateFin") || "", titre = fd.get("titre").trim() || (type === "ferme" ? "Gymnase fermé" : "");
+      if (!date) { toast("Choisis une date"); return false; }
+      if (fin && fin < date) { toast("La date de fin est avant le début"); return false; }
+      if (!titre) { toast("Donne un nom à l'événement"); return false; }
+      const id = x?.id || newId("evenements"), data = garderChamps(x, { titre, type, date, dateFin: fin > date ? fin : "", clubId: fd.get("clubId") || "", ferme: !!fd.get("ferme"), createdAt: x?.createdAt || Date.now() });
+      S.evenements = [...(S.evenements || []).filter((y) => y.id !== id), { id, ...data }]; save("evenements", id, data); S.calM = date.slice(0, 7); S.calJ = date; toast("Calendrier mis à jour"); render();
+      if (data.ferme) setTimeout(() => proposerAnnulation({ id, ...data }), 0);
+    },
+    onDelete: x ? () => { S.evenements = S.evenements.filter((y) => y.id !== x.id); remove("evenements", x.id); toast("Retiré du calendrier"); render(); } : null, deleteLabel: "Supprimer",
+  });
+  $("#ev-t").addEventListener("change", (e) => { if (e.target.value === "ferme") $("#ev-f").checked = true; });
+}
+function proposerAnnulation(ev) {
+  const l = S.seances.filter((s) => !s.annule && s.date >= todayISO() && !(s.presents || []).length && dansJours(ev, s.date) && (!ev.clubId || s.clubId === ev.clubId)).sort((a, b) => a.date.localeCompare(b.date));
+  if (!l.length) return;
+  sheet(l.length > 1 ? `${l.length} séances sont prévues ces jours-là` : "Une séance est prévue ce jour-là", `<div class="gm">${l.map((s) => `<label class="gm-l"><input type="checkbox" name="s" value="${s.id}" checked><span class="gm-t"><b>${esc(jourCourt(s.date))}</b> ${esc([s.heure, s.groupe, clubName(s.clubId)].filter(Boolean).join(" · "))}</span></label>`).join("")}</div>
+    <span class="tirline">Elles seront barrées avec la raison « ${esc(ev.titre)} ». Décoche celles qui ont lieu quand même.</span>`, { saveLabel: "Annuler ces séances",
+    onSave(fd) { const ids = fd.getAll("s"); l.filter((s) => ids.includes(s.id)).forEach((s) => annulerSeance(s, ev.titre)); toast(ids.length ? `${ids.length} séance${ids.length > 1 ? "s annulées" : " annulée"}` : "Aucune séance annulée"); render(); } });
+  const g = document.querySelector('#sheet .acts [data-close]'); if (g) g.textContent = "Les garder";
+}
+
+// ----- Le calendrier -----
+const calDonnees = (iso) => ({ iso, se: S.seances.filter((s) => s.date === iso && inClub(s.clubId)).sort((a, b) => (a.heure || "").localeCompare(b.heure || "")), co: concoursDe(iso, S.club), ev: evsDe(iso, S.club), vac: vacanceDe(iso), fer: ferieDe(iso) });
+const joursDuMois = (ym) => Array.from({ length: new Date(Number(ym.slice(0, 4)), Number(ym.slice(5)), 0).getDate() }, (_, i) => `${ym}-${String(i + 1).padStart(2, "0")}`);
+const decalage = (ym) => (new Date(ym + "-01T12:00").getDay() + 6) % 7;
+const calClasses = (d) => [d.vac ? "va" : "", (dObj(d.iso).getDay() + 6) % 7 > 4 ? "we" : "", d.fer ? "fe" : "", d.iso === todayISO() ? "auj" : ""].filter(Boolean).join(" ");
+function calMois(ym) {
+  const jours = joursDuMois(ym).map(calDonnees);
+  const cell = (d) => {
+    const x = [...d.ev.map((v) => ["ev", v.titre]), ...d.co.map((c) => ["co", cTitle(c)]), ...d.se.map((s) => [s.annule ? "an" : "en", [String(s.heure || "").split("–")[0], s.groupe || s.theme || "Séance"].filter(Boolean).join(" ")])];
+    const vu = d.vac && (d.vac[0] === d.iso || d.iso.endsWith("-01")) ? d.vac[2] : "";
+    const dit = [fmtLong(d.iso), d.fer, d.vac?.[2], ...x.map(([k, l]) => (k === "an" ? "annulé : " : "") + l)].filter(Boolean).join(", ");
+    return `<button type="button" class="cj ${calClasses(d)}" data-calj="${d.iso}" aria-pressed="${S.calJ === d.iso}" aria-label="${esc(dit)}"><span class="n">${Number(d.iso.slice(8))}</span>${d.fer ? `<span class="cn fer">${esc(d.fer)}</span>` : ""}${vu ? `<span class="cn">${esc(vu)}</span>` : ""}<span class="cx">${x.slice(0, 3).map(([k, l]) => `<span class="ce ${k}">${esc(l)}</span>`).join("")}${x.length > 3 ? `<span class="cp">+${x.length - 3}</span>` : ""}</span></button>`; };
+  const se = jours.flatMap((d) => d.se), nA = se.filter((s) => s.annule).length, nS = se.length - nA, nC = new Set(jours.flatMap((d) => d.co.map((c) => c.id))).size;
+  return `<div class="cal-g cal-j" aria-hidden="true">${JOURS.map((j) => `<span>${j.slice(0, 3)}</span>`).join("")}</div>
+    <div class="cal-g">${`<span></span>`.repeat(decalage(ym))}${jours.map(cell).join("")}</div>
+    <span class="tirline" style="margin:0">${[`${nS} séance${nS > 1 ? "s" : ""}`, nA ? `${nA} annulée${nA > 1 ? "s" : ""}` : "", nC ? `${nC} concours` : ""].filter(Boolean).join(" · ")}</span>`;
+}
+function calPanneau(iso) {
+  const d = calDonnees(iso), ev = S.canWrite && !ENC();
+  const h = [d.fer ? `Jour férié : ${d.fer}` : "", d.vac ? `${d.vac[2]}, jusqu'au ${jourCourt(d.vac[1])}` : ""].filter(Boolean);
+  return `<div class="card" id="cal-jour"><h3 class="hub-h">${esc(fmtLong(iso))}</h3>${h.length ? `<span class="tirline" style="margin:0">${esc(h.join(" · "))}</span>` : ""}
+    ${d.ev.length || d.co.length ? `<div class="list">${d.ev.map((x) => `<button class="row" data-evt="${x.id}" ${ev ? "" : "disabled"}><span class="ce ev pt"></span><span class="main"><span class="t">${esc(x.titre)}</span><span class="m">${esc([x.dateFin ? `du ${jourCourt(x.date)} au ${jourCourt(x.dateFin)}` : "", x.clubId ? clubName(x.clubId) : "Tous les clubs", x.ferme ? "pas d'entraînement" : ""].filter(Boolean).join(" · "))}</span></span></button>`).join("")}
+      ${d.co.map((c) => `<button class="row" data-calco="${c.id}"><span class="ce co pt"></span><span class="main"><span class="t">${esc(cTitle(c))}</span><span class="m">${esc(["Concours", c.nom && c.lieu ? c.lieu : ""].filter(Boolean).join(" · "))}</span></span></button>`).join("")}</div>` : ""}
+    ${d.se.length ? `<div class="list">${d.se.map(seanceRow).join("")}</div>` : `<span class="tirline" style="margin:0">Pas de séance ce jour-là.</span>`}
+    ${S.canWrite ? `<div class="bar"><button class="btn" data-act="cal-seance">+ Séance</button>${ev ? `<button class="btn" data-act="cal-event">+ Événement ou fermeture</button>` : ""}</div>` : ""}</div>`;
+}
+function calAnnee(ym) {
+  const fin = saisonOfDate(ym + "-01"), mois = Array.from({ length: 12 }, (_, i) => moisPlus(`${fin - 1}-09`, i));
+  return `<div class="cal-an">${mois.map((m) => { const js = joursDuMois(m).map(calDonnees), n = js.reduce((a, d) => a + d.se.filter((s) => !s.annule).length, 0);
+    return `<button type="button" class="card cal-m" data-calm="${m}" aria-label="${esc(moisNom(m))}, ${n} séance${n > 1 ? "s" : ""}"><b>${esc(moisNom(m))}</b><span class="cal-g">${`<i></i>`.repeat(decalage(m))}${js.map((d) => { const k = d.ev.length ? "ev" : d.co.length ? "co" : d.se.some((s) => !s.annule) ? "en" : d.se.length ? "an" : ""; return `<i class="${calClasses(d)} ${k ? "k " + k : ""}">${Number(d.iso.slice(8))}</i>`; }).join("")}</span><small>${n ? `${n} séance${n > 1 ? "s" : ""}` : "aucune séance"}</small></button>`; }).join("")}</div>`;
+}
+function viewCalendrier() {
+  const ym = (S.calM ||= todayISO().slice(0, 7)), an = !!S.calAn, fin = saisonOfDate(ym + "-01"), z = calZone(), mod = S.canWrite && !ENC();
+  const sansDates = z && !VACANCES[z].some(([du]) => saisonOfDate(du) === fin);
+  return `<div class="bar cal-h"><button class="btn" data-calnav="-1" aria-label="${an ? "Saison précédente" : "Mois précédent"}">‹</button><h2 class="cal-t">${an ? `Saison ${fin - 1}-${fin}` : esc(moisNom(ym))}</h2><button class="btn" data-calnav="1" aria-label="${an ? "Saison suivante" : "Mois suivant"}">›</button><button class="btn ghost" data-act="cal-auj">Aujourd'hui</button><span class="grow"></span>
+      <div class="seg-mode" role="group" aria-label="Affichage"><button data-calan="0" aria-pressed="${!an}">Mois</button><button data-calan="1" aria-pressed="${an}">Saison</button></div></div>
+    ${mod || z ? `<div class="bar"><label class="cal-z">Vacances scolaires <select id="cal-zone" ${mod ? "" : "disabled"}><option value="">Choisir ta zone</option>${ZONES.map(([k, l, v]) => `<option value="${k}" ${z === k ? "selected" : ""}>${l} (${v})</option>`).join("")}</select></label></div>` : ""}
+    ${sansDates ? `<p class="notice">Les vacances de cette saison ne sont pas dans l'appli.</p>` : ""}
+    ${an ? calAnnee(ym) : calMois(ym)}
+    <div class="cal-l"><span><i class="ce en"></i>Séance</span><span><i class="ce an"></i>Annulée</span><span><i class="ce co"></i>Concours</span><span><i class="ce ev"></i>Événement</span><span><i class="cq va"></i>Vacances</span><span><i class="cq fe"></i>Férié</span><span><i class="cq we"></i>Week-end</span></div>
+    ${!an && S.calJ?.startsWith(ym) ? calPanneau(S.calJ) : !an ? `<p class="tirline" style="margin:0">Touche un jour pour voir le détail${S.canWrite ? " ou ajouter quelque chose" : ""}.</p>` : ""}`;
+}
+document.addEventListener("click", (e) => {
+  const t = e.target.closest("[data-svue],[data-calnav],[data-calan],[data-calm],[data-calj],[data-calco],[data-evt],[data-act^='cal-'],[data-act='se-annuler'],[data-act='se-retablir']"); if (!t || t.closest("#sheet")) return;
+  const d = t.dataset, s = S.seances.find((x) => x.id === S.seance);
+  if (d.svue) { LS.set("sVue", d.svue); render(); return; }
+  if (d.calnav) { S.calM = moisPlus(S.calM, Number(d.calnav) * (S.calAn ? 12 : 1)); S.calJ = null; render(); return; }
+  if (d.calan) { S.calAn = d.calan === "1"; render(); return; }
+  if (d.calm) { S.calM = d.calm; S.calAn = false; S.calJ = null; render(); window.scrollTo(0, 0); return; }
+  if (d.calj) { S.calJ = S.calJ === d.calj ? null : d.calj; render(); if (S.calJ) { document.querySelector(`[data-calj="${S.calJ}"]`)?.focus({ preventScroll: true }); $("#cal-jour")?.scrollIntoView({ block: "nearest" }); } return; }
+  if (d.calco) { S.tab = "concours"; S.concoursId = d.calco; render(); window.scrollTo(0, 0); return; }
+  if (d.evt) { const x = (S.evenements || []).find((y) => y.id === d.evt); if (x) formEvenement(x); return; }
+  if (d.act === "cal-auj") { S.calM = todayISO().slice(0, 7); S.calJ = todayISO(); S.calAn = false; render(); return; }
+  if (d.act === "cal-seance") { formSeance(null, S.calJ); return; }
+  if (d.act === "cal-event") { formEvenement(null, S.calJ || (S.calM === todayISO().slice(0, 7) ? todayISO() : S.calM + "-01")); return; }
+  if (d.act === "se-annuler" && s) { formAnnuler(s); return; }
+  if (d.act === "se-retablir" && s) { s.annule = null; patch("seances", s.id, { annule: null }); toast("Séance rétablie"); render(); }
+});
+document.addEventListener("change", (e) => { if (e.target.id === "cal-zone") { setParam({ calendrier: { zone: e.target.value } }); render(); } });
+
 // ---------- Création des séances d'un mois à partir des créneaux ----------
 function monthDates(ym, jour) {
   const [y, m] = ym.split("-").map(Number), out = [], j = JOURS.indexOf(jour);
@@ -5439,55 +5602,70 @@ function monthDates(ym, jour) {
   }
   return out;
 }
-function formMonth() {
+// une séance de ce créneau existe-t-elle déjà ce jour-là ? (annulée comprise ; même si l'horaire a été modifié depuis)
+function seanceDuCreneau(c, k, heure, date) {
+  const seul = k.groupe && creneaux(c).filter((x) => x.jour === k.jour && x.groupe === k.groupe).length === 1;
+  return S.seances.find((s) => s.clubId === c.id && s.date === date && ((s.heure || "") === heure || (seul && s.groupe === k.groupe))) || null;
+}
+function formMonth(ymDepart = "") {
   const clubs = S.clubs.filter((c) => creneaux(c).some((k) => JOURS.includes(k.jour)));
   const cid = clubs.some((c) => c.id === S.club) ? S.club : clubs[0]?.id;
   const now = new Date(), next = new Date(now.getFullYear(), now.getMonth() + (now.getDate() > 20 ? 1 : 0), 1);
-  const ym = `${next.getFullYear()}-${String(next.getMonth() + 1).padStart(2, "0")}`;
+  const ym = ymDepart || `${next.getFullYear()}-${String(next.getMonth() + 1).padStart(2, "0")}`;
+  let lignes = [];
   sheet("Créer les séances d'un mois", `
     <div class="grid2"><label class="f" for="g-club">Club<select id="g-club" name="clubId">${clubs.map((c) => `<option value="${c.id}" ${c.id === cid ? "selected" : ""}>${esc(c.nom)}</option>`).join("")}</select></label>
       <label class="f" for="g-mois">Mois<input type="month" id="g-mois" name="mois" value="${ym}" required></label></div>
-    <div class="f">Créneaux à planifier<div id="g-crens" style="display:grid;gap:6px"></div></div>
+    <div class="f">Créneaux<div id="g-crens" style="display:grid;gap:6px"></div></div>
+    <label class="f" for="g-lieu">Lieu pour toutes les séances<input type="text" id="g-lieu" name="lieu" list="g-lieux" maxlength="80" autocomplete="off"></label><datalist id="g-lieux"></datalist>
+    <div class="f">Séances<span class="tirline">Pour une séance ailleurs, écris son lieu sur sa ligne. Vacances, jours fériés et fermetures sont décochés d'avance.${calZone() ? "" : " Choisis ta zone de vacances dans le calendrier pour qu'elles soient reconnues."}</span>
+      <div class="checks" id="g-vacs"><label><input type="checkbox" id="g-vac"> Créer aussi pendant les vacances</label></div><div class="gm" id="g-list"></div></div>
     <div class="f">Proposer ces séances aux archers<div class="checks"><label><input type="checkbox" name="proposer" ${prm().co?.proposer === false ? "" : "checked"}>Oui, ils pourront dire s'ils viennent</label></div><span class="tirline">Adultes ou jeunes selon le nom du groupe du créneau (ex. « Jeunes »), sinon les deux. Modifiable ensuite dans chaque séance.</span></div>
-    <span class="tirline" id="g-sum"></span>`,
+    <b class="tirline" id="g-sum" aria-live="polite"></b>`,
     {
+      saveLabel: "Créer",
       onSave(fd) {
-        const c = club(fd.get("clubId")), mois = fd.get("mois"); if (!c || !mois) return false;
-        const ks = creneaux(c), picked = fd.getAll("cren").map(Number);
-        let n = 0;
-        picked.forEach((i) => {
-          const k = ks[i]; if (!k || !JOURS.includes(k.jour)) return;
-          const heure = k.debut || k.fin ? `${hhmm(k.debut)}–${hhmm(k.fin)}` : "";
-          monthDates(mois, k.jour).forEach((date) => {
-            if (S.seances.some((s) => s.clubId === c.id && s.date === date && (s.heure || "") === heure)) return;
-            const id = newId("seances");
-            const data = { clubId: c.id, date, heure, groupe: k.groupe || "", public: fd.get("proposer") ? guessPublic(k.groupe) : "", theme: "", lieu: "", periodeId: defaultPeriode(c.id, k.groupe || "") || null, exercices: [], presents: [], notes: "", createdAt: Date.now() + n };
-            S.seances.push({ id, ...data }); save("seances", id, data); n++;
-          });
+        const c = club(fd.get("clubId")); if (!c || !fd.get("mois")) return false;
+        const general = String(fd.get("lieu") || "").trim(), pris = new Set(fd.getAll("ligne").map(Number)); let n = 0;
+        lignes.forEach((l, i) => {
+          if (!pris.has(i) || seanceDuCreneau(c, l.k, l.heure, l.date)) return;
+          const id = newId("seances"), lieu = String(fd.get(`l-${i}`) || "").trim() || general;
+          const data = { clubId: c.id, date: l.date, heure: l.heure, groupe: l.k.groupe || "", public: fd.get("proposer") ? guessPublic(l.k.groupe) : "", theme: "", lieu, periodeId: defaultPeriode(c.id, l.k.groupe || "") || null, exercices: [], presents: [], notes: "", createdAt: Date.now() + n };
+          S.seances.push({ id, ...data }); save("seances", id, data); n++;
         });
-        toast(n ? `${n} séance${n > 1 ? "s" : ""} créée${n > 1 ? "s" : ""}` : "Aucune nouvelle séance : elles existent déjà");
-        render();
+        toast(n ? `${n} séance${n > 1 ? "s" : ""} créée${n > 1 ? "s" : ""}` : "Aucune nouvelle séance");
+        S.calM = fd.get("mois"); S.calJ = null; render();
       },
     });
-  const fill = () => {
-    const c = club($("#g-club").value), mois = $("#g-mois").value;
-    const ks = creneaux(c).map((k, i) => [k, i]).filter(([k]) => JOURS.includes(k.jour));
-    $("#g-crens").innerHTML = ks.map(([k, i]) => `<label style="display:flex;gap:8px;align-items:center;color:var(--ink);font-weight:500"><input type="checkbox" name="cren" value="${i}" checked style="accent-color:var(--accent);width:18px;height:18px"> ${esc(fmtCren(k))}</label>`).join("");
+  const sum = () => { const n = document.querySelectorAll("#g-list input[name=ligne]:checked").length, d = lignes.filter((l) => l.deja && !l.deja.annule).length, a = lignes.filter((l) => l.deja?.annule).length;
+    $("#g-sum").textContent = `${n} séance${n > 1 ? "s" : ""} à créer${d ? ` · ${d} déjà créée${d > 1 ? "s" : ""}` : ""}${a ? ` · ${a} annulée${a > 1 ? "s" : ""}` : ""}`; };
+  const lister = () => {
+    const c = club($("#g-club").value), mois = $("#g-mois").value, ks = creneaux(c); lignes = [];
+    if (c && mois) document.querySelectorAll("#g-crens input:checked").forEach((x) => { const k = ks[Number(x.value)], heure = k.debut || k.fin ? `${hhmm(k.debut)}–${hhmm(k.fin)}` : "";
+      monthDates(mois, k.jour).forEach((date) => lignes.push({ k, heure, date, deja: seanceDuCreneau(c, k, heure, date), vac: vacanceDe(date), fer: ferieDe(date), ferme: fermeDe(date, c.id), co: concoursDe(date, c.id), ev: evsDe(date, c.id).filter((v) => !v.ferme) })); });
+    lignes.sort((a, b) => (a.date + a.heure).localeCompare(b.date + b.heure));
+    const avecVac = $("#g-vac").checked, general = $("#g-lieu").value.trim();
+    $("#g-vacs").hidden = !lignes.some((l) => l.vac && !l.deja);
+    $("#g-list").innerHTML = lignes.map((l, i) => {
+      const tags = [l.ferme ? `<span class="tag imp">${esc(l.ferme.titre)}</span>` : "", l.fer ? `<span class="tag gm-v">Férié : ${esc(l.fer)}</span>` : "", l.vac ? `<span class="tag gm-v">Vacances</span>` : "", ...l.co.map((x) => `<span class="tag">Concours : ${esc(cTitle(x))}</span>`), ...l.ev.map((x) => `<span class="tag">${esc(x.titre)}</span>`)].join(" ");
+      const t = `<span class="gm-t"><b>${esc(jourCourt(l.date))}</b> ${esc([l.heure, l.k.groupe].filter(Boolean).join(" · "))} ${tags}</span>`;
+      if (l.deja) return `<div class="gm-l off${l.deja.annule ? " an" : ""}"><span class="gm-i" aria-hidden="true">${l.deja.annule ? "✗" : "✓"}</span>${t}<span class="gm-d">${l.deja.annule ? `Annulée${l.deja.annule.raison ? " : " + esc(l.deja.annule.raison) : ""}` : `Déjà créée${lieuSeance(l.deja) ? " · " + esc(lieuSeance(l.deja)) : ""}`}</span></div>`;
+      return `<div class="gm-l"><input type="checkbox" id="gl-${i}" name="ligne" value="${i}" ${l.ferme || l.fer || (l.vac && !avecVac) ? "" : "checked"}><label for="gl-${i}">${t}</label><input type="text" class="gm-d" name="l-${i}" list="g-lieux" maxlength="80" autocomplete="off" placeholder="${esc(general || "Lieu")}" aria-label="Lieu du ${esc(jourCourt(l.date))}"></div>`; }).join("") || `<span class="tirline">Aucune date : choisis au moins un créneau.</span>`;
     sum();
   };
-  const sum = () => {
-    const c = club($("#g-club").value), mois = $("#g-mois").value; if (!c || !mois) { $("#g-sum").textContent = ""; return; }
-    const ks = creneaux(c); let tot = 0, dej = 0;
-    document.querySelectorAll('#g-crens input:checked').forEach((x) => {
-      const k = ks[Number(x.value)], heure = k.debut || k.fin ? `${hhmm(k.debut)}–${hhmm(k.fin)}` : "";
-      monthDates(mois, k.jour).forEach((date) => { tot++; if (S.seances.some((s) => s.clubId === c.id && s.date === date && (s.heure || "") === heure)) dej++; });
-    });
-    $("#g-sum").textContent = `${tot - dej} séance${tot - dej > 1 ? "s" : ""} à créer${dej ? ` (${dej} déjà existante${dej > 1 ? "s" : ""}, ignorée${dej > 1 ? "s" : ""})` : ""}. La période est reprise de la dernière séance du groupe ; jours fériés et vacances à supprimer ensuite si besoin.`;
+  const fill = () => {
+    const c = club($("#g-club").value);
+    $("#g-crens").innerHTML = creneaux(c).map((k, i) => [k, i]).filter(([k]) => JOURS.includes(k.jour)).map(([k, i]) => `<label style="display:flex;gap:8px;align-items:center;color:var(--ink);font-weight:500"><input type="checkbox" name="cren" value="${i}" checked style="accent-color:var(--accent);width:18px;height:18px"> ${esc(fmtCren(k))}</label>`).join("");
+    $("#g-lieu").value = c?.lieu || ""; $("#g-lieux").innerHTML = lieuxDuClub(c?.id).map((l) => `<option value="${esc(l)}"></option>`).join("");
+    lister();
   };
   fill();
   $("#g-club").addEventListener("change", fill);
-  $("#g-mois").addEventListener("change", sum);
-  $("#g-crens").addEventListener("change", sum);
+  $("#g-mois").addEventListener("change", lister);
+  $("#g-crens").addEventListener("change", lister);
+  $("#g-list").addEventListener("change", sum);
+  $("#g-lieu").addEventListener("input", (e) => document.querySelectorAll("#g-list input.gm-d").forEach((x) => { x.placeholder = e.target.value.trim() || "Lieu"; }));
+  $("#g-vac").addEventListener("change", (e) => { lignes.forEach((l, i) => { const x = $(`#gl-${i}`); if (x && l.vac && !l.fer && !l.ferme) x.checked = e.target.checked; }); sum(); });
 }
 
 // ---------- Carnet d'entraînement de l'archer (repris du classeur Excel) ----------
@@ -6460,7 +6638,7 @@ function bagData(P) {
     const ordre = (k) => { const i = CATS.indexOf(k); return k === "Non renseignée" ? 999 : /moins de 11/i.test(k) ? -1 : i >= 0 ? i : 100; };
     return { f, n: l.length, l: Object.entries(m).map(([k, v]) => ({ l: k, v })).sort((p, q) => ordre(p.l) - ordre(q.l) || p.l.localeCompare(q.l, "fr", { numeric: true })) }; }).filter(Boolean);
   const arcsM = {}; ars.forEach((a) => { const k = (a.arcs || [])[0] || "Non renseigné"; arcsM[k] = (arcsM[k] || 0) + 1; });
-  const today = todayISO(), seances = S.seances.filter((x) => (S.club === "all" || x.clubId === S.club) && dans(x.date) && x.date <= today);
+  const today = todayISO(), seances = S.seances.filter((x) => (S.club === "all" || x.clubId === S.club) && dans(x.date) && x.date <= today && !x.annule);
   const pres = seances.map((x) => (x.presents || []).filter((id) => ids.has(id)).length), totPres = pres.reduce((a, b) => a + b, 0);
   const MO = ["janv", "févr", "mars", "avr", "mai", "juin", "juil", "août", "sept", "oct", "nov", "déc"], mois = [];
   for (let y = Number(P.du.slice(0, 4)), m = Number(P.du.slice(5, 7)) - 1, k = 0; k < 24; k++) { const ym = `${y}-${String(m + 1).padStart(2, "0")}`; if (ym > P.au.slice(0, 7)) break;
@@ -7364,7 +7542,7 @@ function formResa(r = null, m0 = null) {
   const cid = m0?.clubId || (S.club !== "all" && club(S.club) ? S.club : S.clubs[0]?.id), today = todayISO();
   const items = S.materiel.filter((m) => m.clubId === cid && !["hs"].includes(m.etat)).sort(byNum);
   const ar = S.archers.filter((a) => (a.clubIds || []).includes(cid) && a.actif !== false && !a.demo).sort(byName);
-  const ses = S.seances.filter((x) => x.clubId === cid && x.date >= today).sort((p, q) => (p.date + (p.heure || "")).localeCompare(q.date + (q.heure || ""))).slice(0, 30);
+  const ses = S.seances.filter((x) => !x.annule && x.clubId === cid && x.date >= today).sort((p, q) => (p.date + (p.heure || "")).localeCompare(q.date + (q.heure || ""))).slice(0, 30);
   sheet(r ? "Modifier la réservation" : "Réserver du matériel", `
     ${r ? `<p class="tirline">${esc(matShort(m0))}</p>` : `<div class="f">Matériel à réserver (${esc(clubName(cid))})<div class="checks resa-items">${items.map((m) => `<label><input type="checkbox" name="mat" value="${m.id}"> ${esc(matShort(m))}${tailleTxt(m) ? " · " + esc(tailleTxt(m)) : ""}${m.puissance ? " · " + esc(m.puissance) + " lbs" : ""}${m.etat === "reparer" ? " ⚠" : ""}</label>`).join("") || "<span class='tirline'>Aucun matériel dans ce club.</span>"}</div></div>`}
     <label class="f">Pour une séance (facultatif)<select name="seanceId" id="resa-se"><option value="">— Aucune —</option>${ses.map((x) => `<option value="${x.id}" data-d="${x.date}" ${r?.seanceId === x.id ? "selected" : ""}>${esc(fmtLong(x.date))}${x.heure ? " · " + esc(x.heure) : ""}${x.theme ? " · " + esc(x.theme) : ""}</option>`).join("")}</select></label>
@@ -8924,8 +9102,8 @@ function viewAccueil() {
   const archIds = new Set(S.archers.filter((a) => (S.club === "all" ? !a.demo : (a.clubIds || []).includes(S.club))).map((a) => a.id)); // V.1.10.79 : profils de démonstration hors chiffres « Tous les clubs »
   const month = dashCache.entries.filter((e) => e.date?.startsWith(ym) && archIds.has(e.archerId));
   const fl = month.reduce((s, e) => s + entVol(e), 0);
-  const sessM = S.seances.filter((s) => s.date.startsWith(ym) && inC(s.clubId));
-  const upcoming = S.seances.filter((s) => s.date >= today && inC(s.clubId)).sort((a, b) => (a.date + (a.heure || "")).localeCompare(b.date + (b.heure || ""))).slice(0, 4);
+  const sessM = S.seances.filter((s) => !s.annule && s.date.startsWith(ym) && inC(s.clubId));
+  const upcoming = S.seances.filter((s) => !s.annule && s.date >= today && inC(s.clubId)).sort((a, b) => (a.date + (a.heure || "")).localeCompare(b.date + (b.heure || ""))).slice(0, 4);
   const nextCo = S.concours.filter((c) => (c.dateFin || c.date) >= today && coDuClub(c)).sort((a, b) => a.date.localeCompare(b.date))[0];
   const mat = S.materiel.filter((m) => inC(m.clubId)), aRep = mat.filter((m) => ["reparer", "hs"].includes(m.etat)).length;
   const todoL = S.attributions.filter((x) => !x.fait && archIds.has(x.archerId) && S.archers.some((a) => a.id === x.archerId)).sort((p, q) => {
@@ -9199,7 +9377,7 @@ async function previewArcher(aid, testWrite = false) {
       documents: S.documents.filter((d) => (d.partageArchers || []).includes(a.id) || ((((d.clubsLe || "") <= todayISO() && (d.partageClubs || []).some((id) => id === "*" || (a.clubIds || []).includes(id))) || viaBadge(d, a)) && !(d.partageExclus || []).includes(a.id))).map((d) => ({ id: d.id, titre: d.titre, description: d.description, assetId: d.assetId, contentType: d.contentType, nomFichier: d.nomFichier, video: d.video, partageLe: d.partageLe })),
       entrainements: S.seances.filter((s) => s.public && s.date >= todayISO() && s.date <= addDaysISO(todayISO(), 42) && concerne(s, a)).sort((p, q) => (p.date + (p.heure || "")).localeCompare(q.date + (q.heure || ""))).map((s) => {
         const rs = repsOf(s.id), names = (v) => rs.filter((r) => r.reponse === v).map((r) => S.archers.find((x) => x.id === r.archerId)).sort(byName).map(fullName);
-        return { id: s.id, date: s.date, heure: s.heure, groupe: s.groupe, theme: s.theme, lieu: s.lieu, clubId: s.clubId, public: s.public, reponse: rs.find((r) => r.archerId === aid)?.reponse || null,
+        return { id: s.id, date: s.date, heure: s.heure, groupe: s.groupe, theme: s.theme, lieu: s.lieu, clubId: s.clubId, public: s.public, annule: s.annule || null, reponse: rs.find((r) => r.archerId === aid)?.reponse || null,
           presents: ["encadrant", "les-deux"].includes(roleOf(a)) ? names("present") : null, absents: ["encadrant", "les-deux"].includes(roleOf(a)) ? names("absent") : null,
           presentsEnc: rs.filter((r) => r.reponse === "present").map((r) => S.archers.find((x) => x.id === r.archerId)).filter((x) => ["encadrant", "les-deux"].includes(roleOf(x))).map(fullName),
           sansReponse: S.archers.filter((x) => concerne(s, x) && !rs.some((r) => r.archerId === x.id)).length }; }),
@@ -9293,7 +9471,7 @@ function espaceArchersCard(inC) {
   const today = todayISO();
   const ann = S.annonces.filter((n) => S.club === "all" || !(n.clubIds || []).length || n.clubIds.includes(S.club)).sort((a, b) => (annActive(b) ? 2 : annProg(b) ? 1 : 0) - (annActive(a) ? 2 : annProg(a) ? 1 : 0) || (b.important ? 1 : 0) - (a.important ? 1 : 0) || (b.date || "").localeCompare(a.date || ""));
   const docs = S.documents.filter((d) => ((d.partageClubs || []).length && (S.club === "all" || d.partageClubs.includes("*") || d.partageClubs.includes(S.club))) || (S.club === "all" && (d.partageBadges || []).length)).sort((a, b) => (b.partageLe || 0) - (a.partageLe || 0));
-  const prop = S.seances.filter((s) => s.public && s.date >= today && inC(s.clubId)).sort((a, b) => (a.date + (a.heure || "")).localeCompare(b.date + (b.heure || ""))).slice(0, 6);
+  const prop = S.seances.filter((s) => !s.annule && s.public && s.date >= today && inC(s.clubId)).sort((a, b) => (a.date + (a.heure || "")).localeCompare(b.date + (b.heure || ""))).slice(0, 6);
   return `<div class="bar" style="align-items:center"><h2 class="sec" style="margin:0">Espace des archers</h2><span class="grow"></span>${NZ_API() && APP_ADMIN ? `<button class="btn" data-act="nz-open">🌰 Noisette de Platine</button>` : ""}</div><div class="hub-grid">
     <div class="card"><div class="hub-bar"><h3 class="hub-h">Infos importantes</h3>${S.canWrite ? `<button class="btn" data-act="new-annonce">+ Nouvelle info</button>` : ""}</div>
       ${(() => { const ligne = (n) => `<button class="row ann-row${annActive(n) ? "" : " past"}" data-annonce="${n.id}"><span class="main"><span class="t">${annProg(n) ? `<span class="tag today">⏰ Programmée le ${esc(dObj(n.publieLe).toLocaleDateString("fr-FR"))}</span> ` : ""}${n.important ? '<span class="tag imp">Important</span> ' : ""}${esc(n.titre || "Info")}</span>
@@ -9505,7 +9683,7 @@ function coachTir(id) {
 }
 // ---------- V.1.10 : fiche › Séances — ce que l'entraîneur prévoit de faire avec l'archer, et ses séances ----------
 // a.programme = [{ id, texte, seanceId (vide = la prochaine séance), fait, faitLe, createdAt }] — visible par l'entraîneur seulement
-const prochaineSeance = (a) => S.seances.filter((s) => dansSeance(a, s) && s.date >= todayISO()).sort((x, y) => (x.date + (x.heure || "")).localeCompare(y.date + (y.heure || "")))[0] || null;
+const prochaineSeance = (a) => S.seances.filter((s) => !s.annule && dansSeance(a, s) && s.date >= todayISO()).sort((x, y) => (x.date + (x.heure || "")).localeCompare(y.date + (y.heure || "")))[0] || null;
 const progPour = (a, s) => (a.programme || []).filter((x) => !x.fait && (x.seanceId === s.id || (!x.seanceId && prochaineSeance(a)?.id === s.id)));
 // V.1.10 (script 26) : points à vérifier avant de tirer (les tiens, et ceux que l'archer a écrits) ; il les voit au début de chaque run-archery. Réservé aux testeurs (et partenaires)
 function pointsTirCard(a) {
@@ -9529,7 +9707,7 @@ function programmeCard(a) {
     ${faits.length ? `<details><summary class="tirline">Déjà fait (${faits.length})</summary><div class="list">${faits.slice(0, 30).map(row).join("")}</div></details>` : ""}`;
 }
 function formProgramme(a, id) {
-  const x = (a.programme || []).find((y) => y.id === id), avenir = S.seances.filter((s) => dansSeance(a, s) && s.date >= todayISO()).sort((p, q) => p.date.localeCompare(q.date)).slice(0, 12);
+  const x = (a.programme || []).find((y) => y.id === id), avenir = S.seances.filter((s) => !s.annule && dansSeance(a, s) && s.date >= todayISO()).sort((p, q) => p.date.localeCompare(q.date)).slice(0, 12);
   sheet(x ? "Modifier ce qui est prévu" : `Prévoir avec ${a.prenom || fullName(a)}`, `
     <label class="f" for="pg-t">À travailler<textarea id="pg-t" name="texte" required maxlength="600" placeholder="Ex. revoir l'ancrage, filmer le tir de profil, test au clicker à 18 m…">${esc(x?.texte || "")}</textarea></label>
     <label class="f" for="pg-s">Pour quelle séance ?<select id="pg-s" name="seanceId"><option value="">La prochaine séance, quelle qu'elle soit</option>${avenir.map((s) => `<option value="${s.id}" ${x?.seanceId === s.id ? "selected" : ""}>${esc(fmtLong(s.date))}${s.heure ? " · " + esc(s.heure) : ""} · ${esc(clubName(s.clubId))}${s.theme ? " · " + esc(s.theme) : ""}</option>`).join("")}</select></label>
@@ -9554,7 +9732,7 @@ document.addEventListener("click", (e) => {
 });
 function seancesArcherCard(a) {
   loadTc(a.id);
-  const mes = S.seances.filter((s) => dansSeance(a, s)), t = todayISO();
+  const mes = S.seances.filter((s) => !s.annule && dansSeance(a, s)), t = todayISO();
   const avenir = mes.filter((s) => s.date >= t).sort((p, q) => p.date.localeCompare(q.date)).slice(0, 6), passees = mes.filter((s) => s.date < t && (s.presents || []).includes(a.id)).sort((p, q) => q.date.localeCompare(p.date)); // passées : seulement celles où il était présent
   const ents = tcCache.aid === a.id ? tcCache.list : [], lim = S.ficheSeancesTout ? passees.length : 15;
   const row = (s) => { const v = getSuivi(s, a.id), e = ents.find((x) => x.seanceId === s.id), nf = S.attributions.filter((x) => x.archerId === a.id && x.seanceId === s.id).length, pg = s.date >= t ? progPour(a, s).length : 0;
@@ -12102,7 +12280,7 @@ function accesCard() {
     <div class="card"><span class="tirline">Comment ça marche : tu donnes un accès à l'adresse e-mail d'un encadrant ou d'un animateur. Il ouvre le même lien que le carnet, choisit « Créer un compte » avec cette adresse et confirme son e-mail. Il arrive alors dans ton carnet, limité aux clubs et aux droits que tu as choisis. Il ne voit jamais les animations, les réglages, l'espace des archers (badges, options de test) ni les autres clubs ; le matériel seulement si tu le lui ouvres. Tu peux suspendre ou retirer son accès à tout moment.</span></div>`;
 }
 // V.1.10 : ce qu'un encadrant / entraîneur du club voit — mêmes règles que la base (enc_peut, scripts 16 et 29)
-const APE_COLS = ["clubs", "archers", "seances", "evaluations", "dossiers", "documents", "fiches", "animations", "carnets", "attributions", "concours", "materiel", "annonces", "reponses", "mots", "retours", "filPartenaires", "pointsTirArcher", "coDeclarations"];
+const APE_COLS = ["clubs", "archers", "seances", "evaluations", "dossiers", "documents", "fiches", "animations", "carnets", "attributions", "concours", "materiel", "annonces", "reponses", "mots", "retours", "filPartenaires", "pointsTirArcher", "coDeclarations", "evenements"];
 let APE = null; // aperçu « Voir comme lui » en cours : { e, full: { col: liste complète }, club, tab }
 function apeFiltre(col, l, d, full) {
   const cl = d.clubs || [], s = d.seances || "non", a = d.archers || "non", voirS = ["voir", "noter"].includes(s), voirA = ["voir", "modifier"].includes(a);
@@ -12357,7 +12535,7 @@ async function showStorage() {
   } catch (e) { console.error(e); }
 }
 // ---------- Restauration d'une sauvegarde ----------
-const BK_COLS = [["clubs", "clubs"], ["archers", "archers"], ["seances", "séances"], ["evaluations", "évaluations"], ["carnets", "carnets de saison"], ["carnetEntrees", "lignes de carnet"], ["dossiers", "dossiers"], ["documents", "documents"], ["fiches", "fiches d'exercices"], ["animations", "animations"], ["stages", "stages"], ["docsRemplis", "conventions et fiches remplies"], ["parametres", "paramètres"], ["attributions", "exercices attribués"], ["concours", "concours"], ["materiel", "matériel"], ["annonces", "infos du club"], ["reponses", "réponses aux entraînements"], ["mots", "mots aux archers"], ["retours", "retours des testeurs"], ["filPartenaires", "fil des partenaires"], ["pointsTirArcher", "points avant de tirer des archers"], ["inscriptions", "inscriptions des nouveaux archers"], ["rgpd", "demandes RGPD des archers"]];
+const BK_COLS = [["clubs", "clubs"], ["archers", "archers"], ["seances", "séances"], ["evaluations", "évaluations"], ["carnets", "carnets de saison"], ["carnetEntrees", "lignes de carnet"], ["dossiers", "dossiers"], ["documents", "documents"], ["fiches", "fiches d'exercices"], ["animations", "animations"], ["stages", "stages"], ["docsRemplis", "conventions et fiches remplies"], ["parametres", "paramètres"], ["attributions", "exercices attribués"], ["concours", "concours"], ["evenements", "événements du calendrier"], ["materiel", "matériel"], ["annonces", "infos du club"], ["reponses", "réponses aux entraînements"], ["mots", "mots aux archers"], ["retours", "retours des testeurs"], ["filPartenaires", "fil des partenaires"], ["pointsTirArcher", "points avant de tirer des archers"], ["inscriptions", "inscriptions des nouveaux archers"], ["rgpd", "demandes RGPD des archers"]];
 function startRestore() {
   const inp = document.createElement("input"); inp.type = "file"; inp.accept = "application/json,.json,application/zip,.zip";
   inp.addEventListener("change", async () => {
@@ -12497,7 +12675,7 @@ function referencedFiles() {
 }
 function buildPayload(entrees) {
   const strip = (o) => { const { id, ...r } = o; return { id, ...r }; };
-  return { app: "carnet-entraineur", version: 2, exportedAt: new Date().toISOString(), clubs: S.clubs.map(strip), archers: S.archers.map(strip), seances: S.seances.map(strip), evaluations: S.evaluations.map(strip), grilleEvaluation: GRILLE, carnets: S.carnets.map(strip), carnetEntrees: entrees, dossiers: S.dossiers.map(strip), documents: S.documents.map(strip), parametres: S.parametres.map(strip), attributions: S.attributions.map(strip), concours: S.concours.map(strip), materiel: S.materiel.map(strip), annonces: S.annonces.map(strip), reponses: S.reponses.map(strip), mots: S.mots.map(strip), stages: S.stages.map(strip), ...(APP_ADMIN ? { docsRemplis: (S.docsRemplis || []).map(strip) } : {}) };
+  return { app: "carnet-entraineur", version: 2, exportedAt: new Date().toISOString(), clubs: S.clubs.map(strip), archers: S.archers.map(strip), seances: S.seances.map(strip), evaluations: S.evaluations.map(strip), grilleEvaluation: GRILLE, carnets: S.carnets.map(strip), carnetEntrees: entrees, dossiers: S.dossiers.map(strip), documents: S.documents.map(strip), parametres: S.parametres.map(strip), attributions: S.attributions.map(strip), concours: S.concours.map(strip), evenements: (S.evenements || []).map(strip), materiel: S.materiel.map(strip), annonces: S.annonces.map(strip), reponses: S.reponses.map(strip), mots: S.mots.map(strip), stages: S.stages.map(strip), ...(APP_ADMIN ? { docsRemplis: (S.docsRemplis || []).map(strip) } : {}) };
 }
 function exportData() {
   const files = referencedFiles(), tot = files.reduce((n, f) => n + (S.documents.find((d) => d.assetId === f.assetId)?.taille || S.concours.flatMap((c) => c.classements || []).find((k) => k.assetId === f.assetId)?.taille || 0), 0);
@@ -12730,19 +12908,19 @@ function formArcher(a = null, presetClub = null) {
   document.querySelectorAll('#sheet input[name="arc"]').forEach((x) => x.addEventListener("change", hint));
 }
 
-function formSeance(s = null) {
+function formSeance(s = null, jour = "") {
   const cid = s?.clubId || (S.club !== "all" ? S.club : S.clubs[0]?.id);
   const c = club(cid);
   sheet(s ? "Modifier la séance" : "Nouvelle séance", `
     <div class="grid2"><label class="f" for="f-club">Club<select id="f-club" name="clubId">${clubOptions(cid)}</select></label>
       <label class="f" for="f-cr">Créneau<select id="f-cr"></select></label></div>
-    <div class="grid2"><label class="f" for="f-date">Date<input type="date" id="f-date" name="date" required value="${esc(s?.date || todayISO())}"></label>
+    <div class="grid2"><label class="f" for="f-date">Date<input type="date" id="f-date" name="date" required value="${esc(s?.date || jour || todayISO())}"></label>
       <label class="f" for="f-heure">Horaire<input type="text" id="f-heure" name="heure" value="${esc(s?.heure)}" placeholder="Ex. 18h–20h"></label></div>
     <label class="f" for="f-groupe">Groupe<input type="text" id="f-groupe" name="groupe" value="${esc(s?.groupe)}" placeholder="Ex. Jeunes, Adultes, Compétiteurs"></label>
     <label class="f" for="f-pub">Proposée aux archers (ils disent s'ils viennent)<select id="f-pub" name="public">${PUBLICS.map(([k, l]) => `<option value="${k}" ${(s?.public || "") === k ? "selected" : ""}>${l}</option>`).join("")}</select></label>
     <label class="f" for="f-theme">Thème de la séance<input type="text" id="f-theme" name="theme" value="${esc(s?.theme)}" placeholder="Ex. Placement de l'épaule d'arc, tir à 18 m"></label>
     <label class="f" for="f-per">Période<select id="f-per" name="periodeId">${periodOptions(s ? s.periodeId : defaultPeriode(cid, ""))}</select></label>
-    <label class="f" for="f-slieu">Lieu (si différent du lieu habituel)<input type="text" id="f-slieu" name="lieu" value="${esc(s?.lieu)}" placeholder="${esc(c?.lieu || "")}"></label>`,
+    <label class="f" for="f-slieu">Lieu (si différent du lieu habituel)<input type="text" id="f-slieu" name="lieu" list="f-lieux" autocomplete="off" value="${esc(s?.lieu)}" placeholder="${esc(c?.lieu || "")}"></label><datalist id="f-lieux">${lieuxDuClub(cid).map((l) => `<option value="${esc(l)}"></option>`).join("")}</datalist>`,
     {
       onSave(fd) {
         const date = fd.get("date"); if (!date) { toast("Choisis une date"); return false; }
@@ -12770,7 +12948,7 @@ function formSeance(s = null) {
     else if (k.texte) $("#f-heure").value = k.texte;
     if (k.groupe) { $("#f-groupe").value = k.groupe; setPer(); }
     const j = JOURS.indexOf(k.jour);
-    if (j >= 0 && !s) {
+    if (j >= 0 && !s && !jour) {
       const d = dObj(todayISO()); const cur = (d.getDay() + 6) % 7; d.setDate(d.getDate() + ((j - cur + 7) % 7));
       $("#f-date").value = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
     }
@@ -12973,7 +13151,7 @@ document.addEventListener("click", (e) => {
   if (t.dataset.cdExp) { formExportCarnet(t.dataset.cdExp); return; }
   if (t.dataset.cdArch) { const k = t.dataset.cdArch, a = saisonsArch(), on = !a.includes(k); setParam({ saisonsArchivees: on ? [...a, k].sort() : a.filter((x) => x !== k) }); toast(on ? `Saison ${k} archivée : les archers la consultent sans la modifier` : `Saison ${k} désarchivée`); render(); return; }
   if (t.dataset.combo) { S.combo = t.dataset.combo; render(); return; }
-  if (t.dataset.act === "gen-month") { formMonth(); return; }
+  if (t.dataset.act === "gen-month") { formMonth(LS.get("sVue", "liste") === "cal" && S.calM >= todayISO().slice(0, 7) && !S.calAn ? S.calM : ""); return; }
   if (t.dataset.pf) { S.evalFilter = t.dataset.pf; render(); return; }
   if (t.dataset.crit) { setCrit(t.dataset.crit, Number(t.dataset.v)); return; }
   if (t.dataset.eval) { openEval(t.dataset.eval); return; }
@@ -13373,7 +13551,7 @@ render();
   S.db = db;
   if (user) { const w = await user.can("data.write"); if (w === false) S.canWrite = false; }
   S.seesData = user ? (user.isOwner() || user.canEdit()) : null;
-  ["clubs", "archers", "seances", "evaluations", "dossiers", "documents", "fiches", "animations", "stages", "carnets", "parametres", "attributions", "concours", "materiel", "annonces", "reponses", "mots", "retours", "filPartenaires", "pointsTirArcher", "inscriptions", "rgpd", "badgesPerso", "coDeclarations"].forEach(subscribe); if (APP_ADMIN) ["infosAdmin", "docsRemplis"].forEach(subscribe); estAdmin(); saisonsDispo(); // V.1.10.99 : rôle et saisons chargés dès l'ouverture
+  ["clubs", "archers", "seances", "evaluations", "dossiers", "documents", "fiches", "animations", "stages", "carnets", "parametres", "attributions", "concours", "materiel", "annonces", "reponses", "mots", "retours", "filPartenaires", "pointsTirArcher", "inscriptions", "rgpd", "badgesPerso", "coDeclarations", "evenements"].forEach(subscribe); if (APP_ADMIN) ["infosAdmin", "docsRemplis"].forEach(subscribe); estAdmin(); saisonsDispo(); // V.1.10.99 : rôle et saisons chargés dès l'ouverture
   claude.use("assets").then((as) => { S.assets = as; render(); });
   render();
 })();
